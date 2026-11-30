@@ -145,11 +145,12 @@ PopClip 扩展经 `umuo://translate?text=…` 把选中文字交给同一浮窗�
 
 ### 6.1 供应商
 
-保留现有 BYOK 供应商及自定义端点；首版提供一个当前文字模型，不为精简而改成只支持一家。
+引擎选择器提供 Anthropic、OpenAI、Google Gemini、DeepSeek、OpenRouter、Ollama 和自定义端点。Ollama 支持本地免 Key 和直连 Cloud 两种方式，Cloud 使用用户自带的 Ollama API Key。应用同时使用一个当前文字模型。旧供应商配置可继续运行。
 
 ### 6.2 配置
 
 配置连接时验证端点与模型，提供可理解的错误；不强制配置语音供应商 Key。
+自定义 OpenAI 兼容端点支持 API Key 和无鉴权两种模式。无鉴权模式接受 HTTP 或 HTTPS，应配置到 API 的基础路径（例如 `/v1`）。
 
 ### 6.3 执行
 

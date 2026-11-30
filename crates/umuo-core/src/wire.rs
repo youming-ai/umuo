@@ -410,11 +410,11 @@ pub fn build_models_request_at(
 
 fn apply_auth(headers: &mut Vec<(String, String)>, provider: &Provider, api_key: &str) {
     let key = api_key.trim();
-    // 本机模型不需要 Key，此时不发鉴权头——带上一个空 Bearer 反而会被某些实现拒绝。
     if key.is_empty() {
         return;
     }
     match provider.auth {
+        Auth::None => {}
         Auth::Bearer => headers.push(("authorization".to_string(), format!("Bearer {key}"))),
         Auth::XApiKey => headers.push(("x-api-key".to_string(), key.to_string())),
         Auth::XGoogApiKey => headers.push(("x-goog-api-key".to_string(), key.to_string())),
@@ -854,12 +854,40 @@ mod tests {
     #[test]
     fn local_model_needs_no_key_and_sends_no_auth_header() {
         let ollama = find_provider("ollama").unwrap();
-        let wire = build_chat_request(ollama, "llama3.2", "", &ChatRequest::new("s", "u"))
-            .expect("本机模型不该要求 Key");
-        assert!(
-            !wire.headers.iter().any(|(k, _)| k == "authorization"),
-            "本机模型不该发鉴权头"
-        );
+        let base = "http://192.0.2.10:8800/v1";
+        for key in ["", "stale-key"] {
+            let chat =
+                build_chat_request_at(ollama, base, "llama3.2", key, &ChatRequest::new("s", "u"))
+                    .expect("本地模型不该要求 Key");
+            let models = build_models_request_at(ollama, base, key).unwrap();
+            assert_eq!(chat.url, format!("{base}/chat/completions"));
+            assert_eq!(models.url, format!("{base}/models"));
+            for wire in [chat, models] {
+                assert!(
+                    !wire.headers.iter().any(|(k, _)| k == "authorization"),
+                    "本地模型不该发鉴权头"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn ollama_cloud_uses_the_hosted_openai_api_with_bearer_auth() {
+        let provider = find_provider("ollama-cloud").unwrap();
+        let request = ChatRequest::new("s", "u");
+        assert!(matches!(
+            build_chat_request(provider, "gemma4:31b", "", &request),
+            Err(CoreError::MissingKey)
+        ));
+        let chat = build_chat_request(provider, "gemma4:31b", "cloud-key", &request).unwrap();
+        let models = build_models_request(provider, "cloud-key").unwrap();
+        assert_eq!(chat.url, "https://ollama.com/v1/chat/completions");
+        assert_eq!(models.url, "https://ollama.com/v1/models");
+        for wire in [chat, models] {
+            assert!(wire
+                .headers
+                .contains(&("authorization".into(), "Bearer cloud-key".into())));
+        }
     }
 
     #[test]

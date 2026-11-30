@@ -113,6 +113,9 @@ pub struct Settings {
     pub voice_input_device: String,
     /// 自定义 OpenAI 兼容端点的 Base URL（PRD §6.1最后一行）。只在选「自定义端点」时用。
     pub custom_base_url: String,
+    /// 有值时用无鉴权模式；空字符串表示尚未填写地址。单独存地址，让旧版只能读到原有的 API Key 端点。
+    #[serde(default)]
+    pub custom_anonymous_base_url: Option<String>,
     /// 逐供应商的 Base URL 覆盖。
     ///
     /// Azure **必须**在这里填资源终结点（没有默认值可猜）；其它供应商留空即用内置地址。
@@ -215,6 +218,7 @@ impl Default for Settings {
             voice_translate_hotkey: "Ctrl+Cmd+V".to_string(),
             voice_input_device: String::new(),
             custom_base_url: String::new(),
+            custom_anonymous_base_url: None,
             provider_base_urls: std::collections::BTreeMap::new(),
             selection_blacklist: default_selection_blacklist(),
             native_lang: String::new(),
@@ -316,7 +320,12 @@ impl Settings {
     /// 所以对它们只校验是不是合法的 http(s) 地址。
     pub fn validate_endpoints(&self, previous: &Settings) -> Result<(), String> {
         if self.custom_base_url.trim() != previous.custom_base_url.trim() {
-            check_endpoint("自定义端点", &self.custom_base_url)?;
+            check_endpoint_with("自定义端点", &self.custom_base_url, false)?;
+        }
+        if self.custom_anonymous_base_url != previous.custom_anonymous_base_url {
+            if let Some(url) = &self.custom_anonymous_base_url {
+                check_endpoint_with("自定义端点", url, true)?;
+            }
         }
         for (provider_id, url) in &self.provider_base_urls {
             if previous
@@ -395,11 +404,38 @@ impl Settings {
         self.target_lang_mode.trim() == "perApp"
     }
 
+    /// 保留供应商身份和协议，按当前设置决定自定义端点是否使用鉴权。
+    pub fn request_provider(
+        &self,
+        provider: &umuo_core::provider::Provider,
+    ) -> umuo_core::provider::Provider {
+        use umuo_core::provider::{Auth, Provider, ProviderKind};
+        if provider.kind == ProviderKind::Custom && self.custom_anonymous_base_url.is_some() {
+            Provider {
+                auth: Auth::None,
+                ..*provider
+            }
+        } else {
+            *provider
+        }
+    }
+
     pub fn base_url_override(
         &self,
         provider: &umuo_core::provider::Provider,
     ) -> Result<Option<String>, umuo_core::CoreError> {
         use umuo_core::provider::ProviderKind;
+
+        if provider.kind == ProviderKind::Custom {
+            if let Some(url) = &self.custom_anonymous_base_url {
+                let url = url.trim();
+                return if url.is_empty() {
+                    Err(umuo_core::CoreError::CustomEndpointMissing)
+                } else {
+                    Ok(Some(url.to_string()))
+                };
+            }
+        }
 
         // ① 逐供应商的覆盖优先。
         if let Some(url) = self.provider_base_urls.get(provider.id) {
@@ -430,12 +466,7 @@ impl Settings {
     }
 }
 
-/// 单个端点的 scheme 检查。空串 = 没填，交给 `base_url_override` 去报「缺地址」。
-fn check_endpoint(label: &str, url: &str) -> Result<(), String> {
-    check_endpoint_with(label, url, false)
-}
-
-/// `allow_plain_http`：不发 Key 的本机模型类供应商，任意主机都可以走 http。
+/// 空串代表尚未配置；无鉴权的端点允许使用 HTTP。
 fn check_endpoint_with(label: &str, url: &str, allow_plain_http: bool) -> Result<(), String> {
     let candidate = url.trim();
     if candidate.is_empty() {

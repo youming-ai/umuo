@@ -30,6 +30,8 @@ pub enum Protocol {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Auth {
+    /// 无鉴权。
+    None,
     /// `Authorization: Bearer <key>`
     Bearer,
     /// `x-api-key: <key>`（Anthropic）
@@ -76,9 +78,9 @@ pub struct Provider {
 }
 
 impl Provider {
-    /// 本地模型不需要 Key，UI 与配置流程据此跳过 Key 输入（PRD §6.1、§7.4）。
+    /// 无鉴权的供应商跳过 Key 输入和读取（PRD §6.1、§7.4）。
     pub fn requires_key(&self) -> bool {
-        self.kind != ProviderKind::Local
+        self.auth != Auth::None
     }
 
     /// 这家供应商是否**必须**由用户填 Base URL（Azure 的资源终结点；自定义端点）。
@@ -146,8 +148,21 @@ pub fn context_window_for(model: &str) -> usize {
 
 /// 内置供应商目录。
 ///
-/// 排序即 UI 上的默认顺序：先放最常用的云端，再放本地与自定义。
+/// 顺序与引擎选择器一致，Ollama 的两种方式在界面归入同一个选项。
 pub const PROVIDERS: &[Provider] = &[
+    Provider {
+        id: "anthropic",
+        label: "Anthropic",
+        protocol: Protocol::Anthropic,
+        auth: Auth::XApiKey,
+        kind: ProviderKind::Cloud,
+        base_url: "https://api.anthropic.com/v1",
+        // 用不带日期的别名；但别名也会随模型一起退役（3.5 系列已下线），换代时要跟着改。
+        default_model: "claude-haiku-5-5",
+        suggested_models: &["claude-haiku-5-5", "claude-sonnet-5-5"],
+        keys_url: "https://console.anthropic.com/settings/keys",
+        key_prefixes: &["sk-ant-"],
+    },
     Provider {
         id: "openai",
         label: "OpenAI",
@@ -160,6 +175,96 @@ pub const PROVIDERS: &[Provider] = &[
         keys_url: "https://platform.openai.com/api-keys",
         key_prefixes: &["sk-proj-", "sk-svcacct-", "sk-"],
     },
+    Provider {
+        id: "gemini",
+        label: "Google Gemini",
+        protocol: Protocol::Gemini,
+        auth: Auth::XGoogApiKey,
+        kind: ProviderKind::Cloud,
+        base_url: "https://generativelanguage.googleapis.com/v1beta",
+        // gemini-2.0-flash 已弃用；2.5 系列是当前的稳定版。
+        default_model: "gemini-2.5-flash",
+        suggested_models: &[
+            "gemini-2.5-flash",
+            "gemini-2.5-flash-lite",
+            "gemini-2.5-pro",
+        ],
+        keys_url: "https://aistudio.google.com/apikey",
+        key_prefixes: &["AIza"],
+    },
+    Provider {
+        id: "deepseek",
+        label: "DeepSeek",
+        protocol: Protocol::OpenAi,
+        auth: Auth::Bearer,
+        kind: ProviderKind::Cloud,
+        base_url: "https://api.deepseek.com/v1",
+        default_model: "deepseek-chat",
+        suggested_models: &["deepseek-chat", "deepseek-reasoner"],
+        keys_url: "https://platform.deepseek.com/api_keys",
+        // DeepSeek 的 Key 也是 sk- 开头，与 OpenAI 无法靠前缀区分——
+        // 推测层会把两家都列为候选，由用户确认（PRD §6.2 第 2 步）。
+        key_prefixes: &["sk-"],
+    },
+    Provider {
+        id: "openrouter",
+        label: "OpenRouter",
+        protocol: Protocol::OpenAi,
+        auth: Auth::Bearer,
+        kind: ProviderKind::Cloud,
+        base_url: "https://openrouter.ai/api/v1",
+        default_model: "openai/gpt-4o-mini",
+        suggested_models: &[
+            "openai/gpt-4o-mini",
+            "anthropic/claude-haiku-5.5",
+            "google/gemini-2.5-flash",
+        ],
+        keys_url: "https://openrouter.ai/keys",
+        key_prefixes: &["sk-or-"],
+    },
+    Provider {
+        id: "ollama",
+        label: "Ollama",
+        protocol: Protocol::OpenAi,
+        auth: Auth::None,
+        kind: ProviderKind::Local,
+        // Ollama 的 OpenAI 兼容层在 /v1；它的原生 API（/api/tags）在根路径下。
+        base_url: "http://localhost:11434/v1",
+        // 本地模型因人而异，没有合理的静态默认值——必须从 /v1/models 里选。
+        default_model: "",
+        suggested_models: &[],
+        keys_url: "https://ollama.com/download",
+        key_prefixes: &[],
+    },
+    Provider {
+        id: "ollama-cloud",
+        label: "Ollama Cloud",
+        protocol: Protocol::OpenAi,
+        auth: Auth::Bearer,
+        kind: ProviderKind::Cloud,
+        base_url: "https://ollama.com/v1",
+        default_model: "gemma4:31b",
+        suggested_models: &["gemma4:31b"],
+        keys_url: "https://ollama.com/settings/keys",
+        key_prefixes: &[],
+    },
+    Provider {
+        id: "custom",
+        label: "自定义端点",
+        protocol: Protocol::OpenAi,
+        auth: Auth::Bearer,
+        kind: ProviderKind::Custom,
+        // 占位：真正的 Base URL 来自用户配置。
+        base_url: "",
+        default_model: "",
+        suggested_models: &[],
+        keys_url: "",
+        key_prefixes: &[],
+    },
+];
+
+// 旧配置继续按原供应商运行；新配置的选择器只使用 PROVIDERS。
+const LEGACY_PROVIDERS: &[Provider] = &[
     Provider {
         // Azure OpenAI（PRD §6.1「含 Azure OpenAI 部署」）。
         //
@@ -179,46 +284,6 @@ pub const PROVIDERS: &[Provider] = &[
         keys_url: "https://portal.azure.com/#view/Microsoft_Azure_ProjectOxford/CognitiveServicesHub/~/OpenAI",
         // Azure Key 是 32 位十六进制，没有可辨识前缀——不猜，让用户手选。
         key_prefixes: &[],
-    },
-    Provider {
-        id: "anthropic",
-        label: "Anthropic",
-        protocol: Protocol::Anthropic,
-        auth: Auth::XApiKey,
-        kind: ProviderKind::Cloud,
-        base_url: "https://api.anthropic.com/v1",
-        // 用不带日期的别名；但别名也会随模型一起退役（3.5 系列已下线），换代时要跟着改。
-        default_model: "claude-haiku-5-5",
-        suggested_models: &["claude-haiku-5-5", "claude-sonnet-5-5"],
-        keys_url: "https://console.anthropic.com/settings/keys",
-        key_prefixes: &["sk-ant-"],
-    },
-    Provider {
-        id: "gemini",
-        label: "Google Gemini",
-        protocol: Protocol::Gemini,
-        auth: Auth::XGoogApiKey,
-        kind: ProviderKind::Cloud,
-        base_url: "https://generativelanguage.googleapis.com/v1beta",
-        // gemini-2.0-flash 已弃用；2.5 系列是当前的稳定版。
-        default_model: "gemini-2.5-flash",
-        suggested_models: &["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"],
-        keys_url: "https://aistudio.google.com/apikey",
-        key_prefixes: &["AIza"],
-    },
-    Provider {
-        id: "deepseek",
-        label: "DeepSeek",
-        protocol: Protocol::OpenAi,
-        auth: Auth::Bearer,
-        kind: ProviderKind::Cloud,
-        base_url: "https://api.deepseek.com/v1",
-        default_model: "deepseek-chat",
-        suggested_models: &["deepseek-chat", "deepseek-reasoner"],
-        keys_url: "https://platform.deepseek.com/api_keys",
-        // DeepSeek 的 Key 也是 sk- 开头，与 OpenAI 无法靠前缀区分——
-        // 推测层会把两家都列为候选，由用户确认（PRD §6.2 第 2 步）。
-        key_prefixes: &["sk-"],
     },
     Provider {
         id: "qwen",
@@ -258,40 +323,10 @@ pub const PROVIDERS: &[Provider] = &[
         key_prefixes: &["sk-"],
     },
     Provider {
-        id: "openrouter",
-        label: "OpenRouter",
-        protocol: Protocol::OpenAi,
-        auth: Auth::Bearer,
-        kind: ProviderKind::Cloud,
-        base_url: "https://openrouter.ai/api/v1",
-        default_model: "openai/gpt-4o-mini",
-        suggested_models: &[
-            "openai/gpt-4o-mini",
-            "anthropic/claude-haiku-5.5",
-            "google/gemini-2.5-flash",
-        ],
-        keys_url: "https://openrouter.ai/keys",
-        key_prefixes: &["sk-or-"],
-    },
-    Provider {
-        id: "ollama",
-        label: "Ollama（本机）",
-        protocol: Protocol::OpenAi,
-        auth: Auth::Bearer,
-        kind: ProviderKind::Local,
-        // Ollama 的 OpenAI 兼容层在 /v1；它的原生 API（/api/tags）在根路径下。
-        base_url: "http://localhost:11434/v1",
-        // 本地模型因人而异，没有合理的静态默认值——必须从 /v1/models 里选。
-        default_model: "",
-        suggested_models: &[],
-        keys_url: "https://ollama.com/download",
-        key_prefixes: &[],
-    },
-    Provider {
         id: "lmstudio",
         label: "LM Studio（本机）",
         protocol: Protocol::OpenAi,
-        auth: Auth::Bearer,
+        auth: Auth::None,
         kind: ProviderKind::Local,
         base_url: "http://localhost:1234/v1",
         default_model: "",
@@ -299,30 +334,20 @@ pub const PROVIDERS: &[Provider] = &[
         keys_url: "https://lmstudio.ai/",
         key_prefixes: &[],
     },
-    Provider {
-        id: "custom",
-        label: "自定义端点",
-        protocol: Protocol::OpenAi,
-        auth: Auth::Bearer,
-        kind: ProviderKind::Custom,
-        // 占位：真正的 Base URL 来自用户配置。
-        base_url: "",
-        default_model: "",
-        suggested_models: &[],
-        keys_url: "",
-        key_prefixes: &[],
-    },
 ];
 
 /// 默认供应商：第一次启动、还没配置任何模型时的落点。
 pub fn default_provider() -> &'static Provider {
-    &PROVIDERS[0]
+    find_provider("openai").expect("目录含默认供应商")
 }
 
 /// 按 id 找供应商。找不到返回 `None`——刻意不做「回落默认」，
 /// 因为配置里出现未知 id 是数据损坏，静默换一家会让用户以为自己在用 A、其实在用 B。
 pub fn find_provider(id: &str) -> Option<&'static Provider> {
-    PROVIDERS.iter().find(|p| p.id == id)
+    PROVIDERS
+        .iter()
+        .chain(LEGACY_PROVIDERS)
+        .find(|p| p.id == id)
 }
 
 #[cfg(test)]
@@ -400,9 +425,28 @@ mod tests {
     fn provider_ids_are_unique() {
         // id 会被写进用户配置与历史库，重复即数据损坏。
         let mut seen = HashSet::new();
-        for p in PROVIDERS {
+        for p in PROVIDERS.iter().chain(LEGACY_PROVIDERS) {
             assert!(seen.insert(p.id), "供应商 id 重复：{}", p.id);
         }
+    }
+
+    #[test]
+    fn the_active_catalog_only_contains_the_supported_choices_and_ollama_modes() {
+        let ids: Vec<_> = PROVIDERS.iter().map(|p| p.id).collect();
+        assert_eq!(
+            ids,
+            [
+                "anthropic",
+                "openai",
+                "gemini",
+                "deepseek",
+                "openrouter",
+                "ollama",
+                "ollama-cloud",
+                "custom",
+            ]
+        );
+        assert!(find_provider("lmstudio").is_some(), "旧配置仍可运行");
     }
 
     #[test]

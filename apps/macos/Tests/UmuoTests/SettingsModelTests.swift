@@ -47,6 +47,8 @@ private final class FakeBackend: SettingsBackend {
                            keysUrl: "", requiresKey: true, requiresBaseUrl: false, local: false),
             ProviderDetail(id: "ollama", label: "Ollama", defaultModel: "qwen", suggestedModels: [],
                            keysUrl: "", requiresKey: false, requiresBaseUrl: false, local: true),
+            ProviderDetail(id: "custom", label: "自定义端点", defaultModel: "", suggestedModels: [],
+                           keysUrl: "", requiresKey: true, requiresBaseUrl: true, local: false),
         ]
     }
 
@@ -97,7 +99,8 @@ func summary(styles: UInt32 = 0, glossaries: UInt32 = 0, version: UInt32 = 1,
              proxy: String? = nil, hotkeys: Bool = false) -> ImportSummary
 {
     ImportSummary(providerId: "openai", targetLang: "en", customStyleCount: styles, glossaryCount: glossaries,
-                  bundleVersion: version, endpointChanges: endpoints, blacklistAdded: added, blacklistRemoved: removed,
+                  bundleVersion: version, endpointChanges: endpoints, customAnonymousChange: nil,
+                  blacklistAdded: added, blacklistRemoved: removed,
                   replacedCustomStyleCount: replacedStyles, replacedGlossaryCount: replacedGlossaries,
                   retentionShortenedTo: retention, proxyChange: proxy, hotkeysDiffer: hotkeys)
 }
@@ -188,6 +191,24 @@ struct SettingsModelTests {
         let model = await loaded(backend)
         #expect(model.tab == .permissions)
         #expect(model.attention == [.permissions])
+    }
+
+    @Test func 自定义端点切换无鉴权时跳过Key检查() async throws {
+        var values = base
+        values["providerId"] = .string("custom")
+        values["customAnonymousBaseUrl"] = .string("http://192.0.2.10:8800/v1")
+        let backend = FakeBackend(values)
+        let model = await loaded(backend)
+        #expect(model.keyConfigured == true)
+        #expect(backend.keyChecks.isEmpty)
+
+        try await model.commit(["customAnonymousBaseUrl": .null]).value
+        #expect(model.keyConfigured == false)
+        #expect(backend.keyChecks == ["custom"])
+
+        try await model.commit(["customAnonymousBaseUrl": .string("")]).value
+        #expect(model.keyConfigured == true)
+        #expect(backend.keyChecks == ["custom"])
     }
 
     @Test func 本机模型不需要Key不点灯() async {

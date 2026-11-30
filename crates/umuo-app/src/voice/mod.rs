@@ -304,7 +304,7 @@ async fn process(
     let outcome = transport::stream_chat(
         &core.client,
         &ChatTarget {
-            provider,
+            provider: &provider,
             base_url: base_url.as_deref(),
             model: &model,
             api_key: &api_key,

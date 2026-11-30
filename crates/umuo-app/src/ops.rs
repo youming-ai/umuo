@@ -69,14 +69,19 @@ pub fn prepare_api_key(provider_id: &str, api_key: &str) -> Result<String, Strin
 /// 用用户自己的 Key 拉一次模型列表，同时也就校验了 Key 是否有效（PRD §6.2 第 3 步）。
 pub async fn list_models(core: &AppCore, provider_id: &str) -> Result<Vec<String>, String> {
     let provider = provider::find_provider(provider_id).ok_or_else(|| "未知供应商".to_string())?;
-    let api_key = core.host.api_key(provider.id)?.unwrap_or_default();
     let settings = core.settings.lock().expect("设置锁不应中毒").clone();
+    let provider = settings.request_provider(provider);
+    let api_key = if provider.requires_key() {
+        core.host.api_key(provider.id)?.unwrap_or_default()
+    } else {
+        String::new()
+    };
     let base_url = settings
-        .base_url_override(provider)
+        .base_url_override(&provider)
         .map_err(|e| e.to_string())?;
     let wire = match base_url.as_deref() {
-        Some(url) => umuo_core::wire::build_models_request_at(provider, url, &api_key),
-        None => umuo_core::wire::build_models_request(provider, &api_key),
+        Some(url) => umuo_core::wire::build_models_request_at(&provider, url, &api_key),
+        None => umuo_core::wire::build_models_request(&provider, &api_key),
     }
     .map_err(|e| e.to_string())?;
     let body = umuo_core::transport::fetch_json(&core.client, &wire, Duration::from_secs(15))

@@ -1,4 +1,5 @@
 import SwiftUI
+import UmuoCore
 
 /// 引擎：自带 Key 的供应商与当前模型。Key 的规则见 `EngineEditor`。
 struct EnginePage: View {
@@ -19,12 +20,24 @@ struct EnginePage: View {
             PrefGroup(title: t("prefs.engine.default")) {
                 PrefRow(title: t("prefs.engine.provider"),
                         description: provider?.local == true ? t("prefs.engine.localHint") : nil) {
-                    PrefPicker(label: t("prefs.engine.provider"), value: model.providerId, options: model.providers.map {
-                        ($0.id, $0.local ? t("prefs.engine.localLabel", ["name": $0.label]) : $0.label)
-                    }) { engine.switchProvider($0) }
+                    EngineProviderPicker(t: t, selected: model.providerId, providers: model.providers) {
+                        engine.switchProvider($0)
+                    }
                 }
 
-                if let provider, provider.requiresKey {
+                if OllamaMode.includes(model.providerId) {
+                    OllamaModePicker(t: t, selected: model.providerId) { engine.switchProvider($0) }
+                }
+
+                if provider?.id == "custom" {
+                    CustomEndpointAuthPicker(t: t, anonymous: s.customEndpointIsAnonymous) { anonymous in
+                        engine.reset()
+                        model.rowErrors["endpoint"] = nil
+                        model.commit(["customAnonymousBaseUrl": anonymous ? .string("") : .null])
+                    }
+                }
+
+                if let provider, s.requiresKey(for: provider) {
                     PrefRow(title: t("prefs.engine.apiKey"),
                             note: model.keyStatusError != nil ? nil
                                 : model.keyConfigured == true ? t("prefs.engine.keyConfigured") : t("prefs.engine.keyMissing"),
@@ -52,31 +65,38 @@ struct EnginePage: View {
                     }
                 }
 
-                if provider?.id == "azure" {
-                    PrefRow(title: t("prefs.engine.azureEndpoint"), description: t("prefs.engine.azureEndpointHint"),
+                if provider?.id == OllamaMode.local {
+                    let title = t("prefs.engine.customBaseUrl")
+                    PrefRow(title: title, description: t("prefs.engine.localBaseUrlHint"),
                             error: model.rowErrors["endpoint"]) {
-                        DraftField(value: s.object("providerBaseUrls").string("azure"),
-                                   placeholder: "https://<name>.openai.azure.com", width: 280,
-                                   label: t("prefs.engine.azureEndpoint")) { url in
-                            var urls = s.object("providerBaseUrls")
-                            urls["azure"] = .string(url)
+                        DraftField(value: s.object("providerBaseUrls").string(OllamaMode.local),
+                                   placeholder: "http://localhost:11434/v1",
+                                   width: 280, label: title) { url in
+                            var urls = model.values.object("providerBaseUrls")
+                            urls[OllamaMode.local] = .string(url)
                             return model.commitRow("endpoint", ["providerBaseUrls": .object(urls)])
                         }
                     }
                 }
 
                 if provider?.id == "custom" {
-                    PrefRow(title: t("prefs.engine.customBaseUrl"), description: t("prefs.engine.customBaseUrlHint"),
+                    let anonymous = s.customEndpointIsAnonymous
+                    let urlKey = s.customEndpointUrlKey
+                    let title = t("prefs.engine.customBaseUrl")
+                    PrefRow(title: title,
+                            description: t(anonymous ? "prefs.engine.anonymousBaseUrlHint" : "prefs.engine.customBaseUrlHint"),
                             error: model.rowErrors["endpoint"]) {
-                        DraftField(value: s.string("customBaseUrl"), placeholder: "https://gateway.internal/v1", width: 280,
-                                   label: t("prefs.engine.customBaseUrl")) {
-                            model.commitRow("endpoint", ["customBaseUrl": .string($0)])
+                        DraftField(value: s.string(urlKey),
+                                   placeholder: anonymous ? "http://localhost:8080/v1" : "https://gateway.internal/v1",
+                                   width: 280, label: title) {
+                            model.commitRow("endpoint", [urlKey: .string($0)])
                         }
+                        .id(urlKey)
                     }
                 }
 
                 PrefRow(title: t("prefs.engine.model"),
-                        description: provider?.id == "azure" ? t("prefs.engine.modelAzureHint") : t("prefs.engine.modelHint"),
+                        description: t("prefs.engine.modelHint"),
                         note: engine.modelNotice,
                         error: model.rowErrors["model"]) {
                     // 系统组合框：能手填，下拉里是拉到的模型列表，没拉过就是内置的推荐模型
@@ -88,6 +108,57 @@ struct EnginePage: View {
                     PrefButton(title: t("prefs.engine.fetchModels")) { Task { await engine.fetchModels() } }
                 }
             }
+        }
+    }
+}
+
+enum OllamaMode {
+    static let local = "ollama"
+    static let cloud = "ollama-cloud"
+
+    static func includes(_ id: String) -> Bool { id == local || id == cloud }
+}
+
+struct EngineProviderPicker: View {
+    let t: Translate
+    let selected: String
+    let providers: [ProviderDetail]
+    let onChange: (String) -> Void
+
+    var body: some View {
+        PrefPicker(label: t("prefs.engine.provider"), value: OllamaMode.includes(selected) ? OllamaMode.local : selected,
+                   options: providers.filter { $0.id != OllamaMode.cloud }.map { ($0.id, $0.label) }, onChange: onChange)
+    }
+}
+
+struct OllamaModePicker: View {
+    let t: Translate
+    let selected: String
+    let onChange: (String) -> Void
+
+    var body: some View {
+        let title = t("prefs.engine.ollamaMode")
+        PrefRow(title: title) {
+            PrefPicker(label: title, value: selected, options: [
+                (OllamaMode.local, t("prefs.engine.ollamaLocal")),
+                (OllamaMode.cloud, "Cloud"),
+            ], onChange: onChange)
+        }
+    }
+}
+
+struct CustomEndpointAuthPicker: View {
+    let t: Translate
+    let anonymous: Bool
+    let onChange: (Bool) -> Void
+
+    var body: some View {
+        let title = t("prefs.engine.auth")
+        PrefRow(title: title) {
+            PrefPicker(label: title, value: anonymous, options: [
+                (false, t("prefs.engine.apiKey")),
+                (true, t("prefs.engine.authNone")),
+            ], onChange: onChange)
         }
     }
 }

@@ -54,7 +54,7 @@ pub async fn run(
 
 /// 这次请求发往哪里：供应商、Key、端点覆盖与模型。
 pub(crate) struct Endpoint {
-    pub provider: &'static provider::Provider,
+    pub provider: provider::Provider,
     pub api_key: String,
     pub base_url: Option<String>,
     pub model: String,
@@ -63,20 +63,23 @@ pub(crate) struct Endpoint {
 /// 按设置解析当前供应商 → 读 Key → 校验 → 端点覆盖 → 模型。文字翻译与语音后处理共用这一份。
 pub(crate) fn resolve_endpoint(core: &AppCore, settings: &Settings) -> Result<Endpoint, CoreError> {
     let provider = provider::find_provider(&settings.provider_id).ok_or(CoreError::NoEngine)?;
+    let provider = settings.request_provider(provider);
     // 读 Keychain 失败（应用签名变了、条目 ACL 坏了）按「Key 无效」报：唯一管用的是去模型设置
     // 重新保存 Key，重试只会再失败一次。宿主的错误串不进界面文案。
-    let api_key = core
-        .host
-        .api_key(provider.id)
-        .map_err(|_| CoreError::InvalidKey)?
-        .unwrap_or_default();
-    // 本机供应商（Ollama / LM Studio）没有 Key 条目，照常发请求。
+    let api_key = if provider.requires_key() {
+        core.host
+            .api_key(provider.id)
+            .map_err(|_| CoreError::InvalidKey)?
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
     if provider.requires_key() && api_key.trim().is_empty() {
         return Err(CoreError::MissingKey);
     }
     // 自定义端点没填地址时直接报错，而不是把空地址发出去。
-    let base_url = settings.base_url_override(provider)?;
-    let model = resolve_model(settings, provider);
+    let base_url = settings.base_url_override(&provider)?;
+    let model = resolve_model(settings, &provider);
     Ok(Endpoint {
         provider,
         api_key,
@@ -230,7 +233,7 @@ async fn translate(
         transport::stream_chunks(
             &state.client,
             &ChunkTarget {
-                provider,
+                provider: &provider,
                 base_url: base_url.as_deref(),
                 model: &model,
                 api_key: &api_key,
@@ -260,7 +263,7 @@ async fn translate(
         transport::stream_chat(
             &state.client,
             &ChatTarget {
-                provider,
+                provider: &provider,
                 base_url: base_url.as_deref(),
                 model: &model,
                 api_key: &api_key,

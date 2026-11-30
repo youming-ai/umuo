@@ -39,10 +39,14 @@ struct Fake {
 impl Fake {
     fn new() -> Self {
         Self {
-            keys: [("openai", "sk-openai"), ("deepseek", "sk-deepseek")]
-                .into_iter()
-                .map(|(id, key)| (id.to_string(), key.to_string()))
-                .collect(),
+            keys: [
+                ("openai", "sk-openai"),
+                ("deepseek", "sk-deepseek"),
+                ("custom", "previous-key"),
+            ]
+            .into_iter()
+            .map(|(id, key)| (id.to_string(), key.to_string()))
+            .collect(),
             frontmost: Mutex::new(Some("pid-1".into())),
             app_name: Mutex::new(Some("TextEdit".into())),
             writes: Mutex::new(Vec::new()),
@@ -518,6 +522,46 @@ async fn a_plain_translation_streams_start_deltas_done_and_records_history() {
     assert_eq!(hits.len(), 1);
     assert_eq!(hits[0].auth.as_deref(), Some("Bearer sk-openai"));
     assert_eq!(env.history_count(), 1);
+}
+
+#[tokio::test]
+async fn anonymous_custom_endpoint_lists_and_translates_without_sending_the_saved_key() {
+    let env = Env::new(|hit| match hit.path.as_str() {
+        "/anonymous/v1/models" => Reply::Models(&["test-model"]),
+        "/anonymous/v1/chat/completions" => sse(&["译文"]),
+        _ => not_found(),
+    })
+    .await;
+    let patch = serde_json::json!({
+        "providerId": "custom",
+        "model": "test-model",
+        "customBaseUrl": "https://original.example/v1",
+        "customAnonymousBaseUrl": env.stub.url("anonymous/v1"),
+    });
+    env.core.apply_settings_patch(patch).unwrap();
+
+    let models = umuo_app::ops::list_models(&env.core, "custom")
+        .await
+        .unwrap();
+    assert_eq!(models, ["test-model"]);
+    let events = env.translate(Request::selection(SENTENCE), None).await;
+    assert_eq!(deltas(&events), "译文");
+    let hits = env.stub.hits();
+    assert_eq!(hits.len(), 2);
+    assert!(hits.iter().all(|hit| hit.auth.is_none()));
+
+    let (settings, _) = env
+        .core
+        .apply_settings_patch(serde_json::json!({
+            "customAnonymousBaseUrl": null
+        }))
+        .unwrap();
+    let custom = umuo_core::provider::find_provider("custom").unwrap();
+    assert!(settings.request_provider(custom).requires_key());
+    assert_eq!(
+        settings.base_url_override(custom).unwrap().as_deref(),
+        Some("https://original.example/v1")
+    );
 }
 
 /// 第三批精简前的旧配置：备用顺序、分场景模型、月度上限与「超限自动切换」。

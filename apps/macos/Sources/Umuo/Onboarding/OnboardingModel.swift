@@ -60,7 +60,7 @@ final class OnboardingModel {
     var draftKey = "" {
         didSet { if draftKey != oldValue { draftRevision += 1 } }
     }
-    /// 需要端点的供应商（Azure、自定义端点）要自己填的模型名：自定义端点没有默认模型，Azure 是部署名。
+    /// 自定义端点的模型名，需在引导中填写。
     var draftModel = "" {
         didSet { if draftModel != oldValue { draftRevision += 1 } }
     }
@@ -98,14 +98,14 @@ final class OnboardingModel {
     }
 
     var draftDetail: ProviderDetail? { providers.first { $0.id == draftProvider } }
+    var draftRequiresKey: Bool { values.requiresKey(for: draftDetail) }
+    var draftIsAnonymousCustom: Bool { draftProvider == "custom" && values.customEndpointIsAnonymous }
 
-    /// 选中的供应商要不要用户填地址（Azure 的资源终结点、自定义端点；判定来自内核的 `requires_base_url`）。
+    /// 选中的供应商是否需要用户填地址。
     var needsEndpoint: Bool { draftDetail?.requiresBaseUrl ?? false }
 
-    /// 已保存的地址：与设置的引擎页同一份——Azure 在 `providerBaseUrls.azure`，自定义端点在 `customBaseUrl`。
-    var draftEndpoint: String {
-        draftProvider == "azure" ? values.object("providerBaseUrls").string("azure") : values.string("customBaseUrl")
-    }
+    /// 当前鉴权模式下已保存的自定义地址。
+    var draftEndpoint: String { values.string(values.customEndpointUrlKey) }
 
     /// 打开窗口时载入。失败时页面停在载入页并说明原因。
     func load() async {
@@ -127,7 +127,7 @@ final class OnboardingModel {
         let providerId = draftProvider
         keyCheck += 1
         let mine = keyCheck
-        if !(draftDetail?.requiresKey ?? true) {
+        if !draftRequiresKey {
             keyConfigured = true
             return
         }
@@ -154,8 +154,11 @@ final class OnboardingModel {
             return
         }
         let configured: Bool
-        if detail.requiresKey {
+        if values.requiresKey(for: detail) {
             configured = (try? await backend.keyStatus(requested.providerId)) ?? false
+        } else if detail.id == "custom" {
+            configured = !values.string(values.customEndpointUrlKey).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && !requested.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         } else {
             configured = true
         }
@@ -186,12 +189,33 @@ final class OnboardingModel {
     func saveEndpoint(_ url: String) -> Task<Void, Error>? {
         draftRevision += 1
         let url = url.trimmingCharacters(in: .whitespacesAndNewlines)
-        if draftProvider == "azure" {
-            var urls = values.object("providerBaseUrls")
-            urls["azure"] = .string(url)
-            return commitTask(["providerBaseUrls": .object(urls)])
+        return commitTask([values.customEndpointUrlKey: .string(url)])
+    }
+
+    func setCustomEndpointAnonymous(_ anonymous: Bool) {
+        draftRevision += 1
+        draftKey = ""
+        if let task = commitTask(["customAnonymousBaseUrl": anonymous ? .string("") : .null]) {
+            Task {
+                _ = await task.result
+                await refreshKeyStatus()
+            }
         }
-        return commitTask(["customBaseUrl": .string(url)])
+    }
+
+    var canUseAnonymousCustom: Bool {
+        draftIsAnonymousCustom
+            && !draftEndpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !draftModel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    func useAnonymousCustom() async {
+        let revision = draftRevision
+        await queue?.settled()
+        guard revision == draftRevision else { return }
+        guard !ended, canUseAnonymousCustom else { return }
+        commit(["providerId": .string("custom"),
+                "model": .string(draftModel.trimmingCharacters(in: .whitespacesAndNewlines))])
     }
 
     // MARK: - 步骤
@@ -204,7 +228,7 @@ final class OnboardingModel {
     /// 存 Key 之后首选换成这家；换了供应商时模型用它的默认模型（`engineForSavedKey`，审查 H6）。
     func saveKey() async {
         let key = draftKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty, !ended else { return }
+        guard !key.isEmpty, !ended, draftRequiresKey else { return }
         let providerId = draftProvider
         let detail = draftDetail
         let revision = draftRevision
@@ -220,8 +244,7 @@ final class OnboardingModel {
             draftKey = ""
             keyConfigured = true
             // 模型：需要端点的供应商用用户填的；没填时只有**换了供应商**才用新供应商的默认模型（沿用上一家的会 404）。
-            // 供应商没变（重新运行引导只换 Key）就不动模型——改过的模型、Azure 部署名不能被默认值冲掉；
-            // 没有可写的（Azure、自定义端点没有默认模型）也不写，写进 "" 会让第一次翻译直接报缺模型。
+            // 重新运行引导只换 Key 时保留模型；自定义端点没有默认模型。
             let fallback = providerId == values.string("providerId") ? nil : detail?.defaultModel
             let chosen = needsEndpoint && !typed.isEmpty ? typed : fallback
             let engine = Onboarding.engineForSavedKey(providerId: providerId, defaultModel: chosen)
@@ -235,7 +258,7 @@ final class OnboardingModel {
         }
     }
 
-    /// 探测本机的 Ollama / LM Studio（拉模型列表要走网络，后端在后台做）。探测到了、且首选此刻用不了，才把首选换成它。
+    /// 探测本地 Ollama。探测到了、且首选此刻用不了，才把首选换成它。
     func detectLocal() async {
         guard !detecting else { return }
         detecting = true
@@ -255,9 +278,9 @@ final class OnboardingModel {
             // 看存着的首选有没有 Key，不看 `keyConfigured`：那是下拉里选中的那一家
             let requestedEngine = currentEngine
             let current = requestedEngine.providerId
-            let requiresKey = providers.first { $0.id == current }?.requiresKey ?? true
+            let requiresKey = values.requiresKey(for: providers.first { $0.id == current })
             // 读不出 Key 时按「有」处理：情况不明不替用户换掉首选引擎
-            let currentHasKey = (try? await backend.keyStatus(current)) ?? true
+            let currentHasKey = requiresKey ? (try? await backend.keyStatus(current)) ?? true : true
             guard !ended, requestedEngine == currentEngine else { return }
             if let engine = Onboarding.engineForLocalModel(found.model, providerId: found.providerId,
                                                            keyConfigured: currentHasKey, requiresKey: requiresKey)
