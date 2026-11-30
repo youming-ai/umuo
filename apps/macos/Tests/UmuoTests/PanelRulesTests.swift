@@ -100,6 +100,47 @@ struct PanelRulesTests {
         #expect(origin.x >= second.minX)
     }
 
+    @Test func 按内容定高_在光标下方时固定顶边() {
+        let current = CGRect(x: 100, y: 400, width: 680, height: 340)
+        let short = PanelRules.fittedFrame(current: current, width: 680, contentHeight: 180, visible: screen, growsUp: false)
+        #expect(short.height == 180)
+        #expect(short.maxY == current.maxY)
+        // 内容太长：高度封顶在顶边到屏幕底的空间与 70% 屏高中较小者，超出部分在窗口里滚动
+        let long = PanelRules.fittedFrame(current: current, width: 680, contentHeight: 2000, visible: screen, growsUp: false)
+        #expect(long.height == min(current.maxY - screen.minY, screen.height * PanelRules.maxHeightRatio))
+        #expect(long.maxY == current.maxY)
+    }
+
+    @Test func 按内容定高_在光标上方时固定底边() {
+        let current = CGRect(x: 100, y: 120, width: 520, height: 340)
+        let frame = PanelRules.fittedFrame(current: current, width: 520, contentHeight: 500, visible: screen, growsUp: true)
+        #expect(frame.minY == current.minY)
+        #expect(frame.height == 500)
+        // 一行报错也缩下来，但不低于最小高度
+        let tiny = PanelRules.fittedFrame(current: current, width: 520, contentHeight: 40, visible: screen, growsUp: true)
+        #expect(tiny.height == PanelRules.minSize.height)
+    }
+
+    @Test func 按内容定宽_右边放不下整窗左移() {
+        let current = CGRect(x: 1000, y: 400, width: 520, height: 340)
+        let frame = PanelRules.fittedFrame(current: current, width: 680, contentHeight: 300, visible: screen, growsUp: false)
+        #expect(frame.width == 680)
+        #expect(frame.maxX == screen.maxX)
+    }
+
+    @Test func 浮窗布局_认不出来按左右_窄窗口与查词改上下() {
+        #expect(PanelLayout(settingsJson: #"{"panelLayout":"stacked"}"#) == .stacked)
+        #expect(PanelLayout(settingsJson: #"{"panelLayout":"grid"}"#) == .sideBySide)
+        #expect(PanelLayout(settingsJson: nil) == .sideBySide)
+        #expect(PanelLayout.showsSideBySide(.sideBySide, hasSource: true, wordMode: false, width: 680))
+        #expect(!PanelLayout.showsSideBySide(.sideBySide, hasSource: true, wordMode: false, width: 400))
+        #expect(!PanelLayout.showsSideBySide(.sideBySide, hasSource: true, wordMode: true, width: 680))
+        #expect(!PanelLayout.showsSideBySide(.sideBySide, hasSource: false, wordMode: false, width: 680))
+        #expect(!PanelLayout.showsSideBySide(.stacked, hasSource: true, wordMode: false, width: 680))
+        #expect(PanelLayout.width(.stacked, hasSource: true, wordMode: false) == PanelRules.initialSize.width)
+        #expect(PanelLayout.width(.sideBySide, hasSource: true, wordMode: false) == PanelRules.sideBySideWidth)
+    }
+
     @Test func 界面语言跟设置走_读不到设置按系统() {
         #expect(AppLocale.resolve(settingsJson: #"{"theme":"light","locale":"ja"}"#, systemLanguages: ["en-US"]) == .ja)
         #expect(AppLocale.resolve(settingsJson: nil, systemLanguages: ["zh-Hant-TW"]) == .zhTW)

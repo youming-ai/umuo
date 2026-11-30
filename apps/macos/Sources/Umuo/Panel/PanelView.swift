@@ -9,6 +9,12 @@ struct PanelView: View {
     private var t: Translate { session.t }
     private var state: PanelState { session.state }
 
+    /// 这一次是否左右排（滚动区两侧各留 10pt 边距，加回去就是窗口宽度）。
+    private var sideBySide: Bool {
+        PanelLayout.showsSideBySide(session.layout, hasSource: !state.source.isEmpty,
+                                    wordMode: state.wordMode || state.card != nil, width: session.viewport.width + 20)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             header
@@ -17,13 +23,16 @@ struct PanelView: View {
                     content
                     notices
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { session.measuredContent($0) }
             }
                 .scrollBounceBehavior(.basedOnSize)
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { session.measuredViewport($0) }
                 .frame(maxHeight: .infinity, alignment: .top)
                 .readingSurface()
                 .padding(.horizontal, 10)
             toolbar
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { session.measuredRoot($0) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(t("panel.resultAria"))
         // 浮窗不抢焦点，读屏焦点留在源应用里：译文出来或出错时主动播报一次，否则读屏用户收不到结果
@@ -77,46 +86,78 @@ struct PanelView: View {
 
     // MARK: - 正文：原文、译文或词卡、出错块
 
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if !state.source.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    TranslationSectionTitle(title: t("panel.source"))
-                    if session.editableSource { ocrEditor } else { sourceText }
-                }
-                .padding(16)
-                Divider().padding(.horizontal, 16)
+    /// 左右布局：原文在左、译文在右，两栏共用一个滚动区，中间一条分隔线。
+    /// 上下布局（设置选了上下、窗口太窄、没有原文、查词）：原文在上，默认三行可展开；译文在下。
+    @ViewBuilder private var content: some View {
+        if sideBySide {
+            HStack(alignment: .top, spacing: 1) {
+                sourceBlock(truncates: false).frame(maxWidth: .infinity, alignment: .topLeading)
+                translationBlock.frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    TranslationSectionTitle(title: state.targetLang.isEmpty ? t("panel.translation") : Languages.label(state.targetLang))
-                        .layoutPriority(1)
-                    Spacer(minLength: 0)
-                    if state.status == .streaming {
-                        ProgressView().controlSize(.mini).accessibilityLabel(t("panel.translating"))
-                    }
-                    if !state.provider.isEmpty {
-                        Text(state.provider).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                            .help(state.statusLine(t))
-                    }
-                }
-                if state.status == .streaming, state.translation.isEmpty {
-                    Text(t("panel.translating")).font(.body).foregroundStyle(.secondary)
-                }
-                if let card = state.card {
-                    WordCardView(card: card, t: t) { session.speak(card.word) }
-                } else if !state.translation.isEmpty {
-                    Text(state.translation)
-                        .font(.body).foregroundStyle(.primary)
-                        .lineSpacing(5)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if let error = session.errorText { errorBlock(error) }
+            // 分隔线跟着两栏中较高的那栏一起长
+            .overlay {
+                Rectangle().fill(Color(nsColor: .separatorColor)).frame(width: 1).padding(.vertical, 16)
+                    .accessibilityHidden(true)
             }
-            .padding(16)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                if !state.source.isEmpty {
+                    sourceBlock(truncates: true)
+                    Divider().padding(.horizontal, 16)
+                }
+                translationBlock
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func sourceBlock(truncates: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TranslationSectionTitle(title: t("panel.source"))
+            if session.editableSource {
+                ocrEditor
+            } else if truncates {
+                sourceText
+            } else {
+                Text(state.source)
+                    .font(.callout).foregroundStyle(Color.primary)
+                    .lineSpacing(3)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(16)
+    }
+
+    private var translationBlock: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                TranslationSectionTitle(title: state.targetLang.isEmpty ? t("panel.translation") : Languages.label(state.targetLang))
+                    .layoutPriority(1)
+                Spacer(minLength: 0)
+                if state.status == .streaming {
+                    ProgressView().controlSize(.mini).accessibilityLabel(t("panel.translating"))
+                }
+                if !state.provider.isEmpty {
+                    Text(state.provider).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .help(state.statusLine(t))
+                }
+            }
+            if state.status == .streaming, state.translation.isEmpty {
+                Text(t("panel.translating")).font(.body).foregroundStyle(.secondary)
+            }
+            if let card = state.card {
+                WordCardView(card: card, t: t) { session.speak(card.word) }
+            } else if !state.translation.isEmpty {
+                Text(state.translation)
+                    .font(.body).foregroundStyle(.primary)
+                    .lineSpacing(5)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let error = session.errorText { errorBlock(error) }
+        }
+        .padding(16)
     }
 
     /// 只读原文：默认三行，放不下时给「展开原文 / 收起原文」。
@@ -148,7 +189,7 @@ struct PanelView: View {
     private var ocrEditor: some View {
         VStack(alignment: .leading, spacing: 4) {
             // 系统文本视图（带边框的 NSTextView），与设置里的多行输入同一个控件；可编辑的文字用主色
-            PlainTextEditor(text: session.draft, height: 64, label: t("panel.ocrEditAria")) { session.draft = $0 }
+            PlainTextEditor(text: session.draft, height: editorHeight, label: t("panel.ocrEditAria")) { session.draft = $0 }
             VStack(alignment: .leading, spacing: 8) {
                 Text(t("panel.ocrEditHint")).font(.callout).foregroundStyle(Color.secondary)
                 if session.canRetranslateDraft {
@@ -156,6 +197,13 @@ struct PanelView: View {
                 }
             }
         }
+    }
+
+    /// 可改原文框的高度跟着行数长（3～12 行，再多在框里滚动）：只给三行时长原文要在小框里来回滚。
+    /// shortcut: 只数换行不算自动折行，一行很长的原文仍只给三行高；要精确时改量 NSTextView 的排版高度。
+    private var editorHeight: CGFloat {
+        let lines = session.draft.split(separator: "\n", omittingEmptySubsequences: false).count
+        return CGFloat(min(max(lines, 3), 12)) * 18 + 10
     }
 
     /// 出错：系统的警告符号加正文色文字，下面是可做的操作；不垫彩色底板。

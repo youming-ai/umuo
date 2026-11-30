@@ -28,6 +28,7 @@ private enum PreviewWindows {
         backend.values["locale"] = .string(locale.rawValue)
         let panel = PanelSession()
         panel.locale = locale
+        panel.layout = CommandLine.arguments.contains("--preview-stacked") ? .stacked : .sideBySide
         panel.apply(.start(PanelStart(requestId: 1,
                                      text: "Good design makes a useful tool feel effortless. Keep the important things clear, and let everything else stay quietly in the background.",
                                      provider: "OpenAI", model: "gpt-4o-mini", targetLang: "简体中文",
@@ -37,8 +38,18 @@ private enum PreviewWindows {
                                    outputTokens: 42, estimated: false, firstTokenMs: 320,
                                    totalMs: 980, replaced: false)))
         let result = PanelWindow(rootView: PanelView(session: panel))
-        result.setContentSize(NSSize(width: 420, height: 320))
+        result.setContentSize(NSSize(width: PanelRules.sideBySideWidth, height: 300))
         result.setFrameOrigin(NSPoint(x: 40, y: 150))
+        // 与正式浮窗同一条定高规则（`PanelController.fit`），预览里也按内容收放
+        panel.onNeededHeight = { [weak result] height in
+            DispatchQueue.main.async {
+                guard let result, let visible = result.screen?.visibleFrame else { return }
+                let frame = PanelRules.fittedFrame(current: result.frame, width: result.frame.width,
+                                                   contentHeight: height,
+                                                   visible: visible, growsUp: false)
+                if abs(frame.height - result.frame.height) >= 1 { result.setFrame(frame, display: true) }
+            }
+        }
         result.orderFrontRegardless()
 
         let compose = ComposeSession()

@@ -3,9 +3,33 @@ import Foundation
 
 /// 浮窗的几何与外观规则。纯函数：坐标、屏幕、系统外观都由调用方读好传进来，才能测。
 enum PanelRules {
-    /// 初始 420×260，最小 320×150（PRD §5.2「可调整大小」，下限防止被拖成一条缝）。
+    /// 弹出时的初始尺寸（随后按内容调高度）；最小 320×150，防止被拖成一条缝。
     static let initialSize = CGSize(width: 520, height: 340)
     static let minSize = CGSize(width: 320, height: 150)
+    /// 左右布局的窗口宽度：两栏各约 300pt，正文一行能放下十几个汉字。
+    static let sideBySideWidth: CGFloat = 680
+    /// 窗口窄于这个宽度时，左右布局也改成上下排：每栏太窄，一行只剩几个字。
+    static let sideBySideMinWidth: CGFloat = 560
+    /// 按内容长高的上限：屏幕可见高度的这个比例，再多就在窗口里滚动。
+    static let maxHeightRatio: CGFloat = 0.7
+
+    /// 按内容调整后的窗口位置与大小（AppKit 屏幕坐标）。
+    /// - `contentHeight`：窗口要完整放下内容所需的高度（视图同一轮布局里的整体高 − 滚动区可见高 + 内容高）。
+    /// - `growsUp`：浮窗在光标上方时固定底边向上长，不盖住选区；否则固定顶边向下长。
+    /// 高度夹在下限与「固定边到屏幕边缘的空间、可见高度 × `maxHeightRatio`」之间；宽度放不下时整窗左移。
+    static func fittedFrame(current: CGRect, width: CGFloat, contentHeight: CGFloat, visible: CGRect,
+                            growsUp: Bool) -> CGRect
+    {
+        let room = growsUp ? visible.maxY - current.minY : current.maxY - visible.minY
+        let ceiling = max(minSize.height, min(room, visible.height * maxHeightRatio))
+        let height = min(max(contentHeight.rounded(.up), minSize.height), ceiling)
+        let width = min(max(width, minSize.width), visible.width)
+        var frame = CGRect(x: current.minX, y: growsUp ? current.minY : current.maxY - height,
+                           width: width, height: height)
+        if frame.maxX > visible.maxX { frame.origin.x = visible.maxX - width }
+        frame.origin.x = max(frame.origin.x, visible.minX)
+        return frame
+    }
     /// 浮窗左上角相对鼠标的偏移（14, 18），屏幕坐标向下为正。
     static let cursorOffset = CGSize(width: 14, height: 18)
 
@@ -40,4 +64,30 @@ struct TriggerGate {
     mutating func invalidate() { latest += 1 }
 
     func isCurrent(_ sequence: Int) -> Bool { sequence == latest }
+}
+
+/// 翻译浮窗的布局（设置 `panelLayout`）。认不出来的值（手改配置、旧版本没有这一项）按左右布局。
+enum PanelLayout: String, CaseIterable, Sendable {
+    case sideBySide
+    case stacked
+
+    init(raw: String?) { self = raw.flatMap(Self.init(rawValue:)) ?? .sideBySide }
+
+    init(settingsJson: String?) {
+        let object = settingsJson?.data(using: .utf8)
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        self.init(raw: object?["panelLayout"] as? String)
+    }
+
+    var titleKey: String { "prefs.general.panelLayout.\(rawValue)" }
+
+    /// 这一次是否真的左右排：有原文、不是查词、窗口够宽才排两栏，否则上下排。
+    static func showsSideBySide(_ layout: PanelLayout, hasSource: Bool, wordMode: Bool, width: CGFloat) -> Bool {
+        layout == .sideBySide && hasSource && !wordMode && width >= PanelRules.sideBySideMinWidth
+    }
+
+    /// 这一次弹出的窗口宽度：要排两栏时用左右布局的宽度，否则用默认宽度。
+    static func width(_ layout: PanelLayout, hasSource: Bool, wordMode: Bool) -> CGFloat {
+        layout == .sideBySide && hasSource && !wordMode ? PanelRules.sideBySideWidth : PanelRules.initialSize.width
+    }
 }

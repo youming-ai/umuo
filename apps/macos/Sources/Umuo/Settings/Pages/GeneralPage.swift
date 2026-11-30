@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// 通用：外观、语言、开机启动、引导、菜单栏图标、配置导入导出。
+/// 通用：外观（主题、浮窗布局）、语言、开机启动、引导、菜单栏图标、配置导入导出。
 struct GeneralPage: View {
     let model: SettingsModel
 
@@ -17,6 +17,12 @@ struct GeneralPage: View {
                     PrefPicker(label: t("prefs.general.theme"), value: s.string("theme", "system"),
                                options: ThemeChoice.allCases.map { ($0.rawValue, t($0.titleKey)) }) {
                         model.commit(["theme": .string($0)])
+                    }
+                }
+                PrefRow(title: t("prefs.general.panelLayout"), description: t("prefs.general.panelLayoutHint")) {
+                    PrefPicker(label: t("prefs.general.panelLayout"), value: PanelLayout(raw: s.string("panelLayout")).rawValue,
+                               options: PanelLayout.allCases.map { ($0.rawValue, t($0.titleKey)) }) {
+                        model.commit(["panelLayout": .string($0)])
                     }
                 }
             }

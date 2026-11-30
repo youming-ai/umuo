@@ -560,6 +560,25 @@ mod tests {
     }
 
     #[test]
+    fn panel_layout_defaults_to_side_by_side_and_saves() {
+        let core = open_in("panel-layout", &json!({ "futureField": 1 }));
+        let (settings, _) = core
+            .apply_settings_patch(json!({ "theme": "dark" }))
+            .unwrap();
+        assert_eq!(
+            settings.panel_layout, "sideBySide",
+            "旧配置没有这一项：左右布局"
+        );
+        let (settings, effects) = core
+            .apply_settings_patch(json!({ "panelLayout": "stacked" }))
+            .unwrap();
+        assert_eq!(settings.panel_layout, "stacked");
+        assert!(!effects.hotkeys);
+        let saved: serde_json::Value = serde_json::from_slice(&file_bytes(&core)).unwrap();
+        assert_eq!(saved["panelLayout"], "stacked");
+    }
+
+    #[test]
     fn retired_hotkeys_and_statistics_survive_without_registration_effects() {
         let core = open_in(
             "retired",

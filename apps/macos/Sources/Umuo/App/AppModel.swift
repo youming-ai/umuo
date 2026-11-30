@@ -118,6 +118,8 @@ final class AppModel {
     /// 设置里选的麦克风 UID；没读到设置或没选时为空串（系统默认）。
     /// 语音选用的麦克风（空 = 跟随系统默认）。内核打开、保存设置、导入配置时更新；设置只经这几条路径改这一项。
     private var voiceInputDevice = ""
+    /// 翻译浮窗的布局。与麦克风同样只在内核打开、保存设置、导入配置时更新，浮窗下次弹出时读。
+    private(set) var panelLayout = PanelLayout.sideBySide
 
     nonisolated static func voiceInputDevice(settingsJson: String?) -> String {
         guard let data = settingsJson?.data(using: .utf8),
@@ -165,6 +167,7 @@ final class AppModel {
             if let settingsJson {
                 applyLocale(settingsJson)
                 voiceInputDevice = Self.voiceInputDevice(settingsJson: settingsJson)
+                panelLayout = PanelLayout(settingsJson: settingsJson)
                 voice?.overlay.hotkeyLabels = HotkeyCenter.voiceLabels(HotkeyCenter.values(settingsJson: settingsJson))
                 registerHotkeys(HotkeyCenter.values(settingsJson: settingsJson))
             }
@@ -200,6 +203,7 @@ final class AppModel {
     func settingsApplied(settingsJson: String, hotkeysChanged: Bool) {
         applyLocale(settingsJson)
         voiceInputDevice = Self.voiceInputDevice(settingsJson: settingsJson)
+        panelLayout = PanelLayout(settingsJson: settingsJson)
         ThemeChoice.apply(settingsJson: settingsJson)
         if hotkeysChanged {
             voice?.overlay.hotkeyLabels = HotkeyCenter.voiceLabels(HotkeyCenter.values(settingsJson: settingsJson))
