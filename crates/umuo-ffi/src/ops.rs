@@ -66,6 +66,14 @@ pub fn provider_details() -> Vec<ProviderDetail> {
         .collect()
 }
 
+/// 查询已配置的旧供应商详情，供设置页维护现有配置。
+#[uniffi::export]
+pub fn provider_detail_for_id(provider_id: String) -> Option<ProviderDetail> {
+    umuo_core::provider::find_provider(&provider_id)
+        .map(ops::to_dto)
+        .map(Into::into)
+}
+
 /// 存 Key 之前的规则：供应商必须存在、去掉首尾空白，返回要写进 Keychain 的值。写由 Swift 自己做。
 #[uniffi::export]
 pub fn prepare_api_key(provider_id: String, api_key: String) -> Result<String, EngineError> {

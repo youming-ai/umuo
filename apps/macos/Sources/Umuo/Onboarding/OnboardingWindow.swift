@@ -91,9 +91,9 @@ final class EngineOnboardingBackend: OnboardingBackend {
     func openSystemSettings(_ permission: PermissionKind) { settings.openSystemSettings(permission) }
     func openURL(_ url: String) { settings.openURL(url) }
 
-    func translateSample(_ text: String) throws {
+    func translateSample(_ text: String, completion: @escaping (Result<Void, EngineError>) -> Void) throws {
         guard let panel = app.panel else { throw EngineError.Failed(message: app.engineStatus) }
-        try panel.translateText(text, empty: app.t("common.nothingToTranslate"))
+        try panel.translateText(text, empty: app.t("common.nothingToTranslate"), completion: completion)
     }
 
     func close() { onClose() }

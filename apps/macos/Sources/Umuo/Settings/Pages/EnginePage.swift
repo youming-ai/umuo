@@ -19,7 +19,8 @@ struct EnginePage: View {
         Group {
             PrefGroup(title: t("prefs.engine.default")) {
                 PrefRow(title: t("prefs.engine.provider"),
-                        description: provider?.local == true ? t("prefs.engine.localHint") : nil) {
+                        description: model.isLegacyProvider ? provider?.label
+                            : provider?.local == true ? t("prefs.engine.localHint") : nil) {
                     EngineProviderPicker(t: t, selected: model.providerId, providers: model.providers) {
                         engine.switchProvider($0)
                     }
@@ -31,8 +32,6 @@ struct EnginePage: View {
 
                 if provider?.id == "custom" {
                     CustomEndpointAuthPicker(t: t, anonymous: s.customEndpointIsAnonymous) { anonymous in
-                        engine.reset()
-                        model.rowErrors["endpoint"] = nil
                         model.commit(["customAnonymousBaseUrl": anonymous ? .string("") : .null])
                     }
                 }
@@ -65,17 +64,21 @@ struct EnginePage: View {
                     }
                 }
 
-                if provider?.id == OllamaMode.local {
-                    let title = t("prefs.engine.customBaseUrl")
-                    PrefRow(title: title, description: t("prefs.engine.localBaseUrlHint"),
-                            error: model.rowErrors["endpoint"]) {
-                        DraftField(value: s.object("providerBaseUrls").string(OllamaMode.local),
-                                   placeholder: "http://localhost:11434/v1",
-                                   width: 280, label: title) { url in
+                if let provider, provider.id == OllamaMode.local || model.isLegacyProvider {
+                    let azure = provider.id == "azure"
+                    let title = t(azure ? "prefs.engine.azureEndpoint" : "prefs.engine.customBaseUrl")
+                    let hint = t(azure ? "prefs.engine.azureEndpointHint"
+                        : provider.local ? "prefs.engine.localBaseUrlHint" : "prefs.engine.customBaseUrlHint")
+                    let placeholder = azure ? "https://<name>.openai.azure.com"
+                        : provider.id == OllamaMode.local ? "http://localhost:11434/v1" : ""
+                    PrefRow(title: title, description: hint, error: model.rowErrors["endpoint"]) {
+                        DraftField(value: s.object("providerBaseUrls").string(provider.id),
+                                   placeholder: placeholder, width: 280, label: title) { url in
                             var urls = model.values.object("providerBaseUrls")
-                            urls[OllamaMode.local] = .string(url)
+                            urls[provider.id] = .string(url)
                             return model.commitRow("endpoint", ["providerBaseUrls": .object(urls)])
                         }
+                        .id(provider.id)
                     }
                 }
 
@@ -96,7 +99,7 @@ struct EnginePage: View {
                 }
 
                 PrefRow(title: t("prefs.engine.model"),
-                        description: t("prefs.engine.modelHint"),
+                        description: t(provider?.id == "azure" ? "prefs.engine.modelAzureHint" : "prefs.engine.modelHint"),
                         note: engine.modelNotice,
                         error: model.rowErrors["model"]) {
                     // 系统组合框：能手填，下拉里是拉到的模型列表，没拉过就是内置的推荐模型

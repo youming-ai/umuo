@@ -294,7 +294,8 @@ final class PanelController: PanelBackend {
     ///
     /// 登记与取消（`cancelTranslation`）都在主线程上同步做：它们只是加锁改一张表。放进各自的后台任务就没有先后，
     /// Esc 之后立刻重试时，迟到的取消可能打掉新请求；连着两次重译，旧的一次也可能后登记而赢。
-    func startTranslation(_ request: TranslateRequest, writeTarget: String? = nil, ticketId: UInt64? = nil) {
+    func startTranslation(_ request: TranslateRequest, writeTarget: String? = nil, ticketId: UInt64? = nil,
+                          completion: ((Result<Void, EngineError>) -> Void)? = nil) {
         guard let engine = app.engine else {
             showNotice(app.engineStatus, permission: nil)
             return
@@ -306,7 +307,21 @@ final class PanelController: PanelBackend {
         let (stream, continuation) = AsyncStream.makeStream(of: PanelStreamSink.Item.self)
         let sink = PanelStreamSink(continuation)
         Task {
-            for await item in stream { self.session.apply(route: item.route, event: item.event) }
+            var outcome: Result<Void, EngineError>?
+            for await item in stream {
+                guard self.session.apply(route: item.route, event: item.event), completion != nil else { continue }
+                switch item.event {
+                case .done where !self.session.state.translation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty:
+                    outcome = .success(())
+                case let .error(message, _, _, _, _):
+                    outcome = .failure(.Failed(message: message))
+                default:
+                    break
+                }
+            }
+            if let completion {
+                completion(outcome ?? .failure(.Failed(message: self.session.t("onboarding.practiceInterrupted"))))
+            }
         }
         Task.detached {
             // 被顶掉了：收掉这个流，等事件的那个 Task 才会结束

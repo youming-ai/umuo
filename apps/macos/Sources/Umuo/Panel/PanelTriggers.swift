@@ -64,12 +64,14 @@ extension PanelController {
     /// 不经取词的文本入口：首次引导的「翻一句看看」。
     /// 与划词同一条流水线（只显示、不写回）；这条入口不取词，浮窗要自己弹出来，成功时也看得到结果（审查 H3）。
     /// 只有空白时抛出 `empty`。
-    func translateText(_ text: String, empty: String) throws {
+    func translateText(_ text: String, empty: String,
+                       completion: @escaping (Result<Void, EngineError>) -> Void) throws {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw EngineError.Failed(message: empty) }
+        guard app.engine != nil else { throw EngineError.Failed(message: app.engineStatus) }
         ensureShown()
         startTranslation(TranslateRequest(text: trimmed, mode: .selection, targetOverride: nil, sourceOverride: nil,
-                                          focusSource: nil))
+                                          focusSource: nil), completion: completion)
     }
 
     /// 外部链接入口（`umuo://translate`，PopClip 扩展）：文本由调用方给出，不取词。

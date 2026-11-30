@@ -32,6 +32,7 @@ protocol SettingsBackend: AnyObject {
     /// 只交改了的顶层键（`applySettingsPatch`），返回规范化之后的整份设置。快捷键变了由实现负责重注册。
     func applyPatch(_ patch: SettingsValues) async throws -> SettingsValues
     func providers() async -> [ProviderDetail]
+    func providerDetail(_ id: String) async -> ProviderDetail?
     func keyStatus(_ providerId: String) async throws -> Bool
     func saveApiKey(_ providerId: String, _ key: String) async throws
     func deleteApiKey(_ providerId: String) async throws
@@ -61,6 +62,10 @@ protocol SettingsBackend: AnyObject {
     func openHistory()
     func openOnboarding()
     var appVersion: String? { get }
+}
+
+extension SettingsBackend {
+    func providerDetail(_: String) async -> ProviderDetail? { nil }
 }
 
 /// 正式实现。线程（ARCHITECTURE §2.3）：类在 MainActor 上，Engine、Keychain、文件与 AX 的同步调用都放进 `Task.detached`。
@@ -96,6 +101,10 @@ final class EngineSettingsBackend: SettingsBackend {
 
     func providers() async -> [ProviderDetail] {
         await Task.detached { providerDetails() }.value
+    }
+
+    func providerDetail(_ id: String) async -> ProviderDetail? {
+        providerDetailForId(providerId: id)
     }
 
     func keyStatus(_ providerId: String) async throws -> Bool {

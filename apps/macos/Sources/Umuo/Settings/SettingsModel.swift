@@ -50,7 +50,8 @@ final class SettingsModel {
     private var keyCheckedProvider: String?
     private var keyCheckedRequiresKey: Bool?
     /// 界面上此刻显示的供应商：变了就清引擎页的草稿（见 `adopt`）。
-    @ObservationIgnored private var shownProvider: String?
+    @ObservationIgnored private var shownModelSource: ModelListSource?
+    private var legacyProvider: ProviderDetail?
 
     init(backend: SettingsBackend) {
         self.backend = backend
@@ -63,7 +64,11 @@ final class SettingsModel {
     var t: Translate { Translate(locale: AppLocale.resolve(setting: values.string("locale", "system"))) }
 
     var providerId: String { values.string("providerId") }
-    var provider: ProviderDetail? { providers.first { $0.id == providerId } }
+    var provider: ProviderDetail? {
+        providers.first { $0.id == providerId } ?? (legacyProvider?.id == providerId ? legacyProvider : nil)
+    }
+    var isLegacyProvider: Bool { legacyProvider?.id == providerId }
+    var modelListSource: ModelListSource { ModelListSource(values) }
 
     var attention: Set<SettingsTab> {
         SettingsTabs.attention(SettingsAttentionInput(
@@ -107,13 +112,19 @@ final class SettingsModel {
         // 每次保存都叠在后端此刻的值上（`applyPatch` 即 `applySettingsPatch`）：设置窗开着时浮窗也会写设置
         // （按 App 记住的目标语言等），拿窗口里的旧快照整份写回会把它们抹掉。
         let queue = SettingsQueue(initial: loaded) { [backend] patch in try await backend.applyPatch(patch) }
-        shownProvider = loaded.string("providerId")
+        shownModelSource = ModelListSource(loaded)
         // 供应商不管从哪里变的（引擎页下拉、常用组合、聚焦刷新、导入配置、保存失败退回），都在这一处清掉引擎页的草稿：
         // 没保存的 Key 属于上一个供应商，留着的话按「保存」会把它存到新供应商名下。
         queue.onChange = { [weak self] values in
-            guard let self, values.string("providerId") != shownProvider else { return }
-            shownProvider = values.string("providerId")
-            engine.reset()
+            guard let self else { return }
+            let next = ModelListSource(values)
+            let previous = shownModelSource
+            guard previous != next else { return }
+            shownModelSource = next
+            engine.clearModels()
+            guard previous?.providerId != next.providerId || previous?.anonymous != next.anonymous else { return }
+            engine.apiKey = ""
+            engine.keyError = nil
             // 端点、模型那两行的错误属于上一个供应商（Azure 端点存失败后切到自定义端点，错误不该挂到新那一行上）
             rowErrors["endpoint"] = nil
             rowErrors["model"] = nil
@@ -207,11 +218,16 @@ final class SettingsModel {
 
     func refreshKeyStatus() async {
         let id = providerId
+        keyCheck += 1
+        let mine = keyCheck
+        if provider == nil, !id.isEmpty {
+            let detail = await backend.providerDetail(id)
+            guard mine == keyCheck, id == providerId else { return }
+            legacyProvider = detail
+        }
         let needsKey = values.requiresKey(for: provider)
         keyCheckedProvider = id
         keyCheckedRequiresKey = needsKey
-        keyCheck += 1
-        let mine = keyCheck
         // 本机模型不需要 Key：与首次载入时同一条规则。
         if !needsKey {
             keyConfigured = true
@@ -256,6 +272,27 @@ final class SettingsModel {
     }
 }
 
+/// 模型列表只在同一供应商、鉴权方式和生效地址下有效。
+struct ModelListSource: Equatable {
+    let providerId: String
+    let anonymous: Bool
+    let url: String
+
+    init(_ settings: SettingsValues) {
+        let id = settings.string("providerId")
+        providerId = id
+        anonymous = id == "custom" && settings.customEndpointIsAnonymous
+        let override = settings.object("providerBaseUrls").string(id).trimmingCharacters(in: .whitespacesAndNewlines)
+        if anonymous {
+            url = settings.string("customAnonymousBaseUrl").trimmingCharacters(in: .whitespacesAndNewlines)
+        } else if id == "custom" && override.isEmpty {
+            url = settings.string("customBaseUrl").trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
+            url = override
+        }
+    }
+}
+
 // MARK: - 引擎页：Key、模型、端点
 
 /// 引擎页的状态。**Key 只出不进**：输入框永远不回填明文，只显示「已配置」；
@@ -267,12 +304,18 @@ final class EngineEditor {
     var keyError: String?
     var models: [String] = []
     var modelNotice: String?
+    @ObservationIgnored private var modelListRevision = 0
 
     init(_ model: SettingsModel) { self.model = model }
 
     func reset() {
         apiKey = ""
         keyError = nil
+        clearModels()
+    }
+
+    func clearModels() {
+        modelListRevision += 1
         models = []
         modelNotice = nil
     }
@@ -287,16 +330,15 @@ final class EngineEditor {
     /// 内核按存好的设置取地址：先等还在路上的保存（端点框失焦提交与点这个按钮是同一下点击），否则拉的是旧地址。
     func fetchModels() async {
         await model.queue?.settled()
-        let requested = model.providerId
-        let customUrlKey = model.values.customEndpointUrlKey
-        let customUrl = model.values.string(customUrlKey)
+        let requested = model.modelListSource
+        modelListRevision += 1
+        let revision = modelListRevision
         func stillCurrent() -> Bool {
-            model.providerId == requested && (requested != "custom"
-                || (model.values.customEndpointUrlKey == customUrlKey && model.values.string(customUrlKey) == customUrl))
+            revision == modelListRevision && requested == model.modelListSource
         }
         modelNotice = nil
         do {
-            let list = try await model.backend.listModels(requested)
+            let list = try await model.backend.listModels(requested.providerId)
             guard stillCurrent() else { return }
             models = list
             modelNotice = list.isEmpty ? model.t("prefs.engine.noModels")
