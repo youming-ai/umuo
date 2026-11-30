@@ -15,6 +15,7 @@
   `apps/macos/scripts/bundle.sh --version <版本>` 编 arm64 release、组装 `.app`、自检、打 `.dmg` 与 `.app.tar.gz`；
   `scripts/sparkle-appcast.ts` 签更新包并生成 appcast。
 - **发布**：`gh release create` 发**正式版并标 Latest**（不是预发布），说明里写明 Apple Silicon、macOS 14+ 与未公证的放行方法。
+- **更新说明**：GitHub 按上一正式版的 tag 和本次提交生成 Markdown，Sparkle 清单与 GitHub 发布页共用这份变更说明。安装与未公证提示放在发布页。
 - **并发**：同一时间只发一个版本，进行中的不取消。GitHub 并发组最多只留一个排队中的运行：前一次还在跑时又合入两次，
   先排队的那次会被顶掉，只有最新一次出包（它已包含中间的改动）。
 - **权限**：工作流默认 `contents: read`，只有构建发布的 job 有 `contents: write`。
@@ -55,7 +56,7 @@ git push origin --delete v0.2.N              # 只剩 tag、没有 Release 时
 - 组装后自检：codesign、Info.plist 关键值、主程序为 arm64、框架含 arm64 切片、资源包与许可文件位置，再从 `.app` 里跑 `--selftest`。
 - `--quick` 复用 `verify.sh` 刚编好的 debug 产物，只做 ad-hoc、不公证、不打 `.dmg`，是 `bun run verify` 里的打包冒烟。
 
-产物在 `apps/macos/dist.noindex`：`umuo.app`、`umuo-vX.Y.Z.dmg`、`umuo.app.tar.gz`；再跑 `bun scripts/sparkle-appcast.ts "$PWD/apps/macos/dist.noindex" X.Y.Z`
+产物在 `apps/macos/dist.noindex`：`umuo.app`、`umuo-vX.Y.Z.dmg`、`umuo.app.tar.gz`；再跑 `bun scripts/sparkle-appcast.ts "$PWD/apps/macos/dist.noindex" X.Y.Z [更新说明.md]`
 生成 `appcast.xml`。正常发布走 release.yml；本机产物只用于自测。
 
 ## Sparkle 原生应用内更新
@@ -66,6 +67,7 @@ git push origin --delete v0.2.N              # 只剩 tag、没有 Release 时
 - 自签名与 ad-hoc 包没有 Team ID，附加关闭库校验权利；Developer ID 包保留库校验。
 - `scripts/sparkle-appcast.ts` 用官方 `sign_update` 签名，再独立以包内公钥验签，生成含最低 macOS 14.0.0 的 appcast；
   签名错误、篡改包与 XML 版本注入由工具测试拦截。
+- 发布清单内嵌 Markdown 更新说明，Sparkle 在安装前展示。说明为空时显示版本页链接。
 
 ### 密钥
 

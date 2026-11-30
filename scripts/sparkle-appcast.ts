@@ -39,8 +39,9 @@ export function createAppcast(options: {
   signature: string
   publicKey: string
   publishedAt: Date
+  releaseNotes?: string
 }): string {
-  const { version, archive, signature, publicKey, publishedAt } = options
+  const { version, archive, signature, publicKey, publishedAt, releaseNotes } = options
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('版本号要是 X.Y.Z')
   const rawKey = Buffer.from(publicKey, 'base64')
   const rawSignature = Buffer.from(signature, 'base64')
@@ -53,7 +54,14 @@ export function createAppcast(options: {
   })
   if (!verify(null, archive, key, rawSignature))
     throw new Error('更新签名与包内 Sparkle 公钥不匹配，或更新包已被修改')
-  // 签名重新编码为规范 Base64，版本经过白名单，XML 中不拼接任意输入。
+  // 说明作为 XML 文本转义，Sparkle 读取后按 Markdown 显示。
+  const notes = releaseNotes?.trim()
+  const description =
+    releaseNotes === undefined
+      ? ''
+      : `      <description sparkle:format="markdown">${Bun.escapeHTML(
+          notes || `查看 [GitHub 上的版本记录](${RELEASES}/tag/v${version})。`,
+        )}</description>\n`
   return `<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="${namespace}">
   <channel>
@@ -66,7 +74,7 @@ export function createAppcast(options: {
       <sparkle:version>${version}</sparkle:version>
       <sparkle:shortVersionString>${version}</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0.0</sparkle:minimumSystemVersion>
-      <enclosure url="${RELEASES}/download/v${version}/umuo.app.tar.gz"
+${description}      <enclosure url="${RELEASES}/download/v${version}/umuo.app.tar.gz"
         sparkle:edSignature="${rawSignature.toString('base64')}" length="${archive.byteLength}" type="application/gzip" />
     </item>
   </channel>
@@ -75,8 +83,9 @@ export function createAppcast(options: {
 }
 
 if (import.meta.main) {
-  const [out, version] = Bun.argv.slice(2)
-  if (!out || !version) throw new Error('用法：bun scripts/sparkle-appcast.ts <产物目录> <版本>')
+  const [out, version, releaseNotesPath] = Bun.argv.slice(2)
+  if (!out || !version)
+    throw new Error('用法：bun scripts/sparkle-appcast.ts <产物目录> <版本> [更新说明.md]')
   const plist = Bun.spawnSync([
     'plutil',
     '-convert',
@@ -107,6 +116,8 @@ if (import.meta.main) {
     signature: signed.stdout.toString().trim(),
     publicKey: info.SUPublicEDKey,
     publishedAt: new Date(),
+    releaseNotes:
+      releaseNotesPath === undefined ? undefined : await Bun.file(releaseNotesPath).text(),
   })
   await Bun.write(join(out, 'appcast.xml'), appcast)
   console.log('✓ Sparkle 更新签名已用包内公钥验证，appcast.xml 已生成')
