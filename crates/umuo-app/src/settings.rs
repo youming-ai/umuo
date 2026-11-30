@@ -16,6 +16,11 @@ fn default_theme() -> String {
     "system".to_string()
 }
 
+/// 默认浮窗布局：原文与译文左右并排。
+fn default_panel_layout() -> String {
+    "sideBySide".to_string()
+}
+
 /// 取词黑名单的默认值：常见密码管理器。
 ///
 /// 这是**安全默认**，不是预设立场——用户随时可以在设置里增删。
@@ -121,6 +126,10 @@ pub struct Settings {
     /// 旧版的 `highContrast` 与认不出来的值由 Swift 宿主按「跟随系统」处理（高对比度交给系统设置）。
     #[serde(default = "default_theme")]
     pub theme: String,
+    /// 翻译浮窗的布局：`sideBySide`（原文左、译文右）或 `stacked`（原文在上、译文在下）。
+    /// 存成字符串，认不出来的值由 Swift 宿主按默认的左右布局处理。
+    #[serde(default = "default_panel_layout")]
+    pub panel_layout: String,
     /// 母语（PRD §7.3 语言组）。
     ///
     /// 它的真实作用在"源语言检测不出来"时：作为源语言的假设，
@@ -215,6 +224,7 @@ impl Default for Settings {
             target_lang_mode: default_target_lang_mode(),
             app_target_langs: std::collections::BTreeMap::new(),
             theme: default_theme(),
+            panel_layout: default_panel_layout(),
             locale: default_locale(),
             launch_at_login: false,
             privacy_mode: false,

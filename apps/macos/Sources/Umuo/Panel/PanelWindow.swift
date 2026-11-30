@@ -25,7 +25,7 @@ final class PanelWindow: NSPanel {
         isReleasedWhenClosed = false
         minSize = PanelRules.minSize
         animationBehavior = .utilityWindow
-        // 窗口大小由用户与 `PanelRules` 决定，不跟着内容伸缩：译文一长窗口就往屏幕外长
+        // 高度由 `PanelController.fit` 按内容显式调整（有上限，超出滚动），不让 SwiftUI 反向撑窗口
         FloatingPanelChrome.apply(to: self, rootView: rootView)
     }
 

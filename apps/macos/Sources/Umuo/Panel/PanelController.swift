@@ -20,8 +20,21 @@ final class PanelController: PanelBackend {
     private lazy var window: PanelWindow = {
         let window = PanelWindow(rootView: PanelView(session: session))
         window.onEscape = { [weak self] in self?.userEscape() }
+        // 用户亲手拖过大小：这次显示期间不再按内容改高度，下次弹出再恢复
+        NotificationCenter.default.addObserver(forName: NSWindow.didEndLiveResizeNotification, object: window,
+                                               queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.userSized = true }
+        }
         return window
     }()
+
+    /// 浮窗在光标上方（下方放不下时翻上去）：按内容长高时固定底边，不往下盖住选区。
+    private var growsUp = false
+    /// 这次显示期间用户拖过窗口大小。
+    private var userSized = false
+    /// 视图最近一次量到的「完整放下内容所需的窗口高度」。
+    private var neededHeight: CGFloat = 0
+    private var fitScheduled = false
 
     /// 每次显示加一：显示之后在后台取到的归属只认最新的那次显示。
     private var showGeneration = 0
@@ -45,6 +58,10 @@ final class PanelController: PanelBackend {
     init(app: AppModel) {
         self.app = app
         session.backend = self
+        session.onNeededHeight = { [weak self] height in
+            self?.neededHeight = height
+            self?.scheduleFit()
+        }
     }
 
     // MARK: - 显示与收起
@@ -65,6 +82,7 @@ final class PanelController: PanelBackend {
         refreshAppearance()
         place()
         window.orderFrontRegardless()
+        scheduleFit()
         syncEscape()
         startAutoHide()
         session.owner = nil
@@ -85,6 +103,7 @@ final class PanelController: PanelBackend {
         if !window.isVisible {
             place()
             window.orderFrontRegardless()
+            scheduleFit()
         }
         syncEscape()
         startAutoHide()
@@ -165,11 +184,44 @@ final class PanelController: PanelBackend {
     /// kVK_Escape
     nonisolated static let escapeKeyCode: UInt32 = 0x35
 
+    /// 放到鼠标旁边。宽度按布局取（左右布局更宽），高度先给初始值，内容排好后由 `fit` 按内容调整。
     private func place() {
+        userSized = false
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         let visible = screen?.visibleFrame ?? NSRect(origin: .zero, size: PanelRules.initialSize)
-        window.setFrameTopLeftPoint(PanelRules.topLeft(mouse: mouse, size: window.frame.size, visible: visible))
+        let width = session.layout == .sideBySide ? PanelRules.sideBySideWidth : PanelRules.initialSize.width
+        let size = CGSize(width: min(width, visible.width), height: PanelRules.initialSize.height)
+        let topLeft = PanelRules.topLeft(mouse: mouse, size: size, visible: visible)
+        growsUp = topLeft.y > mouse.y
+        window.setFrame(NSRect(x: topLeft.x, y: topLeft.y - size.height, width: size.width, height: size.height),
+                        display: true)
+    }
+
+    /// 视图在布局过程中回调尺寸：排到下一轮主线程再改窗口，不在 SwiftUI 布局当中改。
+    private func scheduleFit() {
+        guard !fitScheduled else { return }
+        fitScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            self?.fitScheduled = false
+            self?.fit()
+        }
+    }
+
+    /// 按内容调窗口：高度放下全部内容（有上限，超出滚动），宽度随这次排不排两栏。
+    /// 用户拖过大小、正在拖、窗口没显示时不动。
+    private func fit() {
+        guard window.isVisible, !userSized, !window.inLiveResize, neededHeight > 0,
+              let visible = window.screen?.visibleFrame else { return }
+        let state = session.state
+        let current = window.frame
+        let width = PanelLayout.width(session.layout, hasSource: !state.source.isEmpty,
+                                      wordMode: state.wordMode || state.card != nil)
+        let frame = PanelRules.fittedFrame(current: current, width: width,
+                                           contentHeight: neededHeight,
+                                           visible: visible, growsUp: growsUp)
+        guard abs(frame.height - current.height) >= 1 || abs(frame.width - current.width) >= 1 else { return }
+        window.setFrame(frame, display: true)
     }
 
     /// 界面语言跟设置走（`AppModel.locale`，所有窗口同一个）；主题由 `ThemeChoice.apply` 设到整个应用上。

@@ -57,6 +57,36 @@ final class PanelSession {
     var owner: String?
     var writeTarget: String?
     var locale: AppLocale = .source
+    /// 设置里选的布局（每次弹出时由控制器同步）。窗口太窄、没有原文或查词时视图仍上下排。
+    var layout: PanelLayout = .sideBySide
+    /// 滚动区的尺寸（视图量到后写回）：宽度决定排不排两栏，只在窗口宽度变了时才变，不会自激。
+    private(set) var viewport: CGSize = .zero
+    /// 内容高与整个浮窗内容的高：只交给窗口宿主，视图不读，所以不进观察。
+    @ObservationIgnored private var contentHeight: CGFloat = 0
+    @ObservationIgnored private var rootHeight: CGFloat = 0
+    /// 量到新尺寸后回调窗口宿主：完整放下内容所需的高度（整体高 − 滚动区可见高 + 内容高）。
+    /// 三个值都来自同一轮布局，不能拿它们去减窗口当前的高度：窗口刚改过、布局还没跟上时会越算越小。
+    @ObservationIgnored var onNeededHeight: ((CGFloat) -> Void)?
+
+    func measuredContent(_ height: CGFloat) {
+        contentHeight = height
+        reportNeededHeight()
+    }
+
+    func measuredViewport(_ size: CGSize) {
+        if viewport != size { viewport = size }
+        reportNeededHeight()
+    }
+
+    func measuredRoot(_ height: CGFloat) {
+        rootHeight = height
+        reportNeededHeight()
+    }
+
+    private func reportNeededHeight() {
+        guard rootHeight > 0, viewport.height > 0 else { return }
+        onNeededHeight?(rootHeight - viewport.height + contentHeight)
+    }
     var t: Translate { Translate(locale: locale) }
     /// 「替换原文」正在后台写回：期间不让再点（双击会把译文插两遍）。
     private(set) var replacing = false
