@@ -18,6 +18,8 @@ struct PanelLayoutSelfTest: App {
 
     private static func run() async {
         NSApp.setActivationPolicy(.accessory)
+        let savedLayoutFollowsSettings = checkSavedLayout()
+        print("\(savedLayoutFollowsSettings ? "✓" : "✗") PanelWindow.savedLayout: 修改设置后再次显示浮窗使用所选布局")
         let session = PanelSession()
         let panelProbe = ControlFrameProbe()
         let window = PanelWindow(rootView: ControlLayoutFixture(content: PanelView(session: session), probe: panelProbe))
@@ -140,7 +142,28 @@ struct PanelLayoutSelfTest: App {
         }
         print("\(voiceControlsFit ? "✓" : "✗") VoicePanel.layout: 四语言录音、处理、下载、长结果与失败状态的操作均在窗口内")
 
-        exit(stable && resizeStable && fillsWindow && composeStable && controlsFit && panelControlsFit && voiceControlsFit ? 0 : 1)
+        exit(savedLayoutFollowsSettings && stable && resizeStable && fillsWindow && composeStable
+             && controlsFit && panelControlsFit && voiceControlsFit ? 0 : 1)
+    }
+
+    private static func checkSavedLayout() -> Bool {
+        let app = AppModel(arguments: [], bundleIdentifier: nil)
+        let panel = PanelController(app: app)
+        // 自检打开真实浮窗，但不认领全局 Esc。
+        panel.session.pinned = true
+        defer { panel.hidePanel() }
+        panel.showNearCursor()
+        let initiallySideBySide = panel.session.layout == .sideBySide
+        panel.hidePanel()
+
+        app.settingsApplied(settingsJson: #"{"panelLayout":"stacked"}"#, hotkeysChanged: false)
+        panel.showNearCursor()
+        let selectionUsesStacked = panel.session.layout == .stacked
+
+        app.settingsApplied(settingsJson: #"{"panelLayout":"sideBySide"}"#, hotkeysChanged: false)
+        panel.ensureShown()
+        let reuseAppliesNewLayout = panel.session.layout == .sideBySide
+        return initiallySideBySide && selectionUsesStacked && reuseAppliesNewLayout
     }
 
     private static func checkControls(in window: NSWindow, probe: ControlFrameProbe, identifiers: [String]) -> Bool {
