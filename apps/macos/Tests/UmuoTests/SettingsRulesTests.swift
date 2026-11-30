@@ -225,10 +225,13 @@ struct SettingsRulesTests {
 
     @Test func 导入说明单独列出端点与黑名单的变化() {
         let result = summary(styles: 1, glossaries: 2,
-                             endpoints: [EndpointChange(providerId: "custom", url: ""), EndpointChange(providerId: "azure", url: "https://x")],
+                             endpoints: [EndpointChange(providerId: "custom", url: ""),
+                                         EndpointChange(providerId: "custom-anonymous", url: "http://local.example/v1"),
+                                         EndpointChange(providerId: "azure", url: "https://x")],
                              added: ["Slack"])
         let notice = SettingsRules.importNotice(result, zh)
-        #expect(notice.contains("custom → \(zh("prefs.general.importedEndpointDefault"))"))
+        #expect(notice.contains("\(zh("prefs.engine.customBaseUrl")) (\(zh("prefs.engine.apiKey"))) → \(zh("prefs.general.importedEndpointDefault"))"))
+        #expect(notice.contains("\(zh("prefs.engine.customBaseUrl")) (\(zh("prefs.engine.authNone"))) → http://local.example/v1"))
         #expect(notice.contains("azure → https://x"))
         #expect(notice.contains("Slack"))
         #expect(!notice.contains(zh("prefs.general.importedBlacklistRemoved", ["list": ""])))
