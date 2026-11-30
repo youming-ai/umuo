@@ -179,6 +179,7 @@ pub struct ImportSummary {
     pub glossary_count: u32,
     pub bundle_version: u32,
     pub endpoint_changes: Vec<EndpointChange>,
+    pub custom_anonymous_change: Option<bool>,
     pub blacklist_added: Vec<String>,
     pub blacklist_removed: Vec<String>,
     /// 本机现有、会被整份替换掉的自建风格与术语表条数。
@@ -200,6 +201,7 @@ impl From<umuo_app::config_io::ImportSummary> for ImportSummary {
             glossary_count,
             bundle_version,
             endpoint_changes,
+            custom_anonymous_change,
             blacklist_added,
             blacklist_removed,
             replaced_custom_style_count,
@@ -218,6 +220,7 @@ impl From<umuo_app::config_io::ImportSummary> for ImportSummary {
                 .into_iter()
                 .map(|(provider_id, url)| EndpointChange { provider_id, url })
                 .collect(),
+            custom_anonymous_change,
             blacklist_added,
             blacklist_removed,
             replaced_custom_style_count: count(replaced_custom_style_count),

@@ -59,11 +59,8 @@ private class FakeOnboarding: OnboardingBackend {
                            keysUrl: "", requiresKey: true, requiresBaseUrl: false, local: false),
             ProviderDetail(id: "ollama", label: "Ollama", defaultModel: "qwen2.5", suggestedModels: [], keysUrl: "",
                            requiresKey: false, requiresBaseUrl: false, local: true),
-            ProviderDetail(id: "lmstudio", label: "LM Studio", defaultModel: "", suggestedModels: [], keysUrl: "",
-                           requiresKey: false, requiresBaseUrl: false, local: true),
-            // 与内核一致：Azure 的「模型」是用户自己起的部署名，没有默认模型
-            ProviderDetail(id: "azure", label: "Azure OpenAI", defaultModel: "", suggestedModels: [],
-                           keysUrl: "", requiresKey: true, requiresBaseUrl: true, local: false),
+            ProviderDetail(id: "ollama-cloud", label: "Ollama Cloud", defaultModel: "gemma4:31b", suggestedModels: [],
+                           keysUrl: "", requiresKey: true, requiresBaseUrl: false, local: false),
             ProviderDetail(id: "custom", label: "自定义端点", defaultModel: "", suggestedModels: [], keysUrl: "",
                            requiresKey: true, requiresBaseUrl: true, local: false),
         ]
@@ -250,36 +247,54 @@ struct OnboardingModelTests {
         #expect(backend.patches.last == ["providerId": .string("custom"), "model": .string("qwen-max")])
     }
 
-    @Test func Azure的端点写进providerBaseUrls且不动其他家的地址() async {
+    @Test func 无鉴权自定义端点填地址和模型后可启用() async throws {
         var values = defaults
-        values["providerBaseUrls"] = .object(["custom-gw": .string("https://x/v1")])
+        values["customBaseUrl"] = .string("https://original.example/v1")
         let backend = FakeOnboarding(values)
         let model = await loaded(backend)
-        model.draftProvider = "azure"
-        #expect(model.needsEndpoint)
-        _ = try? await model.saveEndpoint("https://res.openai.azure.com")?.value
-        #expect(backend.patches.last == ["providerBaseUrls": .object([
-            "custom-gw": .string("https://x/v1"), "azure": .string("https://res.openai.azure.com"),
-        ])])
-        #expect(model.draftEndpoint == "https://res.openai.azure.com")
+        model.draftProvider = "custom"
+        model.setCustomEndpointAnonymous(true)
+        #expect(!model.draftRequiresKey)
+        #expect(!model.canUseAnonymousCustom)
+        try await model.saveEndpoint(" http://192.0.2.10:8800/v1 ")?.value
+        model.draftModel = " test-model "
+        await model.useAnonymousCustom()
+        await settle()
+        #expect(backend.stored["providerId"] == .string("custom"))
+        #expect(backend.stored["model"] == .string("test-model"))
+        #expect(backend.stored["customBaseUrl"] == .string("https://original.example/v1"))
+        #expect(backend.stored["customAnonymousBaseUrl"] == .string("http://192.0.2.10:8800/v1"))
+        #expect(backend.keys["custom"] == nil)
+        #expect(model.state.keyConfigured)
     }
 
-    @Test func 需要端点的供应商没填模型时不写空模型() async {
-        // Azure 与自定义端点都没有默认模型：写进 "" 会让第一次翻译直接报缺模型
-        for providerId in ["azure", "custom"] {
-            let backend = FakeOnboarding(defaults)
-            let model = await loaded(backend)
-            model.draftProvider = providerId
-            model.draftKey = "k"
-            await model.saveKey()
-            await settle()
-            #expect(backend.keys[providerId] == "k")
-            #expect(backend.patches.last == ["providerId": .string(providerId)], "\(providerId)")
-        }
+    @Test func 自定义端点没填模型时不写空模型() async {
+        let backend = FakeOnboarding(defaults)
+        let model = await loaded(backend)
+        model.draftProvider = "custom"
+        model.draftKey = "k"
+        await model.saveKey()
+        await settle()
+        #expect(backend.keys["custom"] == "k")
+        #expect(backend.patches.last == ["providerId": .string("custom")])
     }
 
-    @Test func 重新运行引导换Key不把改过的模型或Azure部署名改回默认() async {
-        for (providerId, custom) in [("azure", "my-deploy"), ("openai", "gpt-4o")] {
+    @Test func OllamaCloud保存独立的Key并选用云端模型() async {
+        let backend = FakeOnboarding(defaults)
+        let model = await loaded(backend)
+        model.draftProvider = "ollama-cloud"
+        #expect(model.draftRequiresKey)
+        model.draftKey = "sk-cloud"
+        await model.saveKey()
+        await settle()
+        #expect(backend.keys["ollama-cloud"] == "sk-cloud")
+        #expect(backend.keys["ollama"] == nil)
+        #expect(backend.stored.string("providerId") == "ollama-cloud")
+        #expect(backend.stored.string("model") == "gemma4:31b")
+    }
+
+    @Test func 重新运行引导换Key不把改过的模型改回默认() async {
+        for (providerId, custom) in [("custom", "my-model"), ("openai", "gpt-4o")] {
             var values = defaults
             values["providerId"] = .string(providerId)
             values["model"] = .string(custom)
@@ -320,15 +335,12 @@ struct OnboardingModelTests {
     }
 
     @Test func 首选是不需要Key的本机引擎时重新运行引导也算有引擎() async {
-        // 与设置窗同一条规则：本机模型不需要 Key，算已配
-        for providerId in ["ollama", "lmstudio"] {
-            var values = defaults
-            values["providerId"] = .string(providerId)
-            values["model"] = .string("qwen3-8b")
-            let model = await loaded(FakeOnboarding(values))
-            #expect(model.state.hasUsableEngine == true, "\(providerId)")
-            #expect(OnboardingStep.model.isSatisfied(model.state) == true, "\(providerId)")
-        }
+        var values = defaults
+        values["providerId"] = .string("ollama")
+        values["model"] = .string("qwen3-8b")
+        let model = await loaded(FakeOnboarding(values))
+        #expect(model.state.hasUsableEngine)
+        #expect(OnboardingStep.model.isSatisfied(model.state))
     }
 
     @Test func 下拉草稿有Key或不需要Key也不能代替未配置的首选() async {
@@ -459,16 +471,16 @@ struct OnboardingModelTests {
         #expect(backend.stored.string("providerId") == "anthropic")
     }
 
-    @Test func Ollama没有就试LMStudio并标出是哪家() async {
+    @Test func 只探测本地Ollama并写入模型() async {
         let backend = FakeOnboarding(defaults)
-        backend.local = ["ollama": [], "lmstudio": ["qwen3-8b"]]
+        backend.local = ["ollama": ["qwen3-8b"]]
         let model = await loaded(backend)
         await model.detectLocal()
         await settle()
-        #expect(backend.listed == ["ollama", "lmstudio"])
-        #expect(model.localModel == EngineChoice(providerId: "lmstudio", model: "qwen3-8b"))
-        #expect(model.notice == "检测到本机模型：qwen3-8b（LM Studio）")
-        #expect(backend.patches == [["providerId": .string("lmstudio"), "model": .string("qwen3-8b")]])
+        #expect(backend.listed == ["ollama"])
+        #expect(model.localModel == EngineChoice(providerId: "ollama", model: "qwen3-8b"))
+        #expect(model.notice == "检测到本机模型：qwen3-8b（Ollama）")
+        #expect(backend.patches == [["providerId": .string("ollama"), "model": .string("qwen3-8b")]])
     }
 
     @Test func 下拉选了本机供应商再探测_仍按首选有没有Key决定换不换() async {
@@ -513,7 +525,7 @@ struct OnboardingModelTests {
         await model.detectLocal()
         #expect(model.notice == model.t("onboarding.localMissing"))
         #expect(model.localModel == nil)
-        backend.local = ["lmstudio": []]
+        backend.local = ["ollama": []]
         await model.detectLocal()
         #expect(model.notice == model.t("onboarding.localNoModels"))
     }
@@ -599,8 +611,8 @@ struct PickLocalTests {
         #expect(Onboarding.pickLocal([]) == .failure(.missing))
     }
 
-    @Test func 先Ollama后LMStudio() {
-        #expect(Onboarding.localProviders == ["ollama", "lmstudio"])
+    @Test func 仅探测本地Ollama() {
+        #expect(Onboarding.localProviders == ["ollama"])
     }
 
     @Test func 探测到的供应商写进默认引擎() {

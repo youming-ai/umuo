@@ -56,6 +56,8 @@ pub struct ImportSummary {
     ///
     /// 端点会收到 API Key，一份别人分享的配置悄悄换掉它，界面上必须看得见。
     pub endpoint_changes: Vec<(String, String)>,
+    /// 自定义端点的鉴权模式有变化时，记录导入后的无鉴权状态。
+    pub custom_anonymous_change: Option<bool>,
     /// 取词黑名单新增、移除的条目。移除意味着某个应用里的选中内容从此会被读取并发给云端。
     pub blacklist_added: Vec<String>,
     pub blacklist_removed: Vec<String>,
@@ -79,11 +81,16 @@ pub fn summarize(
     bundle_version: u32,
 ) -> ImportSummary {
     let mut endpoint_changes = Vec::new();
-    if current.custom_base_url.trim() != incoming.custom_base_url.trim() {
-        endpoint_changes.push((
-            "custom".to_string(),
-            incoming.custom_base_url.trim().to_string(),
-        ));
+    let custom_url = |settings: &Settings| {
+        settings
+            .custom_anonymous_base_url
+            .as_deref()
+            .unwrap_or(&settings.custom_base_url)
+            .trim()
+            .to_string()
+    };
+    if custom_url(current) != custom_url(incoming) {
+        endpoint_changes.push(("custom".to_string(), custom_url(incoming)));
     }
     let ids: std::collections::BTreeSet<&String> = current
         .provider_base_urls
@@ -107,6 +114,9 @@ pub fn summarize(
         glossary_count: glossaries.lists.len(),
         bundle_version,
         endpoint_changes,
+        custom_anonymous_change: (current.custom_anonymous_base_url.is_some()
+            != incoming.custom_anonymous_base_url.is_some())
+        .then_some(incoming.custom_anonymous_base_url.is_some()),
         blacklist_added: incoming
             .selection_blacklist
             .iter()

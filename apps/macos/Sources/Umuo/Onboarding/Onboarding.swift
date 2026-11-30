@@ -33,7 +33,7 @@ struct OnboardingState: Equatable, Sendable {
     var targetLang = ""
     /// 至少配了一把 Key。
     var keyConfigured = false
-    /// 探测到本机可用的 Ollama / LM Studio 模型。
+    /// 探测到本地可用的 Ollama 模型。
     var localModelFound = false
     var accessibilityTrusted = false
     var screenRecordingGranted = false
@@ -67,15 +67,15 @@ enum Onboarding {
     /// 探测到本机模型后的默认引擎；nil 表示不改。首选已经能用时不抢：有 Key 的云端引擎是用户刚配好的；
     /// 首选本来就是本机供应商（`requiresKey == false`）时，他自己挑的模型不能被探测到的第一个覆盖。
     ///
-    /// `providerId` 是探测到模型的那一家（Ollama 或 LM Studio，见 `pickLocal`）。
+    /// `providerId` 是探测到模型的供应商。
     static func engineForLocalModel(_ model: String, providerId: String = "ollama", keyConfigured: Bool,
                                     requiresKey: Bool) -> EngineChoice?
     {
         keyConfigured || !requiresKey ? nil : EngineChoice(providerId: providerId, model: model)
     }
 
-    /// 探测本机模型的顺序：先 Ollama 再 LM Studio（与断网回落本机模型时的顺序一致）。
-    static let localProviders = ["ollama", "lmstudio"]
+    /// 首次引导只探测本地 Ollama。
+    static let localProviders = [OllamaMode.local]
 
     /// 对一家本机供应商拉模型列表的结果。
     enum LocalProbe: Equatable, Sendable {

@@ -2598,25 +2598,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "检测本机模型（Ollama / LM Studio）"
+            "value": "检测本机模型（Ollama）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "偵測本機模型（Ollama / LM Studio）"
+            "value": "偵測本機模型（Ollama）"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detect local models (Ollama / LM Studio)"
+            "value": "Detect local models (Ollama)"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ローカルモデルを検出（Ollama / LM Studio）"
+            "value": "ローカルモデルを検出（Ollama）"
           }
         }
       }
@@ -2686,25 +2686,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "umuo 常驻菜单栏。它不替你买模型额度——你用自己的 API Key（BYOK），请求从你的电脑直连厂商，也可以接本机的 Ollama / LM Studio 离线使用。"
+            "value": "umuo 常驻菜单栏。它不替你买模型额度——你用自己的 API Key（BYOK），请求从你的电脑直连厂商，也可以接本机的 Ollama 离线使用。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "umuo 常駐選單列。它不替你買模型額度——你用自己的 API Key（BYOK），請求從你的電腦直連廠商，也可以接本機的 Ollama / LM Studio 離線使用。"
+            "value": "umuo 常駐選單列。它不替你買模型額度——你用自己的 API Key（BYOK），請求從你的電腦直連廠商，也可以接本機的 Ollama 離線使用。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "umuo lives in the menu bar. It does not sell you model quota — you bring your own API key (BYOK), requests go from your machine straight to the provider, and you can also use a local Ollama / LM Studio offline."
+            "value": "umuo lives in the menu bar. It does not sell you model quota — you bring your own API key (BYOK), requests go from your machine straight to the provider, and you can also use a local Ollama offline."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "umuo はメニューバーに常駐します。モデルの利用枠は売りません——自分の API キー（BYOK）を使い、リクエストはこの Mac からプロバイダーへ直接。ローカルの Ollama / LM Studio を繋いでオフラインで使うこともできます。"
+            "value": "umuo はメニューバーに常駐します。モデルの利用枠は売りません——自分の API キー（BYOK）を使い、リクエストはこの Mac からプロバイダーへ直接。ローカルの Ollama を繋いでオフラインで使うこともできます。"
           }
         }
       }
@@ -2803,25 +2803,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没检测到 Ollama 或 LM Studio。确认其中一个已启动（ollama serve，或在 LM Studio 里打开本地服务）再试一次"
+            "value": "没检测到 Ollama。请确认 Ollama 已启动后再试一次。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒偵測到 Ollama 或 LM Studio。確認其中一個已啟動（ollama serve，或在 LM Studio 裡開啟本機服務）再試一次"
+            "value": "沒偵測到 Ollama。請確認 Ollama 已啟動後再試一次。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn’t detect Ollama or LM Studio. Make sure one of them is running (ollama serve, or start the local server in LM Studio) and try again."
+            "value": "Couldn’t detect Ollama. Make sure Ollama is running and try again."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ollama も LM Studio も見つかりません。どちらかが起動していること（ollama serve、または LM Studio のローカルサーバー）を確認してもう一度お試しください"
+            "value": "Ollama が見つかりません。Ollama が起動していることを確認してもう一度お試しください。"
           }
         }
       }
@@ -2832,25 +2832,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ollama / LM Studio 在运行，但还没有下载任何模型"
+            "value": "Ollama 在运行，但还没有下载任何模型"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ollama / LM Studio 在執行，但還沒有下載任何模型"
+            "value": "Ollama 在執行，但還沒有下載任何模型"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ollama / LM Studio is running, but no models have been downloaded yet."
+            "value": "Ollama is running, but no models have been downloaded yet."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ollama / LM Studio は起動していますが、まだモデルがダウンロードされていません"
+            "value": "Ollama は起動していますが、まだモデルがダウンロードされていません"
           }
         }
       }
@@ -2978,25 +2978,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有 Key？如果用 Ollama 或 LM Studio，可以完全离线翻译（不花钱、也不出本机）。"
+            "value": "没有 Key？如果用 本地 Ollama，可以完全离线翻译（不花钱、也不出本机）。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒有 Key？如果用 Ollama 或 LM Studio，可以完全離線翻譯（不花錢、也不出本機）。"
+            "value": "沒有 Key？如果用 本地 Ollama，可以完全離線翻譯（不花錢、也不出本機）。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No key? With Ollama or LM Studio you can translate fully offline (no cost, nothing leaves this machine)."
+            "value": "No key? With local Ollama you can translate fully offline (no cost, nothing leaves this machine)."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "キーが無い場合でも、Ollama / LM Studio があれば完全オフラインで翻訳できます（無料、外部に出ません）。"
+            "value": "キーが無い場合でも、Ollama があれば完全オフラインで翻訳できます（無料、外部に出ません）。"
           }
         }
       }
@@ -3783,6 +3783,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "umuo へようこそ"
+          }
+        }
+      }
+    },
+    "onboarding.useCustomModel": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用此模型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用此模型"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use This Model"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このモデルを使う"
           }
         }
       }
@@ -5762,6 +5791,35 @@
         }
       }
     },
+    "prefs.engine.anonymousBaseUrlHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI 兼容端点，填到 /v1 为止。支持 HTTP 和 HTTPS。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI 相容端點，填到 /v1 為止。支援 HTTP 和 HTTPS。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the OpenAI-compatible base URL ending in /v1. HTTP and HTTPS are supported."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI 互換の Base URL を /v1 まで入力します。HTTP と HTTPS に対応しています。"
+          }
+        }
+      }
+    },
     "prefs.engine.apiKey": {
       "extractionState": "manual",
       "localizations": {
@@ -5791,60 +5849,60 @@
         }
       }
     },
-    "prefs.engine.azureEndpoint": {
+    "prefs.engine.auth": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "资源终结点"
+            "value": "鉴权"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "資源端點"
+            "value": "驗證"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resource endpoint"
+            "value": "Authentication"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "リソースのエンドポイント"
+            "value": "認証"
           }
         }
       }
     },
-    "prefs.engine.azureEndpointHint": {
+    "prefs.engine.authNone": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从 Azure 门户复制，填到 .openai.azure.com 为止。"
+            "value": "无鉴权"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "從 Azure 入口網站複製，填到 .openai.azure.com 為止。"
+            "value": "無須驗證"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copy it from the Azure portal, ending at .openai.azure.com."
+            "value": "None"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Azure ポータルからコピーし、.openai.azure.com までを入力します。"
+            "value": "なし"
           }
         }
       }
@@ -6229,64 +6287,63 @@
         }
       }
     },
+    "prefs.engine.localBaseUrlHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI 兼容端点，填到 /v1 为止。留空使用本机默认地址。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI 相容端點，填到 /v1 為止。留空使用本機預設位址。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the OpenAI-compatible base URL ending in /v1. Leave blank to use the local default."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI 互換の Base URL を /v1 まで入力します。空欄の場合はこの Mac の既定のアドレスを使います。"
+          }
+        }
+      }
+    },
     "prefs.engine.localHint": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本机模型，不需要 Key，内容不出这台电脑。"
+            "value": "无需 API Key，内容会发送到配置的端点。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "本機模型，不需要 Key，內容不離開這台電腦。"
+            "value": "無需 API Key，內容會傳送至設定的端點。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Runs on this Mac. No key needed, and text never leaves your computer."
+            "value": "No API key needed. Text is sent to the configured endpoint."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この Mac 上で動くモデルです。キーは不要で、文章は外に出ません。"
+            "value": "API キーは不要です。文章は設定したエンドポイントに送信されます。"
           }
         }
       }
-    },
-    "prefs.engine.localLabel": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@（本机）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@（本機）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ (local)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@（ローカル）"
-          }
-        }
-      },
-      "comment": "placeholders: name"
     },
     "prefs.engine.model": {
       "extractionState": "manual",
@@ -6313,35 +6370,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "モデル"
-          }
-        }
-      }
-    },
-    "prefs.engine.modelAzureHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Azure 填的是你的「部署名」，不是模型名。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Azure 填的是你的「部署名稱」，不是模型名稱。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "For Azure, enter your deployment name, not the model name."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Azure ではモデル名ではなく「デプロイ名」を入力します。"
           }
         }
       }
@@ -6400,6 +6428,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "このキーで使えるモデルはありません。"
+          }
+        }
+      }
+    },
+    "prefs.engine.ollamaMode": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama 运行方式"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama 執行方式"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama Mode"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama の実行モード"
+          }
+        }
+      }
+    },
+    "prefs.engine.ollamaLocal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカル"
           }
         }
       }
@@ -6842,31 +6928,61 @@
         }
       }
     },
+    "prefs.general.importCustomAuth": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义端点鉴权将设为「%1$@」。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂端點的驗證方式將設為「%1$@」。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom endpoint authentication: %1$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カスタムエンドポイントの認証: %1$@。"
+          }
+        }
+      },
+      "comment": "placeholders: mode"
+    },
     "prefs.general.importEndpoints": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请求地址将改为（API Key 会发到这里）：%1$@。"
+            "value": "请求地址将改为（需要鉴权时也会发送 API Key）：%1$@。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "請求位址將改為（API Key 會送到這裡）：%1$@。"
+            "value": "請求位址將改為（需要驗證時也會傳送 API Key）：%1$@。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Request addresses will change (your API keys are sent here): %1$@."
+            "value": "Request addresses will change (API keys will be sent when required): %1$@."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "リクエスト先が変わります（API キーはここへ送られます）：%1$@。"
+            "value": "リクエスト先が変わります（認証が必要な場合は API キーも送信されます）：%1$@。"
           }
         }
       },

@@ -149,32 +149,47 @@ struct OnboardingView: View {
     }
 
     @ViewBuilder private var engine: some View {
-        let local = model.draftDetail.map { !$0.requiresKey } ?? false
+        let local = model.draftDetail?.local ?? false
         Section {
             // 本机供应商只是草稿：真正改首选要靠下面的「检测本机模型」，它会挑一个装好的模型
             PrefRow(title: t("prefs.engine.provider"), description: local ? t("onboarding.localProviderHint") : nil) {
-                PrefPicker(label: t("prefs.engine.provider"), value: model.draftProvider, options: model.providers.map {
-                    ($0.id, $0.local ? t("prefs.engine.localLabel", ["name": $0.label]) : $0.label)
-                }) { model.draftProvider = $0 }
+                EngineProviderPicker(t: t, selected: model.draftProvider, providers: model.providers) {
+                    model.draftProvider = $0
+                }
             }
-            // Azure 与自定义端点：先填地址与模型，Key 才有地方用（与设置的引擎页同一组文案与设置键）
+            if OllamaMode.includes(model.draftProvider) {
+                OllamaModePicker(t: t, selected: model.draftProvider) { model.draftProvider = $0 }
+            }
+            if model.draftProvider == "custom" {
+                CustomEndpointAuthPicker(t: t, anonymous: model.draftIsAnonymousCustom) {
+                    model.setCustomEndpointAnonymous($0)
+                }
+            }
+            // 自定义端点沿用引擎页的文案和设置键。
             if model.needsEndpoint {
-                let azure = model.draftProvider == "azure"
-                let endpointTitle = t(azure ? "prefs.engine.azureEndpoint" : "prefs.engine.customBaseUrl")
+                let anonymous = model.draftIsAnonymousCustom
+                let endpointTitle = t("prefs.engine.customBaseUrl")
+                let endpointHint = anonymous ? "prefs.engine.anonymousBaseUrlHint" : "prefs.engine.customBaseUrlHint"
                 PrefRow(title: endpointTitle,
-                        description: t(azure ? "prefs.engine.azureEndpointHint" : "prefs.engine.customBaseUrlHint")) {
+                        description: t(endpointHint)) {
                     DraftField(value: model.draftEndpoint,
-                               placeholder: azure ? "https://<name>.openai.azure.com" : "https://gateway.internal/v1",
+                               placeholder: anonymous ? "http://localhost:8080/v1" : "https://gateway.internal/v1",
                                width: 280, label: endpointTitle) { model.saveEndpoint($0) }
+                        .id(endpointHint)
                 }
                 PrefRow(title: t("prefs.engine.model"),
-                        description: t(azure ? "prefs.engine.modelAzureHint" : "prefs.engine.modelHint")) {
+                        description: t("prefs.engine.modelHint")) {
                     TextField(t("prefs.engine.model"), text: $model.draftModel,
                               prompt: Text(model.draftDetail?.defaultModel ?? ""))
                         .textFieldStyle(.roundedBorder).labelsHidden().frame(width: 280)
                 }
             }
-            if !local {
+            if model.draftIsAnonymousCustom {
+                PrefButton(title: t("onboarding.useCustomModel"), disabled: !model.canUseAnonymousCustom) {
+                    Task { await model.useAnonymousCustom() }
+                }
+            }
+            if model.draftRequiresKey {
                 PrefRow(title: t("prefs.engine.apiKey"),
                         note: model.keyConfigured ? t("prefs.engine.keyConfigured") : t("prefs.engine.keyMissing")) {
                     SecureField(t("prefs.engine.apiKey"), text: $model.draftKey,

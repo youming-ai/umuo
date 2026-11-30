@@ -48,6 +48,7 @@ final class SettingsModel {
     /// 最近一次查 Key 状态的序号：结果回来时供应商可能又换了，只认最后一次。
     private var keyCheck = 0
     private var keyCheckedProvider: String?
+    private var keyCheckedRequiresKey: Bool?
     /// 界面上此刻显示的供应商：变了就清引擎页的草稿（见 `adopt`）。
     @ObservationIgnored private var shownProvider: String?
 
@@ -89,16 +90,9 @@ final class SettingsModel {
             adopt(current)
         }
 
-        let key: Bool?
-        do { key = try await backend.keyStatus(current.string("providerId")); keyStatusError = nil } catch {
-            key = nil
-            keyStatusError = SettingsRules.message(error)
-        }
+        await refreshKeyStatus()
         let perms = await backend.permissions()
         permissions = perms
-        let needsKey = providers.first { $0.id == current.string("providerId") }?.requiresKey ?? true
-        keyConfigured = needsKey ? key : true
-        keyCheckedProvider = current.string("providerId")
         tab = SettingsTabs.initial(SettingsAttentionInput(
             keyConfigured: keyStatusError == nil ? keyConfigured : false,
             permissionMissing: perms.missing
@@ -185,7 +179,9 @@ final class SettingsModel {
                 throw error
             }
             // 供应商一变就重查 Key 状态，不管是从哪里改的：引擎页的下拉、翻译页的「常用组合」……
-            if patch["providerId"] != nil { await providerMaybeChanged() }
+            if patch["providerId"] != nil || patch["customAnonymousBaseUrl"] != nil {
+                await providerMaybeChanged()
+            }
         }
     }
 
@@ -205,17 +201,19 @@ final class SettingsModel {
     /// 当前供应商变了（保存、聚焦刷新）就重查 Key 状态。查不到时置为「不知道」，而不是留着上一个供应商的结论。
     func providerMaybeChanged() async {
         let id = providerId
-        guard id != keyCheckedProvider else { return }
+        guard id != keyCheckedProvider || values.requiresKey(for: provider) != keyCheckedRequiresKey else { return }
         await refreshKeyStatus()
     }
 
     func refreshKeyStatus() async {
         let id = providerId
+        let needsKey = values.requiresKey(for: provider)
         keyCheckedProvider = id
+        keyCheckedRequiresKey = needsKey
         keyCheck += 1
         let mine = keyCheck
         // 本机模型不需要 Key：与首次载入时同一条规则。
-        if !(providers.first { $0.id == id }?.requiresKey ?? true) {
+        if !needsKey {
             keyConfigured = true
             keyStatusError = nil
             return
@@ -232,7 +230,7 @@ final class SettingsModel {
     /// 存 / 删 Key 之后，由引擎页告诉外层（不必再查一遍）。
     func keyConfigured(_ configured: Bool, for providerId: String) {
         guard providerId == self.providerId else { return }
-        let needsKey = providers.first { $0.id == providerId }?.requiresKey ?? true
+        let needsKey = values.requiresKey(for: provider)
         keyConfigured = needsKey ? configured : true
         keyStatusError = nil
     }
@@ -290,15 +288,21 @@ final class EngineEditor {
     func fetchModels() async {
         await model.queue?.settled()
         let requested = model.providerId
+        let customUrlKey = model.values.customEndpointUrlKey
+        let customUrl = model.values.string(customUrlKey)
+        func stillCurrent() -> Bool {
+            model.providerId == requested && (requested != "custom"
+                || (model.values.customEndpointUrlKey == customUrlKey && model.values.string(customUrlKey) == customUrl))
+        }
         modelNotice = nil
         do {
             let list = try await model.backend.listModels(requested)
-            guard model.providerId == requested else { return }
+            guard stillCurrent() else { return }
             models = list
             modelNotice = list.isEmpty ? model.t("prefs.engine.noModels")
                 : model.t("prefs.engine.gotModels", ["count": String(list.count)])
         } catch {
-            guard model.providerId == requested else { return }
+            guard stillCurrent() else { return }
             modelNotice = model.t("prefs.engine.fetchModelsFailed", ["reason": SettingsRules.message(error)])
         }
     }

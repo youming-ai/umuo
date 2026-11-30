@@ -12,6 +12,14 @@ extension Dictionary where Key == String, Value == JSONValue {
     func array(_ key: String) -> [JSONValue] { self[key]?.arrayValue ?? [] }
     func object(_ key: String) -> [String: JSONValue] { self[key]?.objectValue ?? [:] }
     func strings(_ key: String) -> [String] { array(key).compactMap(\.stringValue) }
+
+    var customEndpointIsAnonymous: Bool { self["customAnonymousBaseUrl"]?.stringValue != nil }
+    var customEndpointUrlKey: String { customEndpointIsAnonymous ? "customAnonymousBaseUrl" : "customBaseUrl" }
+
+    func requiresKey(for provider: ProviderDetail?) -> Bool {
+        if provider?.id == "custom", customEndpointIsAnonymous { return false }
+        return provider?.requiresKey ?? true
+    }
 }
 
 extension JSONValue {
@@ -77,6 +85,9 @@ enum SettingsRules {
         if !summary.endpointChanges.isEmpty {
             parts.append(t("prefs.general.importEndpoints", ["list": endpointList(summary, t)]))
         }
+        if let anonymous = summary.customAnonymousChange {
+            parts.append(customAuthNotice(anonymous, t))
+        }
         switch summary.proxyChange {
         case nil: break
         case "system": parts.append(t("prefs.general.importProxySystem"))
@@ -106,6 +117,12 @@ enum SettingsRules {
             .joined(separator: ", ")
     }
 
+    private static func customAuthNotice(_ anonymous: Bool, _ t: Translate) -> String {
+        t("prefs.general.importCustomAuth", [
+            "mode": t(anonymous ? "prefs.engine.authNone" : "prefs.engine.apiKey"),
+        ])
+    }
+
     /// 导入之后的说明（显示在「导入」那一行）。端点与取词黑名单的变化仍单独列出，确认框关掉之后也查得到。
     /// 旧风格与术语表只保留数据、不参与翻译，条数为 0 时不提。
     static func importNotice(_ result: ImportSummary, _ t: Translate) -> String {
@@ -118,6 +135,9 @@ enum SettingsRules {
         }
         if !result.endpointChanges.isEmpty {
             parts.append(t("prefs.general.importedEndpoints", ["list": endpointList(result, t)]))
+        }
+        if let anonymous = result.customAnonymousChange {
+            parts.append(customAuthNotice(anonymous, t))
         }
         if !result.blacklistAdded.isEmpty {
             parts.append(t("prefs.general.importedBlacklistAdded", ["list": result.blacklistAdded.joined(separator: ", ")]))
