@@ -103,8 +103,8 @@ final class PanelController: PanelBackend {
         if !window.isVisible {
             place()
             window.orderFrontRegardless()
-            scheduleFit()
         }
+        scheduleFit()
         syncEscape()
         startAutoHide()
         sampleFrontmost(asOwner: false)
@@ -224,10 +224,10 @@ final class PanelController: PanelBackend {
         window.setFrame(frame, display: true)
     }
 
-    /// 界面语言跟设置走（`AppModel.locale`，所有窗口同一个）；主题由 `ThemeChoice.apply` 设到整个应用上。
-    /// 每次显示时重读：设置改了之后下一次弹出浮窗生效。
+    /// 每次显示时同步界面语言和布局设置；主题由 `ThemeChoice.apply` 设到整个应用上。
     private func refreshAppearance() {
         session.locale = app.locale
+        session.layout = app.panelLayout
     }
 
     // MARK: - 自动收起（PRD §5.1：切走或点击外部即收起，可钉住）

@@ -75,6 +75,8 @@
 
 ## 精简与验证
 
+浮窗现在在每次显示时同步已保存的布局设置。`PanelWindow.savedLayout` 在修复前复现选「上下」后再次显示仍为「左右」，修复后通过关闭重开及复用已打开浮窗两条路径。完整 `bun run verify` 通过，真实应用划词和截图入口继续按 [真机走查 §2.10](release/NATIVE-WALKTHROUGH.md) 验收。
+
 2026-11-20：#44 快捷键可清空。完整 `bun run verify` 通过：Biome、类型检查、24 项工具测试、Rust fmt / clippy / 434 项测试、464 项 Swift Testing、原生自检、包内自检（74 项通过、7 项因权限跳过）与 ad-hoc 打包冒烟。
 
 2026-11-20：#43 翻译浮窗切走或点击外部即收起。完整 `bun run verify` 通过：Biome、类型检查、24 项工具测试、Rust fmt / clippy / 433 项测试、460 项 Swift Testing、原生自检、包内自检（74 项通过、7 项因权限跳过）与 ad-hoc 打包冒烟。
