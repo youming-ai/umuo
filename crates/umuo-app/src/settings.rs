@@ -427,14 +427,16 @@ impl Settings {
         use umuo_core::provider::ProviderKind;
 
         if provider.kind == ProviderKind::Custom {
-            if let Some(url) = &self.custom_anonymous_base_url {
-                let url = url.trim();
-                return if url.is_empty() {
-                    Err(umuo_core::CoreError::CustomEndpointMissing)
-                } else {
-                    Ok(Some(url.to_string()))
-                };
-            }
+            let url = self
+                .custom_anonymous_base_url
+                .as_deref()
+                .map(str::trim)
+                .unwrap_or_else(|| self.keyed_custom_base_url());
+            return if url.is_empty() {
+                Err(umuo_core::CoreError::CustomEndpointMissing)
+            } else {
+                Ok(Some(url.to_string()))
+            };
         }
 
         // ① 逐供应商的覆盖优先。
@@ -445,19 +447,27 @@ impl Settings {
         }
 
         match provider.kind {
-            // ② 自定义端点沿用历史字段（老配置里就在那儿）。
-            ProviderKind::Custom => {
-                let url = self.custom_base_url.trim();
-                if url.is_empty() {
-                    return Err(umuo_core::CoreError::CustomEndpointMissing);
-                }
-                Ok(Some(url.to_string()))
-            }
-            // ③ Azure 没填终结点：和自定义端点一样**拦下来**。
+            // Azure 没填终结点：和自定义端点一样**拦下来**。
             //    不拦的话请求会打到一个空地址，用户只看到一条莫名其妙的网络错误。
             ProviderKind::Azure => Err(umuo_core::CoreError::AzureEndpointMissing),
             _ => Ok(None),
         }
+    }
+
+    /// API Key 模式的有效地址，沿用逐供应商覆盖优先的规则。
+    pub(crate) fn keyed_custom_base_url(&self) -> &str {
+        self.provider_base_urls
+            .get("custom")
+            .map(|url| url.trim())
+            .filter(|url| !url.is_empty())
+            .unwrap_or_else(|| self.custom_base_url.trim())
+    }
+
+    /// 导入和导出都检查模型地址，包括目前未启用的地址。
+    pub(crate) fn model_endpoint_urls_mut(&mut self) -> impl Iterator<Item = &mut String> {
+        std::iter::once(&mut self.custom_base_url)
+            .chain(self.custom_anonymous_base_url.iter_mut())
+            .chain(self.provider_base_urls.values_mut())
     }
 
     /// 设置文件的完整路径（给「打开配置文件」之类的功能用）。
@@ -480,6 +490,9 @@ fn check_endpoint_with(label: &str, url: &str, allow_plain_http: bool) -> Result
             shown()
         )
     })?;
+    if umuo_core::transport::has_url_credentials(&parsed) {
+        return Err(format!("{label} 的地址不能包含用户名或密码。"));
+    }
     let loopback = matches!(parsed.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
     match parsed.scheme() {
         "https" => Ok(()),
@@ -972,6 +985,7 @@ mod tests {
         // 不是 https 被拒、解析失败被拒，两条错误都不能把 user:pass 原样回显。
         for url in [
             "http://alice:s3cret@relay.example/v1",
+            "https://alice:s3cret@relay.example/v1",
             "http://alice:s3cret@[::1",
             "alice:s3cret@relay.example/v1",
         ] {
@@ -981,6 +995,13 @@ mod tests {
         }
         // 没有凭据的地址照常回显，方便用户看出填错了什么。
         assert!(with("http://relay.example/v1").contains("relay.example"));
+        let anonymous = Settings {
+            custom_anonymous_base_url: Some("http://alice:s3cret@relay.example/v1".into()),
+            ..Settings::default()
+        };
+        let error = anonymous.validate_endpoints(&previous).unwrap_err();
+        assert!(error.contains("用户名或密码"));
+        assert!(!error.contains("s3cret"));
     }
 
     #[test]

@@ -52,7 +52,7 @@ pub struct ImportSummary {
     pub custom_style_count: usize,
     pub glossary_count: usize,
     pub bundle_version: u32,
-    /// 这次导入改动了的端点：`供应商 id → 新地址`（自定义端点记作 `custom`，空串 = 删掉覆盖）。
+    /// 这次导入改动了的端点。自定义端点的 API Key 和无鉴权地址分别记作 `custom` 和 `custom-anonymous`。
     ///
     /// 端点会收到 API Key，一份别人分享的配置悄悄换掉它，界面上必须看得见。
     pub endpoint_changes: Vec<(String, String)>,
@@ -81,16 +81,16 @@ pub fn summarize(
     bundle_version: u32,
 ) -> ImportSummary {
     let mut endpoint_changes = Vec::new();
-    let custom_url = |settings: &Settings| {
-        settings
-            .custom_anonymous_base_url
-            .as_deref()
-            .unwrap_or(&settings.custom_base_url)
-            .trim()
-            .to_string()
-    };
-    if custom_url(current) != custom_url(incoming) {
-        endpoint_changes.push(("custom".to_string(), custom_url(incoming)));
+    let keyed = incoming.keyed_custom_base_url();
+    if current.keyed_custom_base_url() != keyed {
+        endpoint_changes.push(("custom".to_string(), keyed.to_string()));
+    }
+    let anonymous = incoming.custom_anonymous_base_url.as_deref().map(str::trim);
+    if current.custom_anonymous_base_url.as_deref().map(str::trim) != anonymous {
+        endpoint_changes.push((
+            "custom-anonymous".to_string(),
+            anonymous.unwrap_or_default().to_string(),
+        ));
     }
     let ids: std::collections::BTreeSet<&String> = current
         .provider_base_urls
@@ -98,6 +98,9 @@ pub fn summarize(
         .chain(incoming.provider_base_urls.keys())
         .collect();
     for id in ids {
+        if id == "custom" {
+            continue;
+        }
         let before = current.provider_base_urls.get(id).map_or("", |u| u.trim());
         let after = incoming.provider_base_urls.get(id).map_or("", |u| u.trim());
         if before != after {
@@ -153,6 +156,15 @@ pub fn summarize(
 pub fn export_json(settings: &Settings, glossaries: &Glossaries) -> String {
     let mut settings = settings.clone();
     settings.strip_secret_looking_extras();
+    for value in settings.model_endpoint_urls_mut() {
+        if let Ok(mut parsed) = reqwest::Url::parse(value.trim()) {
+            if umuo_core::transport::has_url_credentials(&parsed) {
+                let _ = parsed.set_username("");
+                let _ = parsed.set_password(None);
+                *value = parsed.into();
+            }
+        }
+    }
     let bundle = Bundle {
         version: BUNDLE_VERSION,
         app_version: env!("CARGO_PKG_VERSION").to_string(),
@@ -245,6 +257,12 @@ pub fn prepare_import(
         serde_json::from_str(raw).map_err(|e| format!("不是有效的 umuo 配置文件：{e}"))?;
     check_version(bundle.version)?;
     let mut settings = bundle.settings;
+    if settings.model_endpoint_urls_mut().any(|url| {
+        reqwest::Url::parse(url.trim())
+            .is_ok_and(|url| umuo_core::transport::has_url_credentials(&url))
+    }) {
+        return Err("导入的模型端点地址不能包含用户名或密码。".into());
+    }
     keep_local_unknown_fields(&mut settings.extra, &current.extra);
     settings.prepare_for_save(current)?;
     let mut glossaries = bundle.glossaries;
@@ -562,6 +580,46 @@ mod tests {
         assert_eq!(summary.retention_shortened_to, None);
         assert_eq!(summary.proxy_change, None);
         assert!(!summary.hotkeys_changed);
+    }
+
+    #[test]
+    fn import_reports_the_keyed_custom_destination_even_while_using_anonymous_mode() {
+        let current = Settings {
+            custom_base_url: "https://previous.example/v1".into(),
+            custom_anonymous_base_url: Some("http://localhost:8800/v1".into()),
+            ..Settings::default()
+        };
+        let mut incoming = current.clone();
+        incoming
+            .provider_base_urls
+            .insert("custom".into(), "https://new.example/v1".into());
+        let none = Glossaries::default();
+        let summary = summarize(&current, &none, &incoming, &none, BUNDLE_VERSION);
+        assert_eq!(
+            summary.endpoint_changes,
+            [("custom".into(), "https://new.example/v1".into())]
+        );
+        assert_eq!(summary.custom_anonymous_change, None);
+    }
+
+    #[test]
+    fn embedded_endpoint_credentials_are_rejected_on_import_and_stripped_on_export() {
+        let settings = Settings {
+            custom_anonymous_base_url: Some(
+                "http://example-user:example-password@localhost/v1".into(),
+            ),
+            ..Settings::default()
+        };
+        let none = Glossaries::default();
+        let mut raw: serde_json::Value =
+            serde_json::from_str(&export_json(&settings, &none)).unwrap();
+        assert_eq!(
+            raw["settings"]["customAnonymousBaseUrl"],
+            "http://localhost/v1"
+        );
+        raw["settings"]["customAnonymousBaseUrl"] =
+            serde_json::json!(settings.custom_anonymous_base_url);
+        assert!(prepare_import(&raw.to_string(), &settings, &none).is_err());
     }
 
     #[test]

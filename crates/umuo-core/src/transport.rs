@@ -482,9 +482,17 @@ async fn send(
     wire: &WireRequest,
     timeout: Duration,
 ) -> Result<reqwest::Response, CoreError> {
+    let url = reqwest::Url::parse(&wire.url).map_err(|_| CoreError::Network {
+        message: "模型端点不是有效的 URL".into(),
+    })?;
+    if has_url_credentials(&url) {
+        return Err(CoreError::Network {
+            message: "模型端点的 URL 不能包含用户名或密码".into(),
+        });
+    }
     let mut builder = match wire.method {
-        "POST" => client.post(&wire.url),
-        _ => client.get(&wire.url),
+        "POST" => client.post(url),
+        _ => client.get(url),
     };
     for (name, value) in &wire.headers {
         builder = builder.header(name.as_str(), value.as_str());
@@ -502,6 +510,11 @@ async fn send(
         }),
         Ok(Ok(response)) => Ok(response),
     }
+}
+
+/// 模型端点不使用 URL 内嵌凭据，避免 HTTP 客户端自行将它转换成 Basic 鉴权。
+pub fn has_url_credentials(url: &reqwest::Url) -> bool {
+    !url.username().is_empty() || url.password().is_some()
 }
 
 /// 解析 `Retry-After`。只认秒数形式；HTTP-date 形式返回 `None`，
@@ -597,6 +610,23 @@ mod proxy_client_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_model_url_with_embedded_credentials_is_refused_before_send() {
+        let client = build_client_with(&crate::proxy::ProxyChoice::Direct).unwrap();
+        let wire = WireRequest {
+            method: "GET",
+            url: "http://example-user:example-password@127.0.0.1:0/v1/models".into(),
+            headers: vec![],
+            body: None,
+        };
+        let error = fetch_json(&client, &wire, Duration::from_secs(1))
+            .await
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("模型端点的 URL 不能包含用户名或密码"));
+        assert!(!error.contains("example-password"));
+    }
 
     #[test]
     fn a_broken_proxy_address_error_does_not_echo_its_credentials() {

@@ -113,7 +113,17 @@ enum SettingsRules {
 
     private static func endpointList(_ summary: ImportSummary, _ t: Translate) -> String {
         summary.endpointChanges
-            .map { "\($0.providerId) → \($0.url.isEmpty ? t("prefs.general.importedEndpointDefault") : $0.url)" }
+            .map { change in
+                let label: String
+                switch change.providerId {
+                case "custom", "custom-anonymous":
+                    let mode = t(change.providerId == "custom" ? "prefs.engine.apiKey" : "prefs.engine.authNone")
+                    label = "\(t("prefs.engine.customBaseUrl")) (\(mode))"
+                default:
+                    label = change.providerId
+                }
+                return "\(label) → \(change.url.isEmpty ? t("prefs.general.importedEndpointDefault") : change.url)"
+            }
             .joined(separator: ", ")
     }
 
