@@ -77,27 +77,42 @@ struct PanelRulesTests {
 
     @Test func 放在鼠标右下方() {
         // AppKit 坐标原点在左下：屏幕坐标里「向下 18」就是 y 减 18
-        let origin = PanelRules.topLeft(mouse: CGPoint(x: 400, y: 600), size: size, visible: screen)
-        #expect(origin == CGPoint(x: 414, y: 582))
+        let frame = PanelRules.placement(mouse: CGPoint(x: 400, y: 600), size: size, visible: screen).frame
+        #expect(frame.minX == 414 && frame.maxY == 582)
     }
 
     @Test func 右边放不下就贴着屏幕右边() {
-        let origin = PanelRules.topLeft(mouse: CGPoint(x: 1300, y: 600), size: size, visible: screen)
-        #expect(origin.x == screen.maxX - size.width)
+        let frame = PanelRules.placement(mouse: CGPoint(x: 1300, y: 600), size: size, visible: screen).frame
+        #expect(frame.minX == screen.maxX - size.width)
     }
 
     @Test func 下面放不下就翻到光标上方() {
-        let origin = PanelRules.topLeft(mouse: CGPoint(x: 400, y: 100), size: size, visible: screen)
-        #expect(origin.y == 100 + 18 + size.height)
+        let frame = PanelRules.placement(mouse: CGPoint(x: 400, y: 100), size: size, visible: screen).frame
+        #expect(frame.maxY == 100 + 18 + size.height)
         // 浮窗整个在光标上方，不盖住光标所在的那行
-        #expect(origin.y - size.height > 100)
+        #expect(frame.minY > 100)
     }
 
     @Test func 第二块屏幕上按那块屏幕收边() {
         let second = CGRect(x: 1440, y: 0, width: 1920, height: 1080)
-        let origin = PanelRules.topLeft(mouse: CGPoint(x: 3350, y: 500), size: size, visible: second)
-        #expect(origin.x == second.maxX - size.width)
-        #expect(origin.x >= second.minX)
+        let frame = PanelRules.placement(mouse: CGPoint(x: 3350, y: 500), size: size, visible: second).frame
+        #expect(frame.minX == second.maxX - size.width)
+        #expect(frame.minX >= second.minX)
+    }
+
+    @Test func 矮屏初始高度两边都放不下时缩短且避开光标() {
+        let screen = CGRect(x: 0, y: 0, width: 1200, height: 600)
+        let mouse = CGPoint(x: 1170, y: 330)
+        let size = CGSize(width: PanelRules.sideBySideWidth, height: PanelRules.initialSize.height)
+        let placement = PanelRules.placement(mouse: mouse, size: size, visible: screen)
+        #expect(!placement.growsUp)
+        #expect(screen.contains(placement.frame))
+        #expect(placement.frame.maxY == mouse.y - PanelRules.cursorOffset.height)
+
+        let fitted = PanelRules.fittedFrame(current: placement.frame, width: size.width, contentHeight: 120,
+                                           visible: screen, growsUp: placement.growsUp)
+        #expect(screen.contains(fitted))
+        #expect(!fitted.contains(mouse))
     }
 
     @Test func 按内容定高_在光标下方时固定顶边() {

@@ -191,11 +191,10 @@ final class PanelController: PanelBackend {
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         let visible = screen?.visibleFrame ?? NSRect(origin: .zero, size: PanelRules.initialSize)
         let width = session.layout == .sideBySide ? PanelRules.sideBySideWidth : PanelRules.initialSize.width
-        let size = CGSize(width: min(width, visible.width), height: PanelRules.initialSize.height)
-        let topLeft = PanelRules.topLeft(mouse: mouse, size: size, visible: visible)
-        growsUp = topLeft.y > mouse.y
-        window.setFrame(NSRect(x: topLeft.x, y: topLeft.y - size.height, width: size.width, height: size.height),
-                        display: true)
+        let size = CGSize(width: width, height: PanelRules.initialSize.height)
+        let placement = PanelRules.placement(mouse: mouse, size: size, visible: visible)
+        growsUp = placement.growsUp
+        window.setFrame(placement.frame, display: true)
     }
 
     /// 视图在布局过程中回调尺寸：排到下一轮主线程再改窗口，不在 SwiftUI 布局当中改。
@@ -300,6 +299,8 @@ final class PanelController: PanelBackend {
             showNotice(app.engineStatus, permission: nil)
             return
         }
+        refreshAppearance()
+        scheduleFit()
         let ticketId = ticketId ?? engine.beginRequest(surface: Self.surface)
         // 每条入口（重试、截图、引导练习、外部链接）都记下「等 Start」：否则 Start 到之前 Esc / ✕ 只收窗，请求照发照计费
         session.pendingStart = ticketId

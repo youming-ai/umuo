@@ -21,30 +21,33 @@ enum PanelRules {
                             growsUp: Bool) -> CGRect
     {
         let room = growsUp ? visible.maxY - current.minY : current.maxY - visible.minY
-        let ceiling = max(minSize.height, min(room, visible.height * maxHeightRatio))
+        let ceiling = min(visible.height, max(minSize.height, min(room, visible.height * maxHeightRatio)))
         let height = min(max(contentHeight.rounded(.up), minSize.height), ceiling)
         let width = min(max(width, minSize.width), visible.width)
         var frame = CGRect(x: current.minX, y: growsUp ? current.minY : current.maxY - height,
                            width: width, height: height)
         if frame.maxX > visible.maxX { frame.origin.x = visible.maxX - width }
         frame.origin.x = max(frame.origin.x, visible.minX)
+        frame.origin.y = min(max(frame.origin.y, visible.minY), max(visible.minY, visible.maxY - height))
         return frame
     }
     /// 浮窗左上角相对鼠标的偏移（14, 18），屏幕坐标向下为正。
     static let cursorOffset = CGSize(width: 14, height: 18)
 
-    /// 把浮窗放到鼠标右下方，返回窗口**左上角**（AppKit 屏幕坐标，原点在左下、y 向上）。
-    ///
-    /// 精确贴在选区旁边要 `AXBoundsForRange`（后续项），先用鼠标位置——用户按快捷键时光标就在选区附近。
-    /// 放不下时收回屏幕里（右边贴边；下面放不下就翻到光标上方），免得浮窗一半在屏幕外。
-    static func topLeft(mouse: CGPoint, size: CGSize, visible: CGRect) -> CGPoint {
-        var x = mouse.x + cursorOffset.width
-        var y = mouse.y - cursorOffset.height
-        if x + size.width > visible.maxX { x = visible.maxX - size.width }
-        x = max(x, visible.minX)
-        if y - size.height < visible.minY { y = mouse.y + cursorOffset.height + size.height }
-        y = min(y, visible.maxY)
-        return CGPoint(x: x, y: y)
+    /// 先选光标一侧；两边都放不下初始尺寸时，使用较宽裕的一侧并缩短窗口。
+    static func placement(mouse: CGPoint, size: CGSize, visible: CGRect) -> (frame: CGRect, growsUp: Bool) {
+        let belowAnchor = min(max(mouse.y - cursorOffset.height, visible.minY), visible.maxY)
+        let aboveAnchor = min(max(mouse.y + cursorOffset.height, visible.minY), visible.maxY)
+        let below = belowAnchor - visible.minY
+        let above = visible.maxY - aboveAnchor
+        let growsUp = below < size.height && above > below
+        let available = growsUp ? above : below
+        let height = min(visible.height, max(minSize.height, min(size.height, available)))
+        let width = min(size.width, visible.width)
+        let x = min(max(mouse.x + cursorOffset.width, visible.minX), visible.maxX - width)
+        let anchorY = growsUp ? aboveAnchor : belowAnchor - height
+        let y = min(max(anchorY, visible.minY), visible.maxY - height)
+        return (CGRect(x: x, y: y, width: width, height: height), growsUp)
     }
 }
 
