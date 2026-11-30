@@ -3117,6 +3117,35 @@
         }
       }
     },
+    "onboarding.practiceInterrupted": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有收到完整译文，请再试一次。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有收到完整譯文，請再試一次。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No complete translation was received. Try again."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻訳結果を受信できませんでした。もう一度お試しください。"
+          }
+        }
+      }
+    },
     "onboarding.practiceLead": {
       "extractionState": "manual",
       "localizations": {
@@ -5907,6 +5936,64 @@
         }
       }
     },
+    "prefs.engine.azureEndpoint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "资源终结点"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資源端點"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resource endpoint"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リソースのエンドポイント"
+          }
+        }
+      }
+    },
+    "prefs.engine.azureEndpointHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 Azure 门户复制，填到 .openai.azure.com 为止。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從 Azure 入口網站複製，填到 .openai.azure.com 為止。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy it from the Azure portal, ending at .openai.azure.com."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azure ポータルからコピーし、.openai.azure.com までを入力します。"
+          }
+        }
+      }
+    },
     "prefs.engine.customBaseUrl": {
       "extractionState": "manual",
       "localizations": {
@@ -6370,6 +6457,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "モデル"
+          }
+        }
+      }
+    },
+    "prefs.engine.modelAzureHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azure 填的是你的「部署名」，不是模型名。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azure 填的是你的「部署名稱」，不是模型名稱。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For Azure, enter your deployment name, not the model name."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azure ではモデル名ではなく「デプロイ名」を入力します。"
           }
         }
       }

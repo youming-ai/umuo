@@ -26,6 +26,8 @@ private class FakeOnboarding: OnboardingBackend {
     var closed = 0
     var translated: [String] = []
     var translateError: Error?
+    var holdTranslation = false
+    var pendingTranslation: ((Result<Void, EngineError>) -> Void)?
     /// 保存前的等待（模拟一次慢保存，看「结束」会不会等它）。
     var saveDelay: Duration?
     /// 探测本机模型的等待（模拟探测结果在引导结束之后才回来）。
@@ -88,9 +90,10 @@ private class FakeOnboarding: OnboardingBackend {
     func openSystemSettings(_ permission: PermissionKind) { calls.append("open:\(permission.rawValue)") }
     func openURL(_ url: String) { calls.append("url:\(url)") }
 
-    func translateSample(_ text: String) throws {
+    func translateSample(_ text: String, completion: @escaping (Result<Void, EngineError>) -> Void) throws {
         if let translateError { throw translateError }
         translated.append(text)
+        if holdTranslation { pendingTranslation = completion } else { completion(.success(())) }
     }
 
     func close() { closed += 1 }
@@ -265,7 +268,21 @@ struct OnboardingModelTests {
         #expect(backend.stored["customBaseUrl"] == .string("https://original.example/v1"))
         #expect(backend.stored["customAnonymousBaseUrl"] == .string("http://192.0.2.10:8800/v1"))
         #expect(backend.keys["custom"] == nil)
+        #expect(!model.state.keyConfigured)
+        backend.holdTranslation = true
+        await model.practice()
+        #expect(!model.state.keyConfigured)
+        let failed = try #require(backend.pendingTranslation)
+        failed(.failure(.Failed(message: "模型不可用")))
+        #expect(!model.state.keyConfigured)
+        #expect(model.notice == "模型不可用")
+
+        await model.practice()
+        let completed = try #require(backend.pendingTranslation)
+        completed(.success(()))
         #expect(model.state.keyConfigured)
+        try await model.saveEndpoint("http://example.test/v1")?.value
+        #expect(!model.state.keyConfigured)
     }
 
     @Test func 自定义端点没填模型时不写空模型() async {
@@ -533,14 +550,14 @@ struct OnboardingModelTests {
     @Test func 翻一句看看走真实流水线() async {
         let backend = FakeOnboarding(defaults)
         let model = await loaded(backend)
-        model.practice()
+        await model.practice()
         #expect(backend.translated == [OnboardingModel.sampleText])
         #expect(model.practiced)
         #expect(OnboardingStep.practice.isSatisfied(model.state))
 
         backend.translateError = Rejected(message: "没有 Key")
         let again = await loaded(backend)
-        again.practice()
+        await again.practice()
         #expect(!again.practiced)
         #expect(again.notice == "没有 Key")
     }

@@ -52,6 +52,12 @@ private final class FakeBackend: SettingsBackend {
         ]
     }
 
+    func providerDetail(_ id: String) async -> ProviderDetail? {
+        guard id == "azure" else { return nil }
+        return ProviderDetail(id: id, label: "Azure OpenAI", defaultModel: "", suggestedModels: [],
+                              keysUrl: "", requiresKey: true, requiresBaseUrl: true, local: false)
+    }
+
     func keyStatus(_ providerId: String) async throws -> Bool {
         keyChecks.append(providerId)
         if let keyError { throw keyError }
@@ -62,9 +68,12 @@ private final class FakeBackend: SettingsBackend {
     func deleteApiKey(_ providerId: String) async throws { keys[providerId] = nil }
     /// 每次拉模型时后端存着的设置：看拉的是不是刚提交的端点。
     var listedWith: [SettingsValues] = []
+    var holdModelList = false
+    var pendingModelList: CheckedContinuation<[String], Never>?
 
     func listModels(_ providerId: String) async throws -> [String] {
         listedWith.append(stored)
+        if holdModelList { return await withCheckedContinuation { pendingModelList = $0 } }
         return ["\(providerId)-a", "\(providerId)-b"]
     }
     func permissions() async -> PermissionStatus { perms }
@@ -217,6 +226,42 @@ struct SettingsModelTests {
         let model = await loaded(FakeBackend(settings))
         #expect(model.keyConfigured == true)
         #expect(model.tab == .general)
+    }
+
+    @Test func 已配置的旧供应商仍能维护Key但不加入选择列表() async {
+        var values = base
+        values["providerId"] = .string("azure")
+        let backend = FakeBackend(values)
+        let model = await loaded(backend)
+        #expect(model.isLegacyProvider)
+        #expect(model.provider?.requiresBaseUrl == true)
+        #expect(!model.providers.contains { $0.id == "azure" })
+        model.engine.apiKey = "test-key"
+        await model.engine.saveKey()
+        #expect(backend.keys["azure"] == "test-key")
+    }
+
+    @Test func 切换Ollama地址清除已有列表并忽略旧地址迟到的列表() async throws {
+        var values = base
+        values["providerId"] = .string("ollama")
+        values["providerBaseUrls"] = .object(["ollama": .string("http://first.example/v1")])
+        let backend = FakeBackend(values)
+        let model = await loaded(backend)
+        await model.engine.fetchModels()
+        #expect(model.engine.models == ["ollama-a", "ollama-b"])
+
+        backend.holdModelList = true
+        let querying = Task { await model.engine.fetchModels() }
+        await eventually { backend.pendingModelList != nil }
+        let reply = try #require(backend.pendingModelList)
+        let saved = await model.commit(["providerBaseUrls": .object(["ollama": .string("http://second.example/v1")])]).result
+        #expect(model.engine.models.isEmpty)
+        backend.pendingModelList = nil
+        reply.resume(returning: ["old-model"])
+        await querying.value
+        try saved.get()
+        #expect(model.engine.models.isEmpty)
+        #expect(model.engine.modelNotice == nil)
     }
 
     @Test func 只交改了的键() async throws {

@@ -273,7 +273,10 @@ struct OnboardingView: View {
         Section {
             Text(OnboardingModel.sampleText).font(.body.monospaced()).textSelection(.enabled)
             HStack(spacing: 8) {
-                PrefButton(title: t("onboarding.practiceButton")) { model.practice() }
+                PrefButton(title: t("onboarding.practiceButton"), disabled: model.practicing) {
+                    Task { await model.practice() }
+                }
+                if model.practicing { ProgressView().controlSize(.small) }
                 if model.practiced {
                     Label(t("onboarding.practiceSeen"), systemImage: "checkmark.circle.fill")
                         .symbolRenderingMode(.multicolor).foregroundStyle(Color.secondary)

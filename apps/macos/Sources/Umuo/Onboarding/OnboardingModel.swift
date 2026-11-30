@@ -18,7 +18,7 @@ protocol OnboardingBackend: AnyObject {
     func openSystemSettings(_ permission: PermissionKind)
     func openURL(_ url: String)
     /// 「翻一句看看」：走与划词完全相同的流水线，浮窗弹出来显示结果。
-    func translateSample(_ text: String) throws
+    func translateSample(_ text: String, completion: @escaping (Result<Void, EngineError>) -> Void) throws
     /// 引导走完：关掉窗口（关掉而不是隐藏：之后用「重新运行首次引导」再打开）。
     func close()
 }
@@ -45,6 +45,12 @@ final class OnboardingModel {
     private(set) var detecting = false
     private(set) var permissions = PermissionStatus()
     private(set) var practiced = false
+    private(set) var practicing = false
+    private struct AnonymousConfiguration: Equatable {
+        let source: ModelListSource
+        let model: String
+    }
+    private var verifiedAnonymousConfiguration: AnonymousConfiguration?
     var notice: String?
 
     /// 模型这一步的草稿：选中的供应商与还没保存的 Key。
@@ -89,8 +95,18 @@ final class OnboardingModel {
         EngineChoice(providerId: values.string("providerId"), model: values.string("model"))
     }
 
+    private var activeAnonymousConfiguration: AnonymousConfiguration? {
+        let source = ModelListSource(values)
+        return source.anonymous ? AnonymousConfiguration(source: source, model: currentEngine.model) : nil
+    }
+
     var state: OnboardingState {
-        OnboardingState(targetLang: values.string("targetLang"), keyConfigured: configuredEngine == currentEngine,
+        let configured = if let configuration = activeAnonymousConfiguration {
+            verifiedAnonymousConfiguration == configuration
+        } else {
+            configuredEngine == currentEngine
+        }
+        return OnboardingState(targetLang: values.string("targetLang"), keyConfigured: configured,
                         accessibilityTrusted: permissions.accessibility == true,
                         screenRecordingGranted: permissions.screenRecording == true,
                         inputMonitoringReady: !permissions.needsInputMonitoring || permissions.inputMonitoring == true,
@@ -157,8 +173,7 @@ final class OnboardingModel {
         if values.requiresKey(for: detail) {
             configured = (try? await backend.keyStatus(requested.providerId)) ?? false
         } else if detail.id == "custom" {
-            configured = !values.string(values.customEndpointUrlKey).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                && !requested.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            configured = false
         } else {
             configured = true
         }
@@ -313,12 +328,31 @@ final class OnboardingModel {
 
     // MARK: - 试一试与结束
 
-    func practice() {
+    func practice() async {
+        guard !practicing, !ended else { return }
+        practicing = true
+        practiced = false
+        notice = nil
+        await queue?.settled()
+        guard !ended else { practicing = false; return }
+        let engine = currentEngine
+        let configuration = activeAnonymousConfiguration
         do {
-            try backend.translateSample(Self.sampleText)
-            practiced = true
-            notice = t("onboarding.practiceSeen")
+            try backend.translateSample(Self.sampleText) { [weak self] result in
+                guard let self else { return }
+                practicing = false
+                guard !ended, engine == currentEngine, configuration == activeAnonymousConfiguration else { return }
+                switch result {
+                case .success:
+                    verifiedAnonymousConfiguration = configuration
+                    practiced = true
+                    notice = t("onboarding.practiceSeen")
+                case let .failure(error):
+                    notice = SettingsRules.message(error)
+                }
+            }
         } catch {
+            practicing = false
             notice = SettingsRules.message(error)
         }
     }
