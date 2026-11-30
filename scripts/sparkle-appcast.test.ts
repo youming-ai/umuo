@@ -26,6 +26,24 @@ describe('Sparkle 更新清单', () => {
     expect(xml).toContain(
       `sparkle:edSignature="${input.signature}" length="${input.archive.length}"`,
     )
+    expect(xml).not.toContain('sparkle:format')
+  })
+
+  test('将 GitHub 更新说明作为独立的 Markdown 文本放入 item 并转义 XML', () => {
+    const xml = createAppcast({
+      ...fixture(),
+      releaseNotes: '## 更新\n\n- 修复 A & B\n- `</description>]]>`',
+    })
+    expect(xml).toContain(
+      '<description sparkle:format="markdown">## 更新\n\n- 修复 A &amp; B\n- `&lt;/description&gt;]]&gt;`</description>',
+    )
+    expect(xml.match(/<enclosure /g)).toHaveLength(1)
+  })
+
+  test('更新说明为空时链接到当前版本的发布页', () => {
+    const xml = createAppcast({ ...fixture(), releaseNotes: '\n ' })
+    expect(xml).toContain('sparkle:format="markdown"')
+    expect(xml).toContain('https://github.com/youming-ai/umuo/releases/tag/v0.2.0')
   })
 
   test('错误私钥或被修改的包不生成清单', () => {

@@ -98,10 +98,12 @@ jobs:
           if gh release view "v$version" >/dev/null 2>&1; then echo "Release v$version 已存在" >&2; exit 1; fi
           if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then echo "tag v$version 已存在" >&2; exit 1; fi
           # 新版本必须高于当前 Latest：手动填了更低的版本号会被标成 Latest，官网下载与 Sparkle 跟着回退
-          if latest=$(gh release view --json tagName --jq '.tagName'); then
-            latest=${latest#v}
+          latest=''
+          if previous=$(gh release view --json tagName --jq '.tagName'); then
+            latest=${previous#v}
             echo "$latest" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
           else
+            previous=''
             published=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')
             if [ -n "$published" ]; then
               echo "无法核验当前 Latest 版本" >&2
@@ -113,6 +115,7 @@ jobs:
           fi
           sed -i '' -E '/^\[workspace.package\]/,/^\[/ s/^version = ".*"/version = "'"$version"'"/' Cargo.toml
           echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "PREVIOUS_RELEASE_TAG=$previous" >> "$GITHUB_ENV"
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -135,6 +138,18 @@ jobs:
           keychain="$RUNNER_TEMP/umuo-signing.keychain-db"
           if [ -f "$keychain" ]; then security delete-keychain "$keychain"; fi
 
+      - name: Generate release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # GitHub Release 和 Sparkle 共用同一份更新说明；首次发布无需起始 tag。
+          set -- -f "tag_name=v$VERSION" -f "target_commitish=$GITHUB_SHA"
+          if [ -n "$PREVIOUS_RELEASE_TAG" ]; then
+            set -- "$@" -f "previous_tag_name=$PREVIOUS_RELEASE_TAG"
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" "$@" \
+            --jq '.body // ""' > "$RUNNER_TEMP/umuo-release-changes.md"
+
       - name: Sign Sparkle update and generate appcast
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
@@ -144,7 +159,8 @@ jobs:
           trap 'rm -f "$sparkle_key"' EXIT
           chmod 600 "$sparkle_key"
           printf '%s' "$SPARKLE_PRIVATE_KEY" > "$sparkle_key"
-          SPARKLE_PRIVATE_KEY_PATH="$sparkle_key" bun scripts/sparkle-appcast.ts "$PWD/apps/macos/dist.noindex" "$VERSION"
+          SPARKLE_PRIVATE_KEY_PATH="$sparkle_key" bun scripts/sparkle-appcast.ts \
+            "$PWD/apps/macos/dist.noindex" "$VERSION" "$RUNNER_TEMP/umuo-release-changes.md"
 
       - name: Keep native release artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -160,18 +176,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # 更新说明从上一个 Release 起算；第一次发布没有上一个，就让 GitHub 从头生成。
           # 正式版并标 Latest：releases/latest/download/<文件名> 才会指向这一版（预发布不算 latest）
-          # 排除草稿与预发布：残留的草稿（tag 往往还不存在）会被排在最前，拿它当 --notes-start-tag 会让这一步失败
-          previous=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')
-          notes=$(mktemp)
+          notes="$RUNNER_TEMP/umuo-release-notes.md"
           # 不加引号的 EOF：$VERSION 要展开；反引号转义，免得被当成命令替换
           cat >"$notes" <<EOF
           > 本版本尚未经 Apple 公证。首次打开时 macOS 会拦下：请到「系统设置 › 隐私与安全性」底部点「仍要打开」放行，之后正常启动。
           >
           > 下载 \`umuo-v$VERSION.dmg\`（Apple Silicon（arm64），macOS 14+），拖进「应用程序」即可；已安装的版本可在「设置 › 关于」里检查更新并升级。
           EOF
-          set -- --target "$GITHUB_SHA" --latest --generate-notes --notes-file "$notes" --title "umuo $VERSION"
-          [ -n "$previous" ] && set -- "$@" --notes-start-tag "$previous"
-          gh release create "v$VERSION" "$@" \
+          printf '\n' >> "$notes"
+          cat "$RUNNER_TEMP/umuo-release-changes.md" >> "$notes"
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --latest --notes-file "$notes" --title "umuo $VERSION" \
             "apps/macos/dist.noindex/umuo-v$VERSION.dmg" apps/macos/dist.noindex/umuo.app.tar.gz apps/macos/dist.noindex/appcast.xml
