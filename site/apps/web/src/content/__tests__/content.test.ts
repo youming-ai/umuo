@@ -166,7 +166,11 @@ describe('官网内容完整性', () => {
     for (const locale of LOCALES) {
       const strings: Array<[string, string]> = []
       collectStrings(getContent(locale), locale, strings)
-      const left = strings.filter(([, value]) => /\[[^\]]*\]/.test(value)).map(([path]) => path)
+      // offer 与 fallback 用 [ ] 标链接文字，不是占位符
+      const linkFields = /\.(offer|afterDownload\.fallback)$/
+      const left = strings
+        .filter(([path, value]) => !linkFields.test(path) && /\[[^\]]*\]/.test(value))
+        .map(([path]) => path)
       expect(left, `${locale} 还有占位符`).toEqual([])
     }
   })
@@ -177,6 +181,12 @@ describe('官网内容完整性', () => {
       expect(platform.actionLabel, locale).toContain('macOS')
       expect(platform.requirement, locale).toContain('macOS')
       expect(platform.offer, locale).toMatch(/API/)
+      // [ ] 标出链接文字，各有且只有一处
+      expect(platform.offer.match(/\[[^\]]+\]/g), locale).toHaveLength(1)
+      expect(
+        platform.afterDownload.fallback.match(/\[[^\]]*GitHub Releases[^\]]*\]/g),
+        locale,
+      ).toHaveLength(1)
     }
   })
 

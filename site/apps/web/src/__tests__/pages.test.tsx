@@ -78,15 +78,15 @@ describe('首页一屏', () => {
 
   it('演示可以点击切换，也可以直接按快捷键', () => {
     const pressed = () => host.querySelector('.demo-tabs [aria-selected="true"]')?.textContent
-    // 默认停在第一项划词翻译
-    expect(pressed()).toContain('划词翻译')
+    // 默认停在第一项闪电替换（主卖点「写回」）
+    expect(pressed()).toContain('闪电替换')
     // 标准选项卡：只有当前一项可以 Tab 进入，提示随模式变化
     expect(host.querySelectorAll('.demo-tabs [tabindex="0"]')).toHaveLength(1)
-    expect(host.querySelector('.demo-hint')?.textContent).toContain('⌃')
-    click('.demo-tabs [role="tab"]:nth-child(2)')
-    expect(pressed()).toContain('闪电替换')
     expect(host.querySelector('.demo-hint')?.textContent).toContain('⌥')
     expect(host.querySelector('.demo-field-replace')?.textContent).toContain('明天下午三点')
+    click('.demo-tabs [role="tab"]:nth-child(2)')
+    expect(pressed()).toContain('划词翻译')
+    expect(host.querySelector('.demo-hint')?.textContent).toContain('⌃')
     // ←/→ 在选项卡之间循环切换
     const arrow = (k: string) =>
       act(() =>
@@ -95,11 +95,11 @@ describe('首页一屏', () => {
           ?.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })),
       )
     arrow('ArrowLeft')
-    expect(pressed()).toContain('划词翻译')
+    expect(pressed()).toContain('闪电替换')
     arrow('ArrowLeft')
     expect(pressed()).toContain('语音输入')
     arrow('Home')
-    expect(pressed()).toContain('划词翻译')
+    expect(pressed()).toContain('闪电替换')
     click('.demo-tabs [role="tab"]:nth-child(3)')
     expect(pressed()).toContain('截图翻译')
     expect(host.querySelector('.demo-shot')?.textContent).toContain('Platform 2')
@@ -206,8 +206,18 @@ describe('首页一屏', () => {
     expect(download?.textContent).toContain('预览版')
     expect(host.querySelector('#download')?.textContent).toContain('仍要打开')
     expect(host.querySelector('form')).toBeNull()
-    // 下载按钮旁不再放说明句；源码链接只在页眉右侧
-    expect(host.querySelector('#download a[href*="github.com"]')).toBeNull()
+    // 卖点里「开源」链到仓库；下载后的退路链到最新 Release
+    expect(host.querySelector('.download-offer a.inline-link')?.getAttribute('href')).toBe(
+      'https://github.com/youming-ai/umuo',
+    )
+    act(() => download?.click())
+    const fallback = [...host.querySelectorAll('.download-fallback a')].find(
+      (a) => !a.closest('.download-ghost'),
+    )
+    expect(fallback?.getAttribute('href')).toBe(
+      'https://github.com/youming-ai/umuo/releases/latest',
+    )
+    expect(fallback?.textContent).toBe('前往 GitHub Releases')
     expect(host.querySelector('footer a[href="https://github.com/youming-ai/umuo"]')).toBeNull()
     expect(host.querySelector('a[href*="pricing"]')).toBeNull()
   })
