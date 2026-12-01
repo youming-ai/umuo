@@ -6,7 +6,7 @@ import type { SiteContent } from './types'
  */
 export const zhCn: SiteContent = {
   seo: {
-    title: 'umuo — 读与写，一键翻译 | macOS AI 翻译',
+    title: 'umuo — 在哪里写，就在哪里译 | macOS AI 翻译',
     description:
       'umuo 是 macOS 上的 AI 翻译工具：⌃⌃ 划词翻译、⌥⌘A 输入翻译、⌥⌥ 闪电替换、⌥⌘O 截图翻译。接上自己的 Key（GPT、Claude、Gemini 等）或本地模型即可使用，完全免费，无订阅、无需账号。支持语音输入。',
     ogLocale: 'zh_CN',
@@ -24,16 +24,6 @@ export const zhCn: SiteContent = {
       label: '翻译预览',
       modes: [
         {
-          id: 'read',
-          hint: '在这个页面连按两下 ⌃ 试试',
-          name: '划词翻译',
-          keys: ['⌃', '⌃'],
-          before: 'The quick brown fox jumps over the lazy dog.',
-          beforeLang: 'en',
-          after: '敏捷的棕色狐狸跳过了那只懒狗。',
-          afterLang: 'zh-Hans',
-        },
-        {
           id: 'write',
           hint: '在这个页面连按两下 ⌥ 试试',
           name: '闪电替换',
@@ -43,6 +33,16 @@ export const zhCn: SiteContent = {
           after: 'Does 3 p.m. tomorrow work for the meeting?',
           afterLang: 'en',
           note: '确认还是同一个输入框才替换；失败或取消时原文不动。',
+        },
+        {
+          id: 'read',
+          hint: '在这个页面连按两下 ⌃ 试试',
+          name: '划词翻译',
+          keys: ['⌃', '⌃'],
+          before: 'The quick brown fox jumps over the lazy dog.',
+          beforeLang: 'en',
+          after: '敏捷的棕色狐狸跳过了那只懒狗。',
+          afterLang: 'zh-Hans',
         },
         {
           id: 'ocr',
@@ -68,13 +68,14 @@ export const zhCn: SiteContent = {
       ],
     },
     platform: {
-      offer: '免费开源，接你自己的 API Key 或本地模型，无需账号。',
+      offer: '免费[开源]，接你自己的 API Key 或本地模型，无需账号。',
       requirement: 'macOS 14+，仅支持 Apple Silicon（M 系列芯片）',
       actionLabel: '下载 macOS 版',
       statusLabel: '预览版',
       note: '预览版未经 Apple 公证，首次打开如被拦截，到「隐私与安全性」点「仍要打开」。',
       afterDownload: {
         title: '下载已开始，接下来：',
+        fallback: '没有开始下载？[前往 GitHub Releases]',
         steps: [
           '打开下载的安装包，把 umuo 拖进「应用程序」文件夹。',
           '首次打开如被拦截，到「系统设置 › 隐私与安全性」点「仍要打开」。',

@@ -3,7 +3,7 @@ import type { SiteContent } from './types'
 /** 한국어 문안. 구조와 제품 정보는 zh-cn.ts를 기준으로 합니다. */
 export const ko: SiteContent = {
   seo: {
-    title: 'umuo: 읽고 쓰는 Mac AI 번역기',
+    title: 'umuo: 쓰는 그 자리에서 번역하는 Mac AI 번역기',
     description:
       'umuo는 macOS용 AI 번역 앱입니다. ⌃⌃ 선택 영역 번역, ⌥⌘A 입력 번역, ⌥⌥ 입력란 제자리 교체, ⌥⌘O 스크린샷 번역. 내 API 키(GPT, Claude, Gemini 등)나 로컬 모델을 연결해 쓰며, 완전 무료이며 구독이나 계정도 필요 없습니다. 음성 입력도 지원합니다.',
     ogLocale: 'ko_KR',
@@ -22,16 +22,6 @@ export const ko: SiteContent = {
       label: '번역 미리보기',
       modes: [
         {
-          id: 'read',
-          hint: '이 페이지에서 ⌃를 두 번 눌러 보세요',
-          name: '선택 번역',
-          keys: ['⌃', '⌃'],
-          before: 'The quick brown fox jumps over the lazy dog.',
-          beforeLang: 'en',
-          after: '날쌘 갈색 여우가 게으른 개를 뛰어넘습니다.',
-          afterLang: 'ko',
-        },
-        {
           id: 'write',
           hint: '이 페이지에서 ⌥를 두 번 눌러 보세요',
           name: '번개 교체',
@@ -41,6 +31,16 @@ export const ko: SiteContent = {
           after: 'Does 3 p.m. tomorrow work for the meeting?',
           afterLang: 'en',
           note: '같은 입력창일 때만 바꿉니다. 실패하거나 취소하면 원문은 그대로 둡니다.',
+        },
+        {
+          id: 'read',
+          hint: '이 페이지에서 ⌃를 두 번 눌러 보세요',
+          name: '선택 번역',
+          keys: ['⌃', '⌃'],
+          before: 'The quick brown fox jumps over the lazy dog.',
+          beforeLang: 'en',
+          after: '날쌘 갈색 여우가 게으른 개를 뛰어넘습니다.',
+          afterLang: 'ko',
         },
         {
           id: 'ocr',
@@ -66,13 +66,14 @@ export const ko: SiteContent = {
       ],
     },
     platform: {
-      offer: '무료 오픈소스. 내 API 키나 로컬 모델로 쓰며 계정이 필요 없습니다.',
+      offer: '무료 [오픈소스]. 내 API 키나 로컬 모델로 쓰며 계정이 필요 없습니다.',
       requirement: 'macOS 14 이상, Apple Silicon(M 시리즈) 전용',
       actionLabel: 'macOS용 다운로드',
       statusLabel: '프리뷰',
       note: '아직 Apple 공증 전인 프리뷰입니다. 차단되면 「개인정보 보호 및 보안」에서 「그래도 열기」를 누르세요.',
       afterDownload: {
         title: '다운로드를 시작했습니다. 다음 단계:',
+        fallback: '시작되지 않았나요? [GitHub Releases에서 받기]',
         steps: [
           '받은 설치 파일을 열고 umuo를 「응용 프로그램」 폴더로 끌어 놓습니다.',
           '처음 열 때 차단되면 「시스템 설정 › 개인정보 보호 및 보안」에서 「그래도 열기」를 누릅니다.',

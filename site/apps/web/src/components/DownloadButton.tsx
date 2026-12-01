@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { MACOS_DOWNLOAD_URL } from '../config'
+import { MACOS_DOWNLOAD_URL, SOURCE_PUBLIC, SOURCE_URL } from '../config'
 import type { PlatformCard } from '../content/types'
 import { enterIndex } from '../lib/motion'
 import { DownloadIcon } from './icons'
@@ -50,6 +50,25 @@ export function DownloadButton({
   )
 }
 
+/** 文案里 `[ ]` 标出的那段渲染成链接；仓库未公开（`SOURCE_PUBLIC` 关）时只留文字，不放打不开的链接 */
+function linked(text: string, href: string) {
+  const [head, label, tail] = text.split(/\[(.+?)\]/)
+  if (label === undefined) return text
+  return (
+    <>
+      {head}
+      {SOURCE_PUBLIC ? (
+        <a href={href} className="inline-link">
+          {label}
+        </a>
+      ) : (
+        label
+      )}
+      {tail}
+    </>
+  )
+}
+
 /**
  * 首页的下载区：按钮 + 系统要求 + 未公证预览版的放行说明。
  * 点了下载之后，要求与放行说明就地换成「接下来」三步（拖进应用程序、放行、填 Key）：访客最容易放弃的那几步在站外，
@@ -73,11 +92,17 @@ export function DownloadPanel({ platform }: { platform: PlatformCard }) {
           </li>
         ))}
       </ol>
+      <p
+        className="download-fallback"
+        style={live ? enterIndex(platform.afterDownload.steps.length + 1) : undefined}
+      >
+        {linked(platform.afterDownload.fallback, `${SOURCE_URL}/releases/latest`)}
+      </p>
     </div>
   )
   const before = (id?: string) => (
     <div>
-      <p className="download-offer">{platform.offer}</p>
+      <p className="download-offer">{linked(platform.offer, SOURCE_URL)}</p>
       <p id={id} className="download-requirement">
         {platform.requirement}
       </p>

@@ -6,7 +6,7 @@ import type { SiteContent } from './types'
  */
 export const ja: SiteContent = {
   seo: {
-    title: 'umuo — 読む・書くをワンキーで翻訳 | Mac AI 翻訳',
+    title: 'umuo — 書いたその場で翻訳 | Mac AI 翻訳',
     description:
       'umuo は macOS 向けの AI 翻訳アプリ。⌃⌃ で選択範囲を翻訳、⌥⌘A で入力翻訳、⌥⌥ で入力欄をその場で置き換え、⌥⌘O でスクリーンショット翻訳。自分の API キー（GPT、Claude、Gemini など）やローカルモデルでそのまま使え、完全無料でサブスクリプションもアカウントも不要です。音声入力にも対応しています。',
     ogLocale: 'ja_JP',
@@ -25,16 +25,6 @@ export const ja: SiteContent = {
       label: '翻訳プレビュー',
       modes: [
         {
-          id: 'read',
-          hint: 'このページで ⌃ を 2 回押して試せます',
-          name: '選択翻訳',
-          keys: ['⌃', '⌃'],
-          before: 'The quick brown fox jumps over the lazy dog.',
-          beforeLang: 'en',
-          after: 'すばしっこい茶色のキツネが怠け者の犬を飛び越える。',
-          afterLang: 'ja',
-        },
-        {
           id: 'write',
           hint: 'このページで ⌥ を 2 回押して試せます',
           name: '瞬間置換',
@@ -44,6 +34,16 @@ export const ja: SiteContent = {
           after: 'Does 3 p.m. tomorrow work for the meeting?',
           afterLang: 'en',
           note: '同じ入力欄のままのときだけ置き換えます。失敗・キャンセル時は原文を残します。',
+        },
+        {
+          id: 'read',
+          hint: 'このページで ⌃ を 2 回押して試せます',
+          name: '選択翻訳',
+          keys: ['⌃', '⌃'],
+          before: 'The quick brown fox jumps over the lazy dog.',
+          beforeLang: 'en',
+          after: 'すばしっこい茶色のキツネが怠け者の犬を飛び越える。',
+          afterLang: 'ja',
         },
         {
           id: 'ocr',
@@ -70,13 +70,14 @@ export const ja: SiteContent = {
     },
     platform: {
       offer:
-        '無料のオープンソース。ご自身の API キーかローカルモデルで使え、アカウントは不要です。',
+        '無料の[オープンソース]。ご自身の API キーかローカルモデルで使え、アカウントは不要です。',
       requirement: 'macOS 14 以降、Apple Silicon（M シリーズ）専用',
       actionLabel: 'macOS 版をダウンロード',
       statusLabel: 'プレビュー版',
       note: '未公証です。開けない場合は「プライバシーとセキュリティ」で「このまま開く」を押してください。',
       afterDownload: {
         title: 'ダウンロードを開始しました。次の手順：',
+        fallback: '始まらない場合は [GitHub Releases から入手]',
         steps: [
           'ダウンロードしたインストーラを開き、umuo を「アプリケーション」フォルダへドラッグします。',
           '初回起動がブロックされたら「システム設定 › プライバシーとセキュリティ」で「このまま開く」を押します。',
