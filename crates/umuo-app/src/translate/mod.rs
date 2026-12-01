@@ -64,8 +64,7 @@ pub(crate) struct Endpoint {
 pub(crate) fn resolve_endpoint(core: &AppCore, settings: &Settings) -> Result<Endpoint, CoreError> {
     let provider = provider::find_provider(&settings.provider_id).ok_or(CoreError::NoEngine)?;
     let provider = settings.request_provider(provider);
-    // 读 Keychain 失败（应用签名变了、条目 ACL 坏了）按「Key 无效」报：唯一管用的是去模型设置
-    // 重新保存 Key，重试只会再失败一次。宿主的错误串不进界面文案。
+    // 读凭据失败按「Key 无效」引导用户去模型设置。宿主的错误串不进界面文案。
     let api_key = if provider.requires_key() {
         core.host
             .api_key(provider.id)

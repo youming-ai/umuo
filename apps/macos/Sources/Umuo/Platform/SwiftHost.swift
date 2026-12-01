@@ -23,9 +23,8 @@ final class SwiftHost: HostBridge {
 
     func apiKey(providerId: String) throws -> String? {
         do { return try keychain.read(account: providerId) } catch {
-            // 要用户操作才肯给（锁着、ACL 不信任这个签名）：`read` 不弹框，也没有单独的授权入口；
-            // 在设置里重新保存一次 Key，条目就由当前这个程序写入、以后读得到。
-            if error.interactionNotAllowed { throw HostFailure.Failed(detail: t("keychain.resaveKey")) }
+            // 授权由用户在模型设置中发起，流水线保持静默读取。
+            if error.interactionNotAllowed { throw HostFailure.Failed(detail: t("keychain.authorizeOrSave")) }
             throw HostFailure.Failed(detail: t("keychain.unavailable", ["reason": t(error.text)]))
         }
     }

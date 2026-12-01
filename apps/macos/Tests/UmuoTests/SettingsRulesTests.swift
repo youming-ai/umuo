@@ -364,19 +364,55 @@ struct AutostartTests {
     }
 }
 
-@Suite("Keychain 写入与删除")
+@Suite("Keychain 交互与写入", .serialized)
 struct KeychainLockTests {
-    @Test func 写与删和读取共用同一把锁_且不关掉用户交互() throws {
-        // 读 Key 时进程级关掉 Keychain 交互（见 Keychain.read）。写 / 删若不取同一把锁，并发时本该弹授权框的写入
-        // 会直接失败（-25308 errSecInteractionNotAllowed）。这里在每个 SecItem 调用里看：锁是不是被占着、交互是不是开着。
+    private static func interactionAllowed() -> Bool {
+        var allowed: DarwinBoolean = false
+        _ = SecKeychainGetUserInteractionAllowed(&allowed)
+        return allowed.boolValue
+    }
+
+    @Test func 用户授权期间静默读立即返回_授权后恢复静默读() throws {
+        let reads = OSAllocatedUnfairLock<[Bool]>(initialState: [])
+        var silent = Keychain(service: "app.umuo.tests")
+        silent.calls.copyMatching = { _, item in
+            reads.withLock { $0.append(Self.interactionAllowed()) }
+            item.pointee = Data("sk-existing".utf8) as CFData
+            return errSecSuccess
+        }
+        let reader = silent
+        var authorizing = reader
+        authorizing.calls.copyMatching = { _, item in
+            #expect(Self.interactionAllowed())
+            do throws(Keychain.Failure) {
+                _ = try reader.read(account: "openai")
+                Issue.record("授权期间不应读到 Key")
+            } catch {
+                #expect(error.interactionNotAllowed)
+            }
+            item.pointee = Data("sk-existing".utf8) as CFData
+            return errSecSuccess
+        }
+        try authorizing.authorize(account: "openai")
+        #expect(try reader.read(account: "openai") == "sk-existing")
+        #expect(reads.withLock { $0 } == [false])
+        #expect(Self.interactionAllowed())
+    }
+
+    @Test func 写与删期间允许系统交互_静默读立即返回() throws {
+        var silent = Keychain(service: "app.umuo.tests")
+        silent.calls.copyMatching = { _, _ in errSecItemNotFound }
+        let reader = silent
         let seen = OSAllocatedUnfairLock<[String]>(initialState: [])
         let probe: @Sendable (String) -> Void = { name in
-            let free = Keychain.interactionLock.try()
-            if free { Keychain.interactionLock.unlock() }
-            var allowed: DarwinBoolean = false
-            _ = SecKeychainGetUserInteractionAllowed(&allowed)
-            let interactive = allowed.boolValue
-            seen.withLock { $0.append("\(name):\(free ? "未加锁" : "已加锁"):\(interactive ? "可交互" : "不可交互")") }
+            #expect(Self.interactionAllowed())
+            do throws(Keychain.Failure) {
+                _ = try reader.read(account: "openai")
+                Issue.record("静默读应报告交互中的状态")
+            } catch {
+                #expect(error.interactionNotAllowed)
+            }
+            seen.withLock { $0.append(name) }
         }
         var keychain = Keychain(service: "app.umuo.tests")
         keychain.calls.add = { _ in probe("add"); return errSecDuplicateItem }
@@ -384,8 +420,7 @@ struct KeychainLockTests {
         keychain.calls.delete = { _ in probe("delete"); return errSecItemNotFound }
         try keychain.write(account: "openai", secret: "sk-test")
         try keychain.delete(account: "openai")
-        #expect(seen.withLock { $0 }
-            == ["add:已加锁:可交互", "delete:已加锁:可交互", "update:已加锁:可交互", "delete:已加锁:可交互"])
+        #expect(seen.withLock { $0 } == ["add", "delete", "update", "delete"])
     }
 
     @Test func 已有条目时删掉重建_不原地更新() throws {

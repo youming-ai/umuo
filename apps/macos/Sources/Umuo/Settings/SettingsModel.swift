@@ -18,7 +18,7 @@ final class SettingsModel {
     private(set) var providers: [ProviderDetail] = []
     /// 当前供应商是否已配 Key。nil = 还没读出来 / 读不到。本机模型（不需要 Key）算已配。
     private(set) var keyConfigured: Bool?
-    /// 读 Key 出错的原因（多见于自签名版本升级后钥匙串拒绝读取）。与「没配」分开：没配让人去填，读不出要让人重存或清除。
+    /// 读 Key 出错的原因，例如自签名版本升级后 Keychain 需要重新授权。
     private(set) var keyStatusError: String?
     private(set) var permissions = PermissionStatus()
     /// 开机启动以磁盘上的 LaunchAgent 为准；nil = 还没读出来。
@@ -236,7 +236,7 @@ final class SettingsModel {
         }
         let result: Result<Bool, Error>
         do { result = .success(try await backend.keyStatus(id)) } catch { result = .failure(error) }
-        guard mine == keyCheck else { return }
+        guard mine == keyCheck, id == providerId, needsKey == values.requiresKey(for: provider) else { return }
         switch result {
         case let .success(configured): keyConfigured = configured; keyStatusError = nil
         case let .failure(error): keyConfigured = nil; keyStatusError = SettingsRules.message(error)
@@ -302,6 +302,7 @@ final class EngineEditor {
     @ObservationIgnored private unowned let model: SettingsModel
     var apiKey = ""
     var keyError: String?
+    private(set) var authorizingKey = false
     var models: [String] = []
     var modelNotice: String?
     @ObservationIgnored private var modelListRevision = 0
@@ -351,10 +352,26 @@ final class EngineEditor {
 
     var canSaveKey: Bool { !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
+    func authorizeKey() async {
+        guard !authorizingKey, model.keyStatusError != nil, model.values.requiresKey(for: model.provider) else { return }
+        let providerId = model.providerId
+        authorizingKey = true
+        defer { authorizingKey = false }
+        keyError = nil
+        do {
+            try await model.backend.authorizeApiKey(providerId)
+            guard model.providerId == providerId else { return }
+            await model.refreshKeyStatus()
+        } catch {
+            guard model.providerId == providerId, model.values.requiresKey(for: model.provider) else { return }
+            keyError = SettingsRules.message(error)
+        }
+    }
+
     func saveKey() async {
         let providerId = model.providerId
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty else { return }
+        guard !authorizingKey, !key.isEmpty else { return }
         keyError = nil
         do {
             try await model.backend.saveApiKey(providerId, key)
@@ -367,6 +384,7 @@ final class EngineEditor {
     }
 
     func clearKey() async {
+        guard !authorizingKey else { return }
         let providerId = model.providerId
         do {
             try await model.backend.deleteApiKey(providerId)
