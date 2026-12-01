@@ -8,7 +8,7 @@ export const ja: SiteContent = {
   seo: {
     title: 'umuo — 読む・書くをワンキーで翻訳 | Mac AI 翻訳',
     description:
-      'umuo は macOS 向けの AI 翻訳アプリ。⌃⌃ で選択範囲を翻訳、⌥⌘A で入力翻訳、⌥⌥ で入力欄をその場で置き換え、⌥⌘O でスクリーンショット翻訳。自分の API キー（GPT、Claude、Gemini など）やローカルモデルでそのまま使え、完全無料でサブスクリプションはなく、アカウントも不要です。音声入力にも対応しています。',
+      'umuo は macOS 向けの AI 翻訳アプリ。⌃⌃ で選択範囲を翻訳、⌥⌘A で入力翻訳、⌥⌥ で入力欄をその場で置き換え、⌥⌘O でスクリーンショット翻訳。自分の API キー（GPT、Claude、Gemini など）やローカルモデルでそのまま使え、完全無料でサブスクリプションもアカウントも不要です。音声入力にも対応しています。',
     ogLocale: 'ja_JP',
   },
   nav: {
@@ -20,7 +20,7 @@ export const ja: SiteContent = {
   hero: {
     title: '書いたその場で、\n外国語に',
     subtitle:
-      '⌥ を 2 回押せば、入力欄の文章がその場で外国語に。選択したテキストもスクショも翻訳できます。',
+      '⌥ を 2 回押せば、入力欄の文章がその場で外国語に。選択テキストやスクリーンショットも翻訳できます。',
     demo: {
       label: '翻訳プレビュー',
       modes: [
@@ -69,6 +69,8 @@ export const ja: SiteContent = {
       ],
     },
     platform: {
+      offer:
+        '無料のオープンソース。ご自身の API キーかローカルモデルで使え、アカウントは不要です。',
       requirement: 'macOS 14 以降、Apple Silicon（M シリーズ）専用',
       actionLabel: 'macOS 版をダウンロード',
       statusLabel: 'プレビュー版',

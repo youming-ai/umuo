@@ -176,6 +176,7 @@ describe('官网内容完整性', () => {
       const { platform } = getContent(locale).hero
       expect(platform.actionLabel, locale).toContain('macOS')
       expect(platform.requirement, locale).toContain('macOS')
+      expect(platform.offer, locale).toMatch(/API/)
     }
   })
 

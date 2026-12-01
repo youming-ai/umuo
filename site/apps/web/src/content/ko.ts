@@ -5,7 +5,7 @@ export const ko: SiteContent = {
   seo: {
     title: 'umuo: 읽고 쓰는 Mac AI 번역기',
     description:
-      'umuo는 macOS용 AI 번역 앱입니다. ⌃⌃ 선택 영역 번역, ⌥⌘A 입력 번역, ⌥⌥ 입력란 제자리 교체, ⌥⌘O 스크린샷 번역. 내 API 키(GPT, Claude, Gemini 등)나 로컬 모델을 연결해 쓰며, 완전 무료이며 구독도 계정도 필요 없습니다. 음성 입력도 지원합니다.',
+      'umuo는 macOS용 AI 번역 앱입니다. ⌃⌃ 선택 영역 번역, ⌥⌘A 입력 번역, ⌥⌥ 입력란 제자리 교체, ⌥⌘O 스크린샷 번역. 내 API 키(GPT, Claude, Gemini 등)나 로컬 모델을 연결해 쓰며, 완전 무료이며 구독이나 계정도 필요 없습니다. 음성 입력도 지원합니다.',
     ogLocale: 'ko_KR',
   },
   nav: {
@@ -54,7 +54,7 @@ export const ko: SiteContent = {
         },
         {
           id: 'speak',
-          hint: '⌃⌘V를 누른 채 말하고 떼면 목표 언어로 번역합니다. ⌥⌘V를 쓰면 같은 언어로 매끄럽게 다듬습니다',
+          hint: '⌃⌘V를 누른 채 말하고 떼면 목표 언어로 번역합니다. ⌥⌘V를 누른 채 말하면 같은 언어로 매끄럽게 다듬습니다',
           name: '음성 입력',
           keys: ['⌃', '⌘', 'V'],
           before: '음, 회의 금요일로 옮길 수 있을까',
@@ -66,6 +66,7 @@ export const ko: SiteContent = {
       ],
     },
     platform: {
+      offer: '무료 오픈소스. 내 API 키나 로컬 모델로 쓰며 계정이 필요 없습니다.',
       requirement: 'macOS 14 이상, Apple Silicon(M 시리즈) 전용',
       actionLabel: 'macOS용 다운로드',
       statusLabel: '프리뷰',

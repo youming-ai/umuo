@@ -541,8 +541,17 @@
     gap: 0.5rem 1.25rem;
   }
 
+  /* 卖点比系统要求高一档（正文色），仍是一行小字，不和按钮抢 */
+  .download-offer {
+    text-wrap: pretty;
+    max-width: 28rem;
+    margin-top: 0.5rem;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+  }
+
   .download-requirement {
-    margin-top: 0.75rem;
+    margin-top: 0.25rem;
     color: var(--ink-3);
     font-size: 0.875rem;
   }

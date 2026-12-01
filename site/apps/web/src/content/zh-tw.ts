@@ -68,6 +68,7 @@ export const zhTw: SiteContent = {
       ],
     },
     platform: {
+      offer: '免費開源，接你自己的 API 金鑰或本機模型，無需帳號。',
       requirement: 'macOS 14+，僅支援 Apple Silicon（M 系列晶片）',
       actionLabel: '下載 macOS 版',
       statusLabel: '預覽版',
