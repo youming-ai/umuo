@@ -47,7 +47,7 @@ final class PanelSession {
     /// 一次性提示（替换结果、操作失败的原因）。下一次 start 清掉。
     var actionNotice: String?
     /// 复制成功的那一次结果：按钮显示「已复制」；换了结果（新请求、重译）自然失效。
-    private var copiedRequestId: UInt64?
+    var copiedRequestId: UInt64?
     var copied: Bool { canCopy && copiedRequestId == state.requestId }
     /// OCR 结果窗的原文可以改了再翻（PRD §5.5）。识别错字是常态，逼用户重新框选一次是最没必要的摩擦。
     var draft = ""
@@ -195,6 +195,7 @@ final class PanelSession {
         Task {
             if let failure = await backend?.copy(text) {
                 actionNotice = failure
+                copiedRequestId = nil
             } else {
                 copiedRequestId = requestId
             }

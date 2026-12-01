@@ -300,6 +300,7 @@ struct PanelSessionTests {
         session.copy()
         await settle()
         #expect(session.actionNotice == "复制失败：剪贴板不可用：写入失败")
+        #expect(!session.copied, "这次没复制成功，不能还显示已复制")
     }
 
     @Test func 换了结果不再显示已复制() async {

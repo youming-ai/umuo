@@ -100,6 +100,12 @@ struct PanelLayoutSelfTest: App {
             await settle()
             panelControlsFit = checkControls(in: window, probe: panelProbe,
                                           identifiers: ["panel.close", "panel.copy", "panel.actions"]) && panelControlsFit
+            // 「已复制」比「复制」长（コピーしました、Copied）：两种标签都要放得下
+            session.copiedRequestId = 2
+            await settle()
+            panelControlsFit = checkControls(in: window, probe: panelProbe,
+                                          identifiers: ["panel.close", "panel.copy", "panel.actions"]) && panelControlsFit
+            session.copiedRequestId = nil
         }
         print("\(panelControlsFit ? "✓" : "✗") PanelWindow.noticeLayout: 四语言长提示不挤出最小窗口的关闭与复制操作")
         window.setContentSize(NSSize(width: PanelRules.sideBySideWidth, height: 440))
