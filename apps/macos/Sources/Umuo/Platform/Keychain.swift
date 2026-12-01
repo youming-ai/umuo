@@ -7,7 +7,7 @@ import Security
 /// `SecItem*` 查 `kSecClassGenericPassword`，**不设 `kSecUseDataProtectionKeychain`**：设了就只查
 /// Data Protection Keychain，已安装用户的 Key 全部「消失」。也不设访问组，理由相同。
 /// 自签名 / ad-hoc 包没有 Team ID，也拿不到 Data Protection Keychain 需要的权利；
-/// 换 Developer ID 时如何迁移见 `docs/SWIFTUI-MIGRATION.md`「换签名身份时的 Key 迁移」。
+/// 换 Developer ID 时如何迁移见 `docs/release/RELEASE.md`「升级后的 Keychain 访问」。
 ///
 /// 写入与删除由设置窗（`EngineSettingsBackend`）在后台调；`SwiftHost.apiKey` 只读，且**不弹框**（见 `read`）。
 /// Key 不进日志：错误信息里只有状态码与系统的描述，没有 Key 本身。
@@ -40,8 +40,11 @@ struct Keychain {
 
     let service: String
 
-    /// 写与删用到的 SecItem 调用。默认是系统的；测试换成假的，不碰真 Keychain。
+    /// 默认调用系统 Security.framework，测试用替身隔离真实 Keychain。
     struct Calls: Sendable {
+        var copyMatching: @Sendable (CFDictionary, UnsafeMutablePointer<CFTypeRef?>) -> OSStatus = {
+            SecItemCopyMatching($0, $1)
+        }
         var add: @Sendable (CFDictionary) -> OSStatus = { SecItemAdd($0, nil) }
         var update: @Sendable (CFDictionary, CFDictionary) -> OSStatus = { SecItemUpdate($0, $1) }
         var delete: @Sendable (CFDictionary) -> OSStatus = { SecItemDelete($0) }
@@ -59,33 +62,38 @@ struct Keychain {
     /// 默认 ACL 只信任写它的那个程序，签名对不上的构建（未签名 / ad-hoc 的 `swift build`、别的签名者）
     /// 去读会弹「想要使用机密信息」，默认 Keychain 锁着会弹解锁框，都会把这次请求卡到用户点完为止。
     /// 所以读的期间关掉 Keychain 的用户交互，要交互时直接返回 `errSecInteractionNotAllowed` /
-    /// `errSecAuthFailed`（`Failure.interactionNotAllowed`），宿主据此提示用户在设置里重新保存 Key。
+    /// `errSecAuthFailed`（`Failure.interactionNotAllowed`），由设置页提供独立的授权入口。
     func read(account: String) throws(Failure) -> String? {
+        try read(account: account, interactive: false)
+    }
+
+    /// 只有用户在设置页明确请求授权时才调用。授权由系统处理，Key 留在原条目里。
+    func authorize(account: String) throws(Failure) {
+        _ = try read(account: account, interactive: true)
+    }
+
+    private func read(account: String, interactive: Bool) throws(Failure) -> String? {
         var item: CFTypeRef?
         var q = query(account)
         q[kSecReturnData] = true
         q[kSecMatchLimit] = kSecMatchLimitOne
-        let status = Self.withoutUserInteraction { SecItemCopyMatching(q as CFDictionary, &item) }
+        let status = Self.access.run(interactive: interactive) {
+            if interactive { return calls.copyMatching(q as CFDictionary, &item) }
+            return Self.withoutUserInteraction { calls.copyMatching(q as CFDictionary, &item) }
+        }
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess else { throw .status(status, .read) }
         guard let data = item as? Data, let text = String(data: data, encoding: .utf8) else { throw .notUtf8 }
         return text
     }
 
-    /// 写一条：没有就新建，有就**删掉重建**（对外语义同 `keyring` 的 `set_password`：覆盖）。
-    ///
-    /// 为什么不 `SecItemUpdate`：旧文件 Keychain 的条目 ACL 只信任写它的那个程序，自签名构建按 cdhash 认，
-    /// 每发一版 cdhash 就变，新版读旧条目拿到 `errSecAuthFailed`，提示用户「重新保存 Key」。而 update 只换数据、
-    /// 不动 ACL（`encrypt` 授权对谁都开），保存成功了照样读不到。删掉重建，新条目由当前程序创建，ACL 才信任它。
-    /// 删不掉（极少见）时退回 update，至少数据是新的。
-    ///
-    /// 与 `read` 取同一把锁（只互斥，不关交互）：否则正好碰上读的那一刻，进程级的交互开关是关着的，
-    /// 本该弹授权框的写入直接拿到 `errSecInteractionNotAllowed`。可能等锁、可能弹框，**不要在主线程上调**。
+    /// 保存时重建旧条目，让 Keychain 记录当前构建的访问分区。原地更新只替换值，保留旧分区。
+    /// 删除失败时回退到原地更新。操作可能弹框，需在后台调用。
     func write(account: String, secret: String) throws(Failure) {
         let data = Data(secret.utf8)
         var add = query(account)
         add[kSecValueData] = data
-        let status = Self.exclusive {
+        let status = Self.access.run(interactive: true) {
             let first = calls.add(add as CFDictionary)
             guard first == errSecDuplicateItem else { return first }
             if calls.delete(query(account) as CFDictionary) == errSecSuccess { return calls.add(add as CFDictionary) }
@@ -97,30 +105,41 @@ struct Keychain {
     /// 删一条。删一个本来就不存在的条目算成功，否则「清空全部 Key」会中途报错（与 Rust 一致）。
     /// 锁与线程的要求同 `write`。
     func delete(account: String) throws(Failure) {
-        let status = Self.exclusive { calls.delete(query(account) as CFDictionary) }
+        let status = Self.access.run(interactive: true) { calls.delete(query(account) as CFDictionary) }
         guard status == errSecSuccess || status == errSecItemNotFound else { throw .status(status, .delete) }
     }
 
-    /// 交互开关是进程级的（旧文件 Keychain 只认这个；`kSecUseAuthenticationUI` / `LAContext` 管不到
-    /// 旧 Keychain 的 ACL 授权框），所以加锁串行，用完恢复原值，不影响别处有意的交互式调用。
-    ///
-    /// `SecKeychainSetUserInteractionAllowed` 自 macOS 10.10 起标为弃用（编译有警告），目前仍是关掉旧文件 Keychain
-    /// 授权框的唯一办法。**待真机实测**：macOS 14 与 26 上读 ad-hoc 签名构建写不进 ACL 的条目时，
-    /// 确实返回 `errSecInteractionNotAllowed` / `errSecAuthFailed` 而不弹框、不卡住工作线程。
-    ///
-    /// 写 / 删也取这把锁（`exclusive`，不碰交互开关）。持锁期间都不等主线程，读在 tokio 工作线程、写删在
-    /// `Task.detached`，不会互相卡死；代价是写入弹授权框期间，同时到来的读会等到用户点完。
-    static let interactionLock = NSLock()
+    /// 交互开关是进程级的，因此所有 SecItem 调用串行。宿主静默读遇到设置里的交互操作时立即返回，
+    /// 避免 Rust 工作线程间接等用户关闭授权对话框。
+    private static let access = AccessGate()
 
-    private static func exclusive(_ body: () -> OSStatus) -> OSStatus {
-        interactionLock.lock()
-        defer { interactionLock.unlock() }
-        return body()
+    private final class AccessGate: @unchecked Sendable {
+        private let condition = NSCondition()
+        private var activeInteraction: Bool?
+
+        func run(interactive: Bool, _ body: () -> OSStatus) -> OSStatus {
+            condition.lock()
+            while let activeInteraction {
+                if activeInteraction && !interactive {
+                    condition.unlock()
+                    return errSecInteractionNotAllowed
+                }
+                condition.wait()
+            }
+            activeInteraction = interactive
+            condition.unlock()
+            defer {
+                condition.lock()
+                activeInteraction = nil
+                condition.broadcast()
+                condition.unlock()
+            }
+            return body()
+        }
     }
 
+    /// 旧文件 Keychain 的 ACL 授权不受 kSecUseAuthenticationUI 或 LAContext 控制。
     private static func withoutUserInteraction(_ body: () -> OSStatus) -> OSStatus {
-        interactionLock.lock()
-        defer { interactionLock.unlock() }
         var previous: DarwinBoolean = true
         let got = SecKeychainGetUserInteractionAllowed(&previous)
         SecKeychainSetUserInteractionAllowed(false)

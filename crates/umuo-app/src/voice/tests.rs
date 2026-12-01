@@ -424,7 +424,7 @@ async fn an_empty_transcript_sends_no_request() {
 
 #[tokio::test]
 async fn a_keychain_read_failure_points_at_the_model_settings_not_a_retry() {
-    // 读不出 Key 时重试只会再失败一次；该做的是去模型设置里重新保存 Key。
+    // 读不出 Key 时引导用户去模型设置恢复凭据访问。
     // 文字翻译与语音后处理共用 resolve_endpoint，这里一并覆盖。
     let env = Env::new(|_| sse(&["不该被请求"])).await;
     env.core.settings.lock().unwrap().provider_id = "zhipu".into();

@@ -1947,31 +1947,31 @@
       },
       "comment": "placeholders: code, reason"
     },
-    "keychain.resaveKey": {
+    "keychain.authorizeOrSave": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "凭据存储不可用：请在设置里重新保存 Key"
+            "value": "凭据存储不可用：请在模型设置里授权读取或重新保存 Key"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "憑證儲存無法使用：請在設定裡重新儲存 Key"
+            "value": "憑證儲存無法使用：請在模型設定裡授權讀取或重新儲存 Key"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Credential storage unavailable: please save the API key again in Settings"
+            "value": "Credential storage unavailable: authorize access or save the API key again in model settings"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "資格情報ストアを使用できません：設定で API キーをもう一度保存してください"
+            "value": "資格情報ストアを使用できません。モデル設定でアクセスを許可するか、API キーを保存し直してください"
           }
         }
       }
@@ -6199,6 +6199,35 @@
         }
       },
       "comment": "placeholders: count"
+    },
+    "prefs.engine.keyAuthorize": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "授权读取"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "授權讀取"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authorize Access"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスを許可"
+          }
+        }
+      }
     },
     "prefs.engine.keyClear": {
       "extractionState": "manual",

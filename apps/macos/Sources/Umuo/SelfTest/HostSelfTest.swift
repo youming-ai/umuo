@@ -74,7 +74,7 @@ enum HostSelfTest {
                   "\(testService)：写入、覆盖、删除、重复删除")
         } catch let error as Keychain.Failure where error.interactionNotAllowed {
             print("- Keychain: skipped: default keychain locked (no user session)")
-        } catch HostFailure.Failed(detail: Translate(locale: .source)("keychain.resaveKey")) {
+        } catch HostFailure.Failed(detail: Translate(locale: .source)("keychain.authorizeOrSave")) {
             // 读不弹框：锁着或要授权时 apiKey 给出这一句而不是卡住
             print("- Keychain: skipped: read needs user interaction (locked or not authorized)")
         } catch {

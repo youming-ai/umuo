@@ -158,13 +158,16 @@ Release 构建前调用 `.github/scripts/import-signing-identity.sh`，使用随
 现有缓解是删掉指向构建机的绝对 rpath（组装与自检两处都查），hardened runtime 也不允许 DYLD 环境变量注入；
 但只有 Developer ID 签名才能重新打开库校验。这一项在接入前不改，也不要为省事把 Developer ID 路径的库校验关掉。
 
-### 换签名身份时的 Key 迁移
+### 升级后的 Keychain 访问
 
-API Key 在旧的文件 Keychain，访问控制列表（ACL）按签名身份认程序。从自签名换成 Developer ID 后，
-`SwiftHost.apiKey` 的不弹框读取会得到 `errSecAuthFailed` / `errSecInteractionNotAllowed`，界面提示用户在设置里重新保存 Key。
-按代码推断，**预计每个已安装 v0.2.x 的用户都会遇到一次**（首次身份迁移尚未实测，见验收表 R1），Release 说明与首次启动提示要事先写清楚。
+API Key 保存在文件 Keychain。自签名正式包的代码要求沿用同一证书，但 Keychain 的访问分区还记录了构建的 `cdhash`。
+v0.2.47 → v0.2.48 已观察到 `ACL partition mismatch`。设置 → 引擎的「授权读取」由用户发起系统授权，完成后重新静默读取，确认凭据可用。
+若仍无法读取，可重新保存原 Key。自签名升级后可能需要重复授权。
 
-借这次必然的重新输入，可以评估改用 Data Protection Keychain（[TN3137](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains)）。
+Developer ID 使用 Team ID 作为访问分区。切换后的首版需验收旧条目授权，再用同一 Team ID 连续发布两版验证静默读取。
+操作见[真机走查 §7.17](NATIVE-WALKTHROUGH.md#7-快捷面板历史设置)。[Apple Security 源码](https://github.com/apple-oss-distributions/Security/blob/main/securityd/src/clientid.cpp)
+
+迁移时可评估 Data Protection Keychain（[TN3137](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains)）。
 前提：它的访问组来自 `keychain-access-groups` / `application-identifier` 签名权利，这些权利必须由 provisioning profile 授权，
 所以除了 Developer ID 证书，还要为 `app.umuo.desktop` 生成并嵌入 Developer ID provisioning profile（`Contents/embedded.provisionprofile`）。
 自签名与 ad-hoc 构建没有 Team ID，拿不到这些权利，所以在此之前不能切换。

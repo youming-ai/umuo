@@ -127,6 +127,7 @@ private final class PreviewSettingsBackend: SettingsBackend {
     }
     func providers() async -> [ProviderDetail] { [] }
     func keyStatus(_: String) async throws -> Bool { true }
+    func authorizeApiKey(_: String) async throws {}
     func saveApiKey(_: String, _: String) async throws {}
     func deleteApiKey(_: String) async throws {}
     func listModels(_: String) async throws -> [String] { [] }

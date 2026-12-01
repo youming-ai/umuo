@@ -34,6 +34,7 @@ protocol SettingsBackend: AnyObject {
     func providers() async -> [ProviderDetail]
     func providerDetail(_ id: String) async -> ProviderDetail?
     func keyStatus(_ providerId: String) async throws -> Bool
+    func authorizeApiKey(_ providerId: String) async throws
     func saveApiKey(_ providerId: String, _ key: String) async throws
     func deleteApiKey(_ providerId: String) async throws
     func listModels(_ providerId: String) async throws -> [String]
@@ -110,6 +111,15 @@ final class EngineSettingsBackend: SettingsBackend {
     func keyStatus(_ providerId: String) async throws -> Bool {
         let engine = try engine()
         return try await Task.detached { try engine.keyStatus(providerId: providerId) }.value
+    }
+
+    func authorizeApiKey(_ providerId: String) async throws {
+        let keychain = keychain, t = app.t
+        try await Task.detached {
+            do { try keychain.authorize(account: providerId) } catch {
+                throw EngineError.Failed(message: t.message(error))
+            }
+        }.value
     }
 
     /// 存 Key：先过 Rust 的规则（供应商必须存在、去掉首尾空白），再写 Keychain。写入可能弹系统的授权框

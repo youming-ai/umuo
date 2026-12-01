@@ -87,7 +87,8 @@ struct CatalogTests {
             "error.keyEventFailed", "error.selectionReadOnly", "error.fieldNotReplaceable", "error.selectionChanged",
             "error.fieldChanged", "error.writeRejected", "error.clipboardUnavailable", "error.copyFailed",
             "ocr.captureFailed", "ocr.recognizeFailed", "ocr.launchFailed", "ocr.tempDirFailed", "ocr.fileUnreadable",
-            "ocr.invalidImage", "ocr.emptyImage", "ocr.visionFailed", "keychain.unavailable", "keychain.resaveKey",
+            "ocr.invalidImage", "ocr.emptyImage", "ocr.visionFailed", "keychain.unavailable", "keychain.authorizeOrSave",
+            "prefs.engine.keyAuthorize",
             "autostart.writeFailed", "autostart.devBuild", "app.engineStarting", "app.engineFailed", "app.noHome",
             "prefs.settingsInvalid", "onboarding.modelWithProvider", "common.nothingToTranslate",
             "prefs.permissions.inputMonitoring", "prefs.permissions.inputMonitoringHint",
@@ -107,11 +108,8 @@ struct CatalogTests {
         #expect(ScreenOCR.run(hasPermission: { true }, capture: { nil }).message(Translate(locale: .en)) == nil)
     }
 
-    @Test func 读不到Key时提示去设置里重新保存() {
-        #expect(Translate(locale: .zhCN)("keychain.resaveKey") == "凭据存储不可用：请在设置里重新保存 Key")
-        for locale in AppLocale.allCases {
-            #expect(!Translate(locale: locale)("keychain.resaveKey").contains("授权"), "没有授权入口，不该让用户去授权")
-        }
+    @Test func 钥匙串要求交互时提示去模型设置授权或重存() {
+        #expect(Translate(locale: .zhCN)("keychain.authorizeOrSave") == "凭据存储不可用：请在模型设置里授权读取或重新保存 Key")
     }
 
     @Test func 按语言取到对应的句子() {

@@ -26,6 +26,7 @@ private final class FakeBackend: SettingsBackend {
     var autostartResult: Result<Bool, Error> = .success(true)
     var failures: [String] = []
     var keyError: Error?
+    var authorizationError: Error?
 
     init(_ stored: SettingsValues) { self.stored = stored }
 
@@ -62,6 +63,12 @@ private final class FakeBackend: SettingsBackend {
         keyChecks.append(providerId)
         if let keyError { throw keyError }
         return keys[providerId] != nil
+    }
+
+    func authorizeApiKey(_ providerId: String) async throws {
+        calls.append("authorize:\(providerId)")
+        if let authorizationError { throw authorizationError }
+        keyError = nil
     }
 
     func saveApiKey(_ providerId: String, _ key: String) async throws { keys[providerId] = key }
@@ -167,6 +174,29 @@ struct SettingsModelTests {
         await model.refreshKeyStatus()
         #expect(model.keyConfigured == true)
         #expect(model.keyStatusError == nil)
+    }
+
+    @Test func 授权后重查旧Key且不回填_被拒绝后仍可重试() async {
+        let backend = FakeBackend(base)
+        backend.keys["openai"] = "sk-existing"
+        backend.keyError = Rejected(message: "需要授权")
+        backend.authorizationError = Rejected(message: "已拒绝")
+        let model = await loaded(backend)
+
+        await model.engine.authorizeKey()
+        #expect(model.engine.keyError == "已拒绝")
+        #expect(model.keyStatusError == "需要授权")
+        #expect(backend.keyChecks == ["openai"])
+
+        backend.authorizationError = nil
+        await model.engine.authorizeKey()
+        #expect(backend.calls == ["authorize:openai", "authorize:openai"])
+        #expect(backend.keyChecks == ["openai", "openai"])
+        #expect(model.keyConfigured == true)
+        #expect(model.keyStatusError == nil)
+        #expect(model.engine.keyError == nil)
+        #expect(model.engine.apiKey.isEmpty)
+        #expect(backend.keys["openai"] == "sk-existing")
     }
 
     @Test func 关掉再打开清掉各页草稿并整份重读() async {
