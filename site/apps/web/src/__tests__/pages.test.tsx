@@ -186,9 +186,17 @@ describe('首页一屏', () => {
     expect(describedBy && document.getElementById(describedBy)?.textContent).toContain('macOS 14')
     // 不让 happy-dom 真的跟着链接走；React 的 onClick 照常触发
     document.addEventListener('click', (event) => event.preventDefault(), { once: true })
+    // 两种状态之外还有一份隐形影子占高度（读屏与键盘都碰不到），只看真正显示的那一份
+    const shown = (selector: string) =>
+      [...host.querySelectorAll(selector)].filter((node) => !node.closest('.download-ghost'))
+    const ghost = () => host.querySelector('.download-ghost')
+    expect(shown('.download-next')).toHaveLength(0)
+    expect(ghost()?.getAttribute('aria-hidden')).toBe('true')
+    expect(ghost()?.hasAttribute('inert')).toBe(true)
     act(() => download?.click())
-    expect(host.querySelector('.download-next')?.textContent).toContain('接下来')
-    expect(host.querySelector('.download-requirement')).toBeNull()
+    expect(shown('.download-next')[0]?.textContent).toContain('接下来')
+    expect(shown('.download-requirement')).toHaveLength(0)
+    expect(ghost()?.querySelector('[id]')).toBeNull()
     expect(download?.hasAttribute('aria-describedby')).toBe(false)
   })
 
