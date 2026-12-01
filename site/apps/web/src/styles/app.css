@@ -409,6 +409,16 @@
   /* —— 首屏：多语言网格与指针聚光，底网淡咖啡、聚光处加深 —— */
   .language-grid {
     --grid-active: 0;
+    /* 字符网格只留在页面上下边缘，像对照本的页眉页脚；中间正文那一带留白，不和标题、演示抢。
+       页眉那一带（logo）完全留白，往下才淡入。底网与聚光共用这一条，聚光也不会点亮正文下面 */
+    --grid-band: linear-gradient(
+      to bottom,
+      transparent 4.5rem,
+      black 6rem,
+      transparent 30%,
+      transparent 72%,
+      black
+    );
     position: fixed;
     inset: 0;
     z-index: -1;
@@ -448,18 +458,9 @@
     color: var(--coffee-strong);
   }
 
-  /* 字符网格只留在页面上下边缘，像对照本的页眉页脚；中间正文那一带留白，不和标题、演示抢 */
-  /* 页眉那一带（logo）完全留白，往下才淡入，不让字符从水獭图标旁边露出来 */
   .language-grid-base {
     opacity: 0.13;
-    mask-image: linear-gradient(
-      to bottom,
-      transparent 4.5rem,
-      black 6rem,
-      transparent 30%,
-      transparent 72%,
-      black
-    );
+    mask-image: var(--grid-band);
   }
 
   /* 深色底上浅色字更跳，网格再退一步，别和首屏文字抢 */
@@ -469,12 +470,11 @@
 
   .language-grid-glow {
     opacity: var(--grid-active);
-    transition: opacity 350ms ease;
-    mask-image: radial-gradient(
-      circle 15rem at var(--grid-x, 50%) var(--grid-y, 30%),
-      black,
-      transparent
-    );
+    transition: opacity var(--dur-enter) var(--ease-out);
+    mask-image:
+      radial-gradient(circle 15rem at var(--grid-x, 50%) var(--grid-y, 30%), black, transparent),
+      var(--grid-band);
+    mask-composite: intersect;
   }
 
   :where(.language-grid-glow) .language-grid-cells span {
