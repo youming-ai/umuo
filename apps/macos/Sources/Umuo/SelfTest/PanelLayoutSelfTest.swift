@@ -102,6 +102,18 @@ struct PanelLayoutSelfTest: App {
                                           identifiers: ["panel.close", "panel.copy", "panel.actions"]) && panelControlsFit
         }
         print("\(panelControlsFit ? "✓" : "✗") PanelWindow.noticeLayout: 四语言长提示不挤出最小窗口的关闭与复制操作")
+        window.setContentSize(NSSize(width: PanelRules.sideBySideWidth, height: 440))
+        session.apply(.start(PanelStart(requestId: 3, text: "OCR source.", provider: "openai",
+                                        model: "test", targetLang: "zh-CN", wordMode: false, mode: .ocr)))
+        await settle()
+        let singleLineHeight = panelProbe.frames["panel.ocrEditor"]?.height ?? 0
+        session.draft = String(repeating: "A long OCR source that wraps without an explicit line break. ", count: 80)
+        await settle()
+        let wrappedHeight = panelProbe.frames["panel.ocrEditor"]?.height ?? 0
+        let ocrEditorFits = singleLineHeight > 0 && singleLineHeight < 30
+            && wrappedHeight > singleLineHeight && wrappedHeight < 250
+            && checkControls(in: window, probe: panelProbe, identifiers: ["panel.ocrEditor", "panel.retranslate"])
+        print("\(ocrEditorFits ? "✓" : "✗") PanelWindow.ocrEditor: 短原文按单行显示，长原文换行并限制高度，重译按钮可见")
 
         let voice = VoicePreviewFixture.makeModel()
         let voiceProbe = ControlFrameProbe()
@@ -140,10 +152,23 @@ struct PanelLayoutSelfTest: App {
                 }
             }
         }
+        voice.phase = .needsModel
+        let downloadHosting = FloatingPanelChrome.apply(to: voiceWindow, rootView: ControlLayoutFixture(
+            content: VoiceOverlayView(model: voice, previewModelState: VoicePreviewFixture.download), probe: voiceProbe
+        ), sizesToContent: true)
+        for locale in AppLocale.allCases {
+            voice.t = Translate(locale: locale)
+            await settle()
+            let fitted = VoicePanelController.fittedHeight(downloadHosting)
+            voiceWindow.setContentSize(NSSize(width: VoicePanelController.width, height: fitted))
+            await settle()
+            voiceControlsFit = checkControls(in: voiceWindow, probe: voiceProbe, identifiers: ["voice.close", "voice.cancelDownload"])
+                && voiceControlsFit
+        }
         print("\(voiceControlsFit ? "✓" : "✗") VoicePanel.layout: 四语言录音、处理、下载、长结果与失败状态的操作均在窗口内")
 
         exit(savedLayoutFollowsSettings && stable && resizeStable && fillsWindow && composeStable
-             && controlsFit && panelControlsFit && voiceControlsFit ? 0 : 1)
+             && controlsFit && panelControlsFit && ocrEditorFits && voiceControlsFit ? 0 : 1)
     }
 
     private static func checkSavedLayout() -> Bool {

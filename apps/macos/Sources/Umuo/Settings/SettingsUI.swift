@@ -261,10 +261,15 @@ struct DraftField: NSViewRepresentable {
 /// 用 NSTextView 而不是 SwiftUI 的 TextEditor：要关掉智能引号与自动替换——原文里的 `"` 被换成 `”` 就不是用户识别出的那段文字了。
 struct PlainTextEditor: NSViewRepresentable {
     let text: String
-    var height: CGFloat = 120
-    var monospaced = false
     var label: String?
     let onChange: (String) -> Void
+
+    private static let font = NSFont.preferredFont(forTextStyle: .callout, options: [:])
+    private static let paragraph: NSParagraphStyle = {
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = 3
+        return style
+    }()
 
     @MainActor final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: PlainTextEditor
@@ -281,11 +286,18 @@ struct PlainTextEditor: NSViewRepresentable {
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSTextView.scrollableTextView()
         scroll.hasVerticalScroller = true
-        scroll.borderType = .bezelBorder
+        scroll.scrollerStyle = .overlay
+        scroll.autohidesScrollers = true
+        scroll.borderType = .noBorder
+        scroll.drawsBackground = false
         let view = scroll.documentView as! NSTextView
         view.isRichText = false
-        let size = NSFont.systemFontSize
-        view.font = monospaced ? .monospacedSystemFont(ofSize: size, weight: .regular) : .systemFont(ofSize: size)
+        view.drawsBackground = false
+        view.textColor = .textColor
+        view.font = Self.font
+        view.defaultParagraphStyle = Self.paragraph
+        view.textContainerInset = .zero
+        view.textContainer?.lineFragmentPadding = 0
         view.isAutomaticQuoteSubstitutionEnabled = false
         view.isAutomaticDashSubstitutionEnabled = false
         view.isAutomaticTextReplacementEnabled = false
@@ -305,7 +317,16 @@ struct PlainTextEditor: NSViewRepresentable {
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView _: NSScrollView, context _: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? 360, height: height)
+        let width = max(proposal.width ?? 360, 1)
+        // 补一个不可见字符，使空内容或末尾换行仍为光标保留一行。
+        let content = text.isEmpty || text.last?.isNewline == true ? text + "\u{200B}" : text
+        let height = (content as NSString).boundingRect(
+            with: CGSize(width: width, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: Self.font, .paragraphStyle: Self.paragraph]
+        ).height
+        let lineHeight = ceil(Self.font.ascender - Self.font.descender + Self.font.leading)
+        return CGSize(width: width, height: min(max(ceil(height), lineHeight), 12 * (lineHeight + Self.paragraph.lineSpacing)))
     }
 }
 
