@@ -295,10 +295,21 @@ struct PanelSessionTests {
         await settle()
         #expect(backend.copied == ["你好世界"])
         #expect(session.actionNotice == nil)
+        #expect(session.copied, "复制成功要在按钮上看得到")
         backend.copyFailure = "复制失败：剪贴板不可用：写入失败"
         session.copy()
         await settle()
         #expect(session.actionNotice == "复制失败：剪贴板不可用：写入失败")
+        #expect(!session.copied, "这次没复制成功，不能还显示已复制")
+    }
+
+    @Test func 换了结果不再显示已复制() async {
+        let (session, _) = translatedSession()
+        session.copy()
+        await settle()
+        #expect(session.copied)
+        session.apply(route: route(2), event: start(2, "Another"))
+        #expect(!session.copied, "新的一次结果还没复制过")
     }
 
     @Test func OCR结果窗的重译保住ocr模式() {

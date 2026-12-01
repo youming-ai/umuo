@@ -46,6 +46,9 @@ final class PanelSession {
     var pinned = false
     /// 一次性提示（替换结果、操作失败的原因）。下一次 start 清掉。
     var actionNotice: String?
+    /// 复制成功的那一次结果：按钮显示「已复制」；换了结果（新请求、重译）自然失效。
+    var copiedRequestId: UInt64?
+    var copied: Bool { canCopy && copiedRequestId == state.requestId }
     /// OCR 结果窗的原文可以改了再翻（PRD §5.5）。识别错字是常态，逼用户重新框选一次是最没必要的摩擦。
     var draft = ""
     /// 非 OCR 的原文默认只显示三行；长原文要能展开看全，才能和译文逐句对照。每次新的翻译开始时收回。
@@ -188,8 +191,14 @@ final class PanelSession {
     func copy() {
         guard canCopy else { return }
         let text = state.translation
+        let requestId = state.requestId
         Task {
-            if let failure = await backend?.copy(text) { actionNotice = failure }
+            if let failure = await backend?.copy(text) {
+                actionNotice = failure
+                copiedRequestId = nil
+            } else {
+                copiedRequestId = requestId
+            }
         }
     }
 

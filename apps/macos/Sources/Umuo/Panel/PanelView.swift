@@ -41,6 +41,10 @@ struct PanelView: View {
                 : status == .error ? session.errorText : nil
             if let text, !text.isEmpty { AccessibilityNotification.Announcement(text).post() }
         }
+        // 复制成功只改了按钮，读屏焦点不在浮窗上时听不到
+        .onChange(of: session.copied) { _, copied in
+            if copied { AccessibilityNotification.Announcement(t("panel.copied")).post() }
+        }
     }
 
     /// 结果之外的几句话：可能不完整、操作结果、原文是否已被替换。翻译本身是成功的，所以是提示而不是错误块。
@@ -258,7 +262,9 @@ struct PanelView: View {
                     .accessibilityLabel(metrics)
             }
             if session.canCopy {
-                PanelButton(t("panel.copy"), systemImage: "doc.on.doc", iconOnly: false, prominent: true) { session.copy() }
+                PanelButton(session.copied ? t("panel.copied") : t("panel.copy"),
+                            systemImage: session.copied ? "checkmark" : "doc.on.doc",
+                            iconOnly: false, prominent: true) { session.copy() }
                     .floatingControl("panel.copy")
                     // 浮窗成为 key（点进可改原文、或读屏聚焦）时才生效，不注册全局键、不抢源应用的 ⌘C；
                     // 原文可编辑时把 ⌘C 留给文本框复制选区
