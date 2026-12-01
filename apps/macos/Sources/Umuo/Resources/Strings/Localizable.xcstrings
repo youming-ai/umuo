@@ -460,7 +460,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "コピーしてペースト"
+            "value": "コピーして貼り付け"
           }
         }
       }
@@ -3054,7 +3054,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "まだ利用可能なエンジンがありません。このまま終了すると翻訳機能が使用できません。前のステップに戻ってキーを入力するか、ローカルの Ollama などを起動してください。"
+            "value": "まだ利用可能なエンジンがありません。このまま終了すると翻訳できません。前のステップに戻ってキーを入力するか、ローカルの Ollama を起動してください。"
           }
         }
       }
@@ -3065,13 +3065,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有 Key？如果用 本地 Ollama，可以完全离线翻译（不花钱、也不出本机）。"
+            "value": "没有 Key？如果用本地 Ollama，可以完全离线翻译（不花钱、也不出本机）。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "沒有 Key？如果用 本地 Ollama，可以完全離線翻譯（不花錢、也不出本機）。"
+            "value": "沒有 Key？如果用本機 Ollama，可以完全離線翻譯（不花錢、也不出本機）。"
           }
         },
         "en": {
@@ -3170,7 +3170,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "一文翻してみる"
+            "value": "一文訳してみる"
           }
         }
       }
@@ -3834,7 +3834,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This step can be skipped: configure it later under Settings → Engine."
+            "value": "This step can be skipped: configure it later under Settings → Engines."
           }
         },
         "ja": {
@@ -4416,7 +4416,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recognised text (editable, then retranslate)"
+            "value": "Recognized text (editable, then retranslate)"
           }
         },
         "ja": {
@@ -5204,7 +5204,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "すべてこの Mac に"
+            "value": "すべてこの Mac 内に保存"
           }
         }
       }
@@ -7213,7 +7213,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "カスタムエンドポイントの認証: %1$@。"
+            "value": "カスタムエンドポイントの認証：%1$@。"
           }
         }
       },
@@ -7875,25 +7875,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "重新走一遍语言、引擎、权限与快捷键的设置。"
+            "value": "重新走一遍语言、模型、权限设置，并当场试翻一句。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "重新走一遍語言、引擎、權限與快速鍵的設定。"
+            "value": "重新走一遍語言、模型、權限設定，並當場試翻一句。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Go through language, engine, permission and shortcut setup again."
+            "value": "Go through language, model, and permission setup again, plus a quick practice translation."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "言語・エンジン・権限・ショートカットの設定をもう一度行います。"
+            "value": "言語・モデル・権限の設定と翻訳のお試しをもう一度行います。"
           }
         }
       }
@@ -8376,7 +8376,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "認不出這個寫法，會改用預設快捷鍵。請重新錄製。"
+            "value": "認不出這個寫法，會改用預設快速鍵。請重新錄製。"
           }
         },
         "en": {
@@ -8388,7 +8388,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この書き方は認識できないため、デフォルトのショートカットを使います。もう一度記録してください。"
+            "value": "この書き方は認識できないため、既定のショートカットを使います。もう一度記録してください。"
           }
         }
       }
@@ -10072,7 +10072,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS 内蔵の文字認識を使います。スクリーンショットはアップロードされません。"
+            "value": "macOS 標準の文字認識を使います。スクリーンショットはアップロードされません。"
           }
         }
       }
@@ -11872,7 +11872,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ダウンロードの進捗表示を非表示"
+            "value": "ダウンロードの進捗を隠す"
           }
         }
       }
