@@ -193,3 +193,15 @@ struct OnboardingLaunchTests {
         #expect(!AppModel.needsOnboarding(settingsJson: "not json"))
     }
 }
+
+@Suite("升级后的 Keychain 授权提示")
+struct KeychainReauthTests {
+    @Test func 每个版本只问一次() {
+        #expect(AppModel.shouldPromptReauth(needsAuthorization: true, promptedVersion: nil, currentVersion: "51"))
+        #expect(AppModel.shouldPromptReauth(needsAuthorization: true, promptedVersion: "50", currentVersion: "51"))
+        #expect(!AppModel.shouldPromptReauth(needsAuthorization: true, promptedVersion: "51", currentVersion: "51"),
+                "这个版本问过了，点「稍后」的用户不再被打扰")
+        #expect(!AppModel.shouldPromptReauth(needsAuthorization: false, promptedVersion: nil, currentVersion: "51"),
+                "读得到或没存过 Key 都不问")
+    }
+}

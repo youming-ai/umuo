@@ -161,7 +161,7 @@ Release 构建前调用 `.github/scripts/import-signing-identity.sh`，使用随
 ### 升级后的 Keychain 访问
 
 API Key 保存在文件 Keychain。自签名正式包的代码要求沿用同一证书，但 Keychain 的访问分区还记录了构建的 `cdhash`。
-v0.2.47 → v0.2.48 已观察到 `ACL partition mismatch`。设置 → 引擎的「授权读取」由用户发起系统授权，完成后重新静默读取，确认凭据可用。
+v0.2.47 → v0.2.48 已观察到 `ACL partition mismatch`。新版启动后若静默读取被拒，会弹一次「umuo 已更新」提示（每个版本一次），用户点「授权读取」即发起系统授权；也可在设置 → 引擎点「授权读取」。完成后重新静默读取，确认凭据可用。
 若仍无法读取，可重新保存原 Key。自签名升级后可能需要重复授权。
 
 Developer ID 使用 Team ID 作为访问分区。切换后的首版需验收旧条目授权，再用同一 Team ID 连续发布两版验证静默读取。
