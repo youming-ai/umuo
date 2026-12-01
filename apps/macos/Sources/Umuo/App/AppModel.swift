@@ -174,7 +174,11 @@ final class AppModel {
             settingsWindow?.engineReady()
             history?.engineReady()
             ThemeChoice.apply(settingsJson: settingsJson)
-            if Self.needsOnboarding(settingsJson: settingsJson) { scheduleOnboarding() }
+            if Self.needsOnboarding(settingsJson: settingsJson) {
+                scheduleOnboarding()
+            } else {
+                checkKeychainAccess(settingsJson: settingsJson)
+            }
         case let .failure(error)?:
             engineState = .failed(reason: userMessage(error))
             registerHotkeysWithoutEngine()

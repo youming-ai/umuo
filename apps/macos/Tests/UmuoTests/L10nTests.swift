@@ -109,7 +109,7 @@ struct CatalogTests {
     }
 
     @Test func 钥匙串要求交互时提示去模型设置授权或重存() {
-        #expect(Translate(locale: .zhCN)("keychain.authorizeOrSave") == "凭据存储不可用：请在模型设置里授权读取或重新保存 Key")
+        #expect(Translate(locale: .zhCN)("keychain.authorizeOrSave") == "无法读取已保存的 Key（更新后需要重新授权，Key 还在）：请在模型设置里点「授权读取」")
     }
 
     @Test func 按语言取到对应的句子() {

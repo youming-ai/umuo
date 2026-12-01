@@ -1953,25 +1953,112 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "凭据存储不可用：请在模型设置里授权读取或重新保存 Key"
+            "value": "无法读取已保存的 Key（更新后需要重新授权，Key 还在）：请在模型设置里点「授权读取」"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "憑證儲存無法使用：請在模型設定裡授權讀取或重新儲存 Key"
+            "value": "無法讀取已儲存的 Key（更新後需要重新授權，Key 還在）：請在模型設定裡點「授權讀取」"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Credential storage unavailable: authorize access or save the API key again in model settings"
+            "value": "Can’t read your saved API key (it’s still there; updates need re-authorization). Click Authorize Access in model settings"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "資格情報ストアを使用できません。モデル設定でアクセスを許可するか、API キーを保存し直してください"
+            "value": "保存した API キーを読み取れません（キーは残っています。更新後は再許可が必要です）。モデル設定で「アクセスを許可」をクリックしてください"
+          }
+        }
+      }
+    },
+    "keychain.reauthLater": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍後"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後で"
+          }
+        }
+      }
+    },
+    "keychain.reauthMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的 API Key 还在。umuo 更新后，macOS 需要你确认一次才允许新版本读取它，不用重新填写。系统弹窗里请选「始终允许」。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已儲存的 API Key 還在。umuo 更新後，macOS 需要你確認一次才允許新版本讀取它，不用重新填寫。系統彈窗裡請選「永遠允許」。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your saved API key is still there. After an update, macOS asks you to confirm once before the new version can read it. You don’t need to enter it again. Choose “Always Allow” in the system prompt."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存した API キーはそのまま残っています。umuo の更新後、新しいバージョンが読み取るには macOS で一度許可が必要です。キーを入力し直す必要はありません。システムのダイアログでは「常に許可」を選んでください。"
+          }
+        }
+      }
+    },
+    "keychain.reauthTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "umuo 已更新，请授权读取 API Key"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "umuo 已更新，請授權讀取 API Key"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "umuo was updated. Allow it to read your API key"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "umuo が更新されました。API キーの読み取りを許可してください"
           }
         }
       }
