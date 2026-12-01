@@ -51,10 +51,15 @@ extension AppModel {
         alert.addButton(withTitle: t("prefs.engine.keyAuthorize"))
         alert.addButton(withTitle: t("keychain.reauthLater"))
         // 菜单栏应用不在前台，不激活的话对话框会躲在别的窗口后面
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
+        // 授权后再静默读一次：选了「允许」（只这一次）而不是「始终允许」时，之后的静默读取仍会失败
         let failed = await Task.detached { () -> Bool in
-            do { try keychain.authorize(account: providerId); return false } catch { return true }
+            do {
+                try keychain.authorize(account: providerId)
+                _ = try keychain.read(account: providerId)
+                return false
+            } catch { return true }
         }.value
         // 系统授权没成（取消或输错密码）：带到设置 → 引擎，那里能再授权或重新保存
         if failed { openSettings() }
