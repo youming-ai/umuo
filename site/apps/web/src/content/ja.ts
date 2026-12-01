@@ -74,7 +74,7 @@ export const ja: SiteContent = {
       requirement: 'macOS 14 以降、Apple Silicon（M シリーズ）専用',
       actionLabel: 'macOS 版をダウンロード',
       statusLabel: 'プレビュー版',
-      note: '未公証のプレビュー版です。開けない場合は「プライバシーとセキュリティ」で「このまま開く」を押してください。',
+      note: '未公証です。開けない場合は「プライバシーとセキュリティ」で「このまま開く」を押してください。',
       afterDownload: {
         title: 'ダウンロードを開始しました。次の手順：',
         steps: [
