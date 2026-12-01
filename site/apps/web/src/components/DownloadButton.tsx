@@ -54,10 +54,36 @@ export function DownloadButton({
  * 首页的下载区：按钮 + 系统要求 + 未公证预览版的放行说明。
  * 点了下载之后，要求与放行说明就地换成「接下来」三步（拖进应用程序、放行、填 Key）：访客最容易放弃的那几步在站外，
  * 至少走之前把路标给全。手机上同样显示这一套。
+ *
+ * 两种状态叠在同一格里，另一种状态以隐形的「影子」占位（`download-ghost`，读屏与键盘都碰不到）：
+ * 格子始终按较高的那种状态定高，点下载时左栏不会因为重新垂直居中而往上跳、把按钮从指针下面挪走。
  */
 export function DownloadPanel({ platform }: { platform: PlatformCard }) {
   const noteId = useId()
   const [started, setStarted] = useState(false)
+  const next = (live: boolean) => (
+    <div className="download-next" aria-live={live ? 'polite' : undefined}>
+      <p className="download-next-title" style={live ? enterIndex(0) : undefined}>
+        {platform.afterDownload.title}
+      </p>
+      <ol>
+        {platform.afterDownload.steps.map((step, index) => (
+          <li key={step} style={live ? enterIndex(index + 1) : undefined}>
+            {step}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+  const before = (id?: string) => (
+    <div>
+      <p className="download-offer">{platform.offer}</p>
+      <p id={id} className="download-requirement">
+        {platform.requirement}
+      </p>
+      {MACOS_DOWNLOAD_URL ? <p className="download-note">{platform.note}</p> : null}
+    </div>
+  )
 
   return (
     <div className="download-panel">
@@ -70,28 +96,14 @@ export function DownloadPanel({ platform }: { platform: PlatformCard }) {
           onDownload={() => setStarted(true)}
         />
       </div>
-      {started ? (
-        <div className="download-next" aria-live="polite">
-          <p className="download-next-title" style={enterIndex(0)}>
-            {platform.afterDownload.title}
-          </p>
-          <ol>
-            {platform.afterDownload.steps.map((step, index) => (
-              <li key={step} style={enterIndex(index + 1)}>
-                {step}
-              </li>
-            ))}
-          </ol>
-        </div>
-      ) : (
-        <>
-          <p className="download-offer">{platform.offer}</p>
-          <p id={noteId} className="download-requirement">
-            {platform.requirement}
-          </p>
-          {MACOS_DOWNLOAD_URL ? <p className="download-note">{platform.note}</p> : null}
-        </>
-      )}
+      <div className="download-swap">
+        {started ? next(true) : before(noteId)}
+        {MACOS_DOWNLOAD_URL ? (
+          <div className="download-ghost" aria-hidden="true" inert>
+            {started ? before() : next(false)}
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }

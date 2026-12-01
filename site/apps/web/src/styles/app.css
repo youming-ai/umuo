@@ -565,6 +565,19 @@
     line-height: 1.5;
   }
 
+  /* 下载前后两种状态叠在同一格，影子只占高度不显示（见 DownloadPanel） */
+  .download-swap {
+    display: grid;
+  }
+
+  .download-swap > * {
+    grid-area: 1 / 1;
+  }
+
+  .download-ghost {
+    visibility: hidden;
+  }
+
   .download-next {
     max-width: 30rem;
     margin-top: 0.875rem;
@@ -1029,6 +1042,10 @@
       border-top: 0;
     }
     .demo-hint[data-page-try] {
+      display: none;
+    }
+    /* 手机上不预留：英文、日文的「接下来」三步更高，预留会让下载前的页面也要滚动；手指点完就抬起，没有被挪走的指针 */
+    .download-ghost {
       display: none;
     }
   }
