@@ -68,6 +68,7 @@ export const zhCn: SiteContent = {
       ],
     },
     platform: {
+      offer: '免费开源，接你自己的 API Key 或本地模型，无需账号。',
       requirement: 'macOS 14+，仅支持 Apple Silicon（M 系列芯片）',
       actionLabel: '下载 macOS 版',
       statusLabel: '预览版',

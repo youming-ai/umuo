@@ -8,7 +8,7 @@ export const en: SiteContent = {
   seo: {
     title: 'umuo: AI translator for Mac — read and write in any app',
     description:
-      'umuo translates in any app on your Mac: ⌃⌃ for selected text, ⌥⌘A for typed input, ⌥⌥ to replace what you typed in place, ⌥⌘O for screenshots. Use your own key (GPT, Claude, Gemini and more) or a local model. Completely free, no subscription, no account needed. Voice input is also available.',
+      'umuo translates in any app on your Mac: ⌃⌃ for selected text, ⌥⌘A for typed input, ⌥⌥ to replace what you typed in place, ⌥⌘O for screenshots. Use your own API key (GPT, Claude, Gemini, and more) or a local model—free, with no subscription or account. Voice input included.',
     ogLocale: 'en_US',
   },
   nav: {
@@ -20,7 +20,7 @@ export const en: SiteContent = {
   hero: {
     title: 'Translate right\nwhere you write',
     subtitle:
-      'Tap ⌥ twice and the text in your input box turns into another language, in place. Selections and screenshots translate too.',
+      'Tap ⌥ twice to translate what you typed right in place. Selections and screenshots translate too.',
     demo: {
       label: 'Translation preview',
       modes: [
@@ -43,7 +43,7 @@ export const en: SiteContent = {
           beforeLang: 'en',
           after: '明天下午三点开会可以吗？',
           afterLang: 'zh-Hans',
-          note: 'Replaced only if it is still the same input box. If anything fails, your original text stays.',
+          note: 'Replaces only if you’re still in the same input box; on failure or cancel, your original text stays untouched.',
         },
         {
           id: 'ocr',
@@ -69,6 +69,7 @@ export const en: SiteContent = {
       ],
     },
     platform: {
+      offer: 'Free and open source. Your own API key or a local model, no account.',
       requirement: 'macOS 14+, Apple Silicon (M-series) only',
       actionLabel: 'Download for macOS',
       statusLabel: 'Preview',

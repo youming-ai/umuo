@@ -85,6 +85,7 @@ export function DownloadPanel({ platform }: { platform: PlatformCard }) {
         </div>
       ) : (
         <>
+          <p className="download-offer">{platform.offer}</p>
           <p id={noteId} className="download-requirement">
             {platform.requirement}
           </p>

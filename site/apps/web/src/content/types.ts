@@ -29,7 +29,9 @@ export interface NavContent {
 
 /** 首屏下载区：umuo 只做 macOS，只有这一个平台 */
 export interface PlatformCard {
-  /** 系统要求，显示在下载按钮下方 */
+  /** 下载按钮正下方的一句：免费开源、自带 Key、无账号——访客决定下载前就该知道 */
+  offer: string
+  /** 系统要求，显示在 offer 下方 */
   requirement: string
   actionLabel: string
   /** 下载按钮里的状态标签，例如「预览版」 */
