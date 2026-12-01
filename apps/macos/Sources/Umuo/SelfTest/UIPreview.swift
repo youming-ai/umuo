@@ -27,13 +27,16 @@ private enum PreviewWindows {
             .flatMap { AppLocale(rawValue: String($0.dropFirst("--preview-locale=".count))) } ?? .source
         backend.values["locale"] = .string(locale.rawValue)
         let panel = PanelSession()
+        let ocr = CommandLine.arguments.contains("--preview-ocr")
         panel.locale = locale
         panel.layout = CommandLine.arguments.contains("--preview-stacked") ? .stacked : .sideBySide
         panel.apply(.start(PanelStart(requestId: 1,
-                                     text: "Good design makes a useful tool feel effortless. Keep the important things clear, and let everything else stay quietly in the background.",
+                                     text: ocr ? "Good design makes tools feel effortless."
+                                         : "Good design makes a useful tool feel effortless. Keep the important things clear, and let everything else stay quietly in the background.",
                                      provider: "OpenAI", model: "gpt-4o-mini", targetLang: "简体中文",
-                                     wordMode: false, mode: .selection)))
-        panel.apply(.delta(requestId: 1, text: "好的设计让实用的工具用起来毫不费力。让重要的内容清晰可见，让其他细节安静地退到背景中。"))
+                                     wordMode: false, mode: ocr ? .ocr : .selection)))
+        panel.apply(.delta(requestId: 1, text: ocr ? "好的设计让工具用起来毫不费力。"
+            : "好的设计让实用的工具用起来毫不费力。让重要的内容清晰可见，让其他细节安静地退到背景中。"))
         panel.apply(.done(PanelDone(requestId: 1, model: "gpt-4o-mini", inputTokens: 48,
                                    outputTokens: 42, estimated: false, firstTokenMs: 320,
                                    totalMs: 980, replaced: false)))
@@ -41,8 +44,14 @@ private enum PreviewWindows {
         result.setContentSize(NSSize(width: PanelRules.sideBySideWidth, height: 300))
         result.setFrameOrigin(NSPoint(x: 40, y: 150))
         // 与正式浮窗同一条定高规则（`PanelController.fit`），预览里也按内容收放
+        var neededHeight: CGFloat?
         panel.onNeededHeight = { [weak result] height in
+            let fitScheduled = neededHeight != nil
+            neededHeight = height
+            guard !fitScheduled else { return }
             DispatchQueue.main.async {
+                guard let height = neededHeight else { return }
+                neededHeight = nil
                 guard let result, let visible = result.screen?.visibleFrame else { return }
                 let frame = PanelRules.fittedFrame(current: result.frame, width: result.frame.width,
                                                    contentHeight: height,
@@ -62,17 +71,23 @@ private enum PreviewWindows {
 
         let voiceModel = VoicePreviewFixture.makeModel()
         voiceModel.t = Translate(locale: locale)
+        var previewModelState: VoiceModelStore.State?
         let voiceText = "好的设计，让你专注于真正重要的事。"
         switch CommandLine.arguments.first(where: { $0.hasPrefix("--preview-voice=") }) {
         case "--preview-voice=result": voiceModel.phase = .undelivered(text: voiceText, transcript: voiceText, reason: .focusChanged)
         case "--preview-voice=processing": voiceModel.phase = .postProcessing(transcript: voiceText)
         case "--preview-voice=model": voiceModel.phase = .needsModel
+        case "--preview-voice=download":
+            voiceModel.phase = .needsModel
+            previewModelState = VoicePreviewFixture.download
         case "--preview-voice=error":
             voiceModel.phase = .failed(failure: VoiceFailure(kind: .postProcess, detail: "请检查模型连接后重试。"), transcript: voiceText)
         default: voiceModel.phase = .recording
         }
         let voice = VoicePanelController.makePanel(origin: CGPoint(x: 40, y: 80))
-        let voiceHosting = FloatingPanelChrome.apply(to: voice, rootView: VoiceOverlayView(model: voiceModel), sizesToContent: true)
+        let voiceHosting = FloatingPanelChrome.apply(
+            to: voice, rootView: VoiceOverlayView(model: voiceModel, previewModelState: previewModelState), sizesToContent: true
+        )
         voice.isReleasedWhenClosed = false
         voiceModel.onCancel = { [weak voice] in voice?.orderOut(nil) }
         voice.setContentSize(NSSize(width: VoicePanelController.width, height: VoicePanelController.fittedHeight(voiceHosting)))
@@ -154,6 +169,8 @@ private final class PreviewSettingsBackend: SettingsBackend {
 /// 语音预览与布局自检共用固定模型，不下载、不读真实模型目录。
 @MainActor
 enum VoicePreviewFixture {
+    static let download: VoiceModelStore.State = .downloading(received: 156 * 1_048_576, total: 589_560_480)
+
     static func makeModel() -> VoiceOverlayModel {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let spec = VoiceModelStore.Spec(url: URL(string: "https://example.invalid/model")!, sizeBytes: 589_560_480,

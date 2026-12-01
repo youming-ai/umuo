@@ -188,22 +188,16 @@ struct PanelView: View {
 
     private var ocrEditor: some View {
         VStack(alignment: .leading, spacing: 4) {
-            // 系统文本视图（带边框的 NSTextView），与设置里的多行输入同一个控件；可编辑的文字用主色
-            PlainTextEditor(text: session.draft, height: editorHeight, label: t("panel.ocrEditAria")) { session.draft = $0 }
+            PlainTextEditor(text: session.draft, label: t("panel.ocrEditAria")) { session.draft = $0 }
+                .floatingControl("panel.ocrEditor")
             VStack(alignment: .leading, spacing: 8) {
                 Text(t("panel.ocrEditHint")).font(.callout).foregroundStyle(Color.secondary)
                 if session.canRetranslateDraft {
                     PanelButton(t("panel.retranslate"), prominent: true) { session.retranslateDraft() }
+                        .floatingControl("panel.retranslate")
                 }
             }
         }
-    }
-
-    /// 可改原文框的高度跟着行数长（3～12 行，再多在框里滚动）：只给三行时长原文要在小框里来回滚。
-    /// shortcut: 只数换行不算自动折行，一行很长的原文仍只给三行高；要精确时改量 NSTextView 的排版高度。
-    private var editorHeight: CGFloat {
-        let lines = session.draft.split(separator: "\n", omittingEmptySubsequences: false).count
-        return CGFloat(min(max(lines, 3), 12)) * 18 + 10
     }
 
     /// 出错：系统的警告符号加正文色文字，下面是可做的操作；不垫彩色底板。

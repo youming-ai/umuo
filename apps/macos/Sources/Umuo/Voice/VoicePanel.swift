@@ -108,9 +108,18 @@ final class VoicePanelController: VoiceOverlayPresenting {
 /// 浮层内容。全部用系统控件、语义颜色与文字样式。
 struct VoiceOverlayView: View {
     @Bindable var model: VoiceOverlayModel
+    var previewModelState: VoiceModelStore.State?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var t: Translate { model.t }
+    private var modelState: VoiceModelStore.State { previewModelState ?? model.models.state }
+    private var hidesModelProgress: Bool {
+        guard case .needsModel = model.phase else { return false }
+        return switch modelState {
+        case .downloading, .verifying: true
+        default: false
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -146,7 +155,9 @@ struct VoiceOverlayView: View {
             if isProcessing {
                 ProgressView().controlSize(.small).accessibilityHidden(true) // 状态已由标题朗读
             }
-            PanelButton(t("voice.close"), systemImage: "xmark") { model.onCancel?() }
+            PanelButton(t(hidesModelProgress ? "voice.model.hideProgress" : "voice.close"), systemImage: "xmark") {
+                model.onCancel?()
+            }
                 .floatingControl("voice.close")
         }
     }
@@ -157,7 +168,7 @@ struct VoiceOverlayView: View {
         case .idle, .cancelled:
             EmptyView()
         case .needsModel:
-            VoiceModelSection(model: model)
+            VoiceModelSection(model: model, state: modelState)
         case .starting, .recording:
             VStack(alignment: .leading, spacing: 8) {
                 if case .recording = model.phase, let since = model.recordingSince {
@@ -257,7 +268,8 @@ struct VoiceOverlayView: View {
     private var title: String {
         switch model.phase {
         case .idle, .cancelled: ""
-        case .needsModel: t("voice.model.title")
+        case .needsModel:
+            if case .downloading = modelState { t("voice.model.downloading") } else { t("voice.model.title") }
         case .starting, .recording: t("voice.recording")
         case .transcribing: t("voice.transcribing")
         case .postProcessing: t(model.task == .translate ? "voice.translating" : "voice.postProcessing")
@@ -336,27 +348,43 @@ private struct ResultText: View {
 
 /// 首次使用：下载语音模型（PRD §7.4：进度、取消、错误与重试）。
 private struct VoiceModelSection: View {
-    @Bindable var model: VoiceOverlayModel
+    let model: VoiceOverlayModel
+    let state: VoiceModelStore.State
 
     private var t: Translate { model.t }
     private var store: VoiceModelStore { model.models }
 
     var body: some View {
-        switch store.state {
+        switch state {
         case .missing:
             Text(t("voice.model.needed", ["size": Self.megabytes(store.spec.sizeBytes)]))
                 .fixedSize(horizontal: false, vertical: true)
             Button(t("voice.model.download")) { store.download() }
                 .buttonStyle(.borderedProminent)
         case let .downloading(received, total):
-            ProgressView(value: Double(received), total: Double(max(total, 1)))
-            HStack {
-                Text(t("voice.model.progress", ["received": Self.megabytes(received), "total": Self.megabytes(total)]))
-                    .monospacedDigit().foregroundStyle(.secondary)
-                Spacer()
-                Button(t("common.cancel")) { store.cancel() }
+            let fraction = min(max(Double(received) / Double(max(total, 1)), 0), 1)
+            let amount = t("voice.model.progress", ["received": Self.megabytes(received), "total": Self.megabytes(total)])
+            let percentage = fraction.formatted(.percent.precision(.fractionLength(0)).locale(Locale(identifier: t.locale.rawValue)))
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(amount).font(.callout)
+                    Spacer(minLength: 8)
+                    Text(percentage).font(.headline).fixedSize()
+                }
+                .monospacedDigit()
+                .accessibilityHidden(true)
+                ProgressView(value: fraction)
+                    .accessibilityLabel(amount)
+                    .accessibilityValue(percentage)
             }
-            .font(.callout)
+            .padding(12)
+            .readingSurface()
+            HStack {
+                Spacer()
+                Button(t("voice.model.cancelDownload")) { store.cancel() }
+                    .buttonStyle(.bordered)
+                    .floatingControl("voice.cancelDownload")
+            }
         case .verifying:
             ProgressView().progressViewStyle(.linear)
             Text(t("voice.model.verifying")).font(.callout).foregroundStyle(.secondary)
