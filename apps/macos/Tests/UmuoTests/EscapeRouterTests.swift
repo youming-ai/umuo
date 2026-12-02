@@ -70,13 +70,14 @@ struct EscapeRouterTests {
         #expect(hits == ["panel"])
     }
 
-    @Test func 交出Esc只对浮窗生效_语音浮层仍拦Esc() {
+    @Test func 浮窗最后认领Esc但交出时_语音仍能取消录音() {
         let key = FakeEscapeKey()
         let router = EscapeRouter(key: key)
         var hits: [String] = []
-        router.claim(.panel) { hits.append("panel") }
         router.claim(.voice) { hits.append("voice") }
+        router.claim(.panel) { hits.append("panel") }
         router.yieldsToOwnWindow = true
+        #expect(router.isArmed)
         key.press()
         #expect(hits == ["voice"], "录音中按 Esc 仍然取消录音")
         router.release(.voice)

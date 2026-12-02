@@ -1,4 +1,5 @@
 import Foundation
+import UmuoCore
 
 /// 界面语言，取值与 `settings.json` 里 `locale` 的写法一致。
 enum AppLocale: String, CaseIterable, Sendable {
@@ -166,6 +167,14 @@ struct Translate: Sendable {
     /// 错误给用户看的那句话：带文案键的按界面语言取，其余原样描述。
     func message(_ error: Error) -> String {
         (error as? any UserFacingError).map { self($0.text) } ?? "\(error)"
+    }
+
+    /// 用请求错误分类查词，遇到旧事件或未知分类时使用事件自带的文案。
+    func requestError(_ details: RequestErrorDetails?, fallback: String) -> String {
+        guard let details else { return fallback }
+        let key = "requestError.\(details.kind)"
+        guard catalog.entries[key] != nil else { return fallback }
+        return self(key, details.params)
     }
 }
 

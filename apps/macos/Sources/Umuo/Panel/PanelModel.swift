@@ -92,6 +92,7 @@ enum PanelAction: Equatable {
     case card(requestId: UInt64, WordCard)
     case done(PanelDone)
     case error(PanelError)
+    case cancelled(requestId: UInt64)
     /// 附加译文的一次更新（`index` 是第几种附加语言）。
     case extra(requestId: UInt64, index: Int, PanelExtra)
     /// 清空回初始状态。`requestId` 是新的下限：id 不大于它的事件都算过期。
@@ -99,7 +100,7 @@ enum PanelAction: Equatable {
     case reset(requestId: UInt64?)
 
     /// Engine 推来的事件 → 动作。事件属于哪次请求看 `route.requestId`。
-    init(route: Route, event: TranslateEvent) {
+    init(route: Route, event: TranslateEvent, t: Translate) {
         let id = route.requestId
         switch event {
         case let .start(text, provider, model, targetLang, wordMode, mode):
@@ -117,12 +118,18 @@ enum PanelAction: Equatable {
             self = .done(PanelDone(requestId: id, model: model, inputTokens: inputTokens, outputTokens: outputTokens,
                                    estimated: estimated, firstTokenMs: firstTokenMs, totalMs: totalMs,
                                    replaced: replaced, warning: warning))
-        case let .error(message, actions, needsPermission, permission, source):
-            self = .error(PanelError(requestId: id, message: message, actions: actions, needsPermission: needsPermission,
-                                     permission: permission.flatMap(PermissionKind.init(rawValue:)), source: source))
-        case let .extra(index, targetLang, text, finished, warning, error):
+        case let .error(message, details, actions, needsPermission, permission, source):
+            if details?.kind == "cancelled" {
+                self = .cancelled(requestId: id)
+            } else {
+                self = .error(PanelError(requestId: id, message: t.requestError(details, fallback: message),
+                                         actions: actions, needsPermission: needsPermission,
+                                         permission: permission.flatMap(PermissionKind.init(rawValue:)), source: source))
+            }
+        case let .extra(index, targetLang, text, finished, warning, error, errorDetails):
             self = .extra(requestId: id, index: Int(index),
-                          PanelExtra(targetLang: targetLang, text: text, finished: finished, warning: warning, error: error))
+                          PanelExtra(targetLang: targetLang, text: text, finished: finished, warning: warning,
+                                     error: error.map { t.requestError(errorDetails, fallback: $0) }))
         }
     }
 }
@@ -208,7 +215,7 @@ struct PanelState: Equatable {
 
         case let .error(error):
             let id = error.requestId ?? requestId
-            // 被顶掉的旧请求报的错（典型是「已取消」）：用户已经在看新的那次了。
+            // 被顶掉的旧请求报的错：用户已经在看新的那次了。
             if id < requestId { return self }
             // 当前这次出错：保留已经流出来的半段译文，它对用户仍有价值。
             // 更新的请求在 start 之前就失败了（取词失败、黑名单、缺 Key…）：先清空，
@@ -226,6 +233,10 @@ struct PanelState: Equatable {
             next.needsPermission = error.needsPermission
             next.permission = error.permission
             return next
+
+        case let .cancelled(id):
+            guard id > requestId || (id == requestId && status == .streaming) else { return self }
+            return reduced(.reset(requestId: id))
 
         case let .extra(id, index, update):
             // 附加译文可能比主译文晚收尾：主译文完成后照样接着收，只认当前这次请求
@@ -300,7 +311,7 @@ final class PanelModel {
     }
 
     @discardableResult
-    func apply(route: Route, event: TranslateEvent) -> Bool {
-        apply(PanelAction(route: route, event: event))
+    func apply(route: Route, event: TranslateEvent, t: Translate = Translate(locale: .source)) -> Bool {
+        apply(PanelAction(route: route, event: event, t: t))
     }
 }

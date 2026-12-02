@@ -320,8 +320,10 @@ final class PanelController: PanelBackend {
                 switch item.event {
                 case .done where !self.session.state.translation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty:
                     outcome = .success(())
-                case let .error(message, _, _, _, _):
-                    outcome = .failure(.Failed(message: message))
+                case .error:
+                    if let message = self.session.errorText {
+                        outcome = .failure(.Failed(message: message))
+                    }
                 default:
                     break
                 }
@@ -427,19 +429,19 @@ final class PanelController: PanelBackend {
         probe: FocusedTextProbing = AXTextProbe(), paster: ControlledPaste = ControlledPaste()
     ) -> String? {
         switch planReplace(owner: owner, current: frontmost(), own: ownToken) {
-        case .noSource: return noSourceMessage()
+        case .noSource: return t("requestError.no_source")
         case .unknownSource: return t("panel.replaceUnknownSource")
         case .refocus: if let owner { refocus(owner) }
         case .write: break
         }
         // 焦点没回来时守卫会如实拒绝（目标已改变），不会写到别处
-        if let refusal = replaceTargetError(owner: owner, current: frontmost()) { return refusal }
+        if replaceTargetError(owner: owner, current: frontmost()) != nil { return t("requestError.write_target_changed") }
         guard let owner else { return t("panel.replaceUnknownSource") }
         do {
             try ReplaceSelection.replace(text, original: original, owner: owner, target: target, probe: probe, paster: paster,
                                          frontmost: frontmost)
         } catch {
-            return writeBackFailedMessage(detail: t(error.text))
+            return t("requestError.write_back_failed", ["detail": t(error.text)])
         }
         return nil
     }
@@ -489,7 +491,7 @@ final class PanelStreamSink: TranslateSink, @unchecked Sendable {
             switch event {
             case .error: return true
             case .done: state.mainDone = true
-            case let .extra(index, _, _, finished, _, _):
+            case let .extra(index, _, _, finished, _, _, _):
                 if finished { state.openExtras.remove(index) } else { state.openExtras.insert(index) }
             case .start, .delta, .card: return false
             }

@@ -443,6 +443,7 @@ struct KeychainLockTests {
             seen.withLock { $0.append(name) }
         }
         var keychain = Keychain(service: "app.umuo.tests")
+        keychain.calls.copyMatching = { _, _ in errSecItemNotFound }
         keychain.calls.add = { _ in probe("add"); return errSecDuplicateItem }
         keychain.calls.update = { _, _ in probe("update"); return errSecSuccess }
         keychain.calls.delete = { _ in probe("delete"); return errSecItemNotFound }
@@ -455,6 +456,7 @@ struct KeychainLockTests {
         // 原地 update 不动 ACL：旧版写的条目只信任旧版的 cdhash，重新保存后新版照样读不到（errSecAuthFailed）。
         let calls = OSAllocatedUnfairLock<[String]>(initialState: [])
         var keychain = Keychain(service: "app.umuo.tests")
+        keychain.calls.copyMatching = { _, _ in errSecItemNotFound }
         keychain.calls.add = { _ in
             calls.withLock { $0.append("add") }
             return calls.withLock { $0.contains("delete") } ? errSecSuccess : errSecDuplicateItem
@@ -465,9 +467,35 @@ struct KeychainLockTests {
         #expect(calls.withLock { $0 } == ["add", "delete", "add"])
     }
 
+    /// 审查发现：删掉旧条目后重建被拒（钥匙串被锁、用户拒绝），旧 Key 不能跟着没了。
+    @Test func 重建失败时写回旧值_用户不丢Key() {
+        let stored = OSAllocatedUnfairLock<Data?>(initialState: Data("sk-old".utf8))
+        var keychain = Keychain(service: "app.umuo.tests")
+        keychain.calls.copyMatching = { _, item in
+            guard let data = stored.withLock({ $0 }) else { return errSecItemNotFound }
+            item.pointee = data as CFData
+            return errSecSuccess
+        }
+        keychain.calls.delete = { _ in stored.withLock { $0 = nil }; return errSecSuccess }
+        keychain.calls.add = { query in
+            let dict = query as NSDictionary
+            guard let data = dict[kSecValueData] as? Data else { return errSecParam }
+            return stored.withLock { current -> OSStatus in
+                if current != nil { return errSecDuplicateItem }
+                // 新 Key 写不进去（用户拒绝），写回旧值放行
+                if data == Data("sk-new".utf8) { return errSecAuthFailed }
+                current = data
+                return errSecSuccess
+            }
+        }
+        #expect(throws: Keychain.Failure.self) { try keychain.write(account: "deepseek", secret: "sk-new") }
+        #expect(stored.withLock { $0 } == Data("sk-old".utf8))
+    }
+
     @Test func 删不掉时退回原地更新() throws {
         let calls = OSAllocatedUnfairLock<[String]>(initialState: [])
         var keychain = Keychain(service: "app.umuo.tests")
+        keychain.calls.copyMatching = { _, _ in errSecItemNotFound }
         keychain.calls.add = { _ in calls.withLock { $0.append("add") }; return errSecDuplicateItem }
         keychain.calls.update = { _, _ in calls.withLock { $0.append("update") }; return errSecSuccess }
         keychain.calls.delete = { _ in calls.withLock { $0.append("delete") }; return errSecAuthFailed }

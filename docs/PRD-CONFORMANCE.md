@@ -17,6 +17,13 @@
 | T5 | §5.2 | 单词语境释义与朗读 | 🟡 | `umuo-core/src/word_card.rs`、`Panel/WordCardView.swift`：第四批只保留词、发音、语境释义与朗读；真机待验收 |
 | T6 | §5.2 | PopClip 扩展经 `umuo://translate` 弹浮窗翻译 | ✅ | `App/ExternalURL.swift`、`PanelTriggers.swift` 的 `translateExternal`、`packaging/Info.plist` 的 `CFBundleURLTypes`、`scripts/popclip/umuo.popclipext`；2026-11-19 在 `willFinishLaunching` 注册 `kAEGetURL`，冷启动时文本暂存到 Engine 打开后再翻，打开失败由浮窗说明内核状态；只认 `translate`，文本由调用方给出，不取词、不写回，因此不经取词黑名单（PopClip 自带按应用排除）；任何应用或网页都能打开该链接，所以按发送方审计令牌核验代码签名（PopClip 的 Team `6W6K75YWQ9`），其余来源不进流水线、不读 Key；外部请求先登记并记为等待 Start，Start 前按 Esc 或关闭也取消请求；扩展以 `app: "app.umuo.desktop"` 指定接收方、`activate: false` 不激活 umuo；`ExternalURLTests` 覆盖解析、未核验来源拒绝、冷启动暂存与等待 Start，`bundle.sh` 自检 URL scheme；2026-11-19 真机验证通过：PopClip 冷启动与热启动、源应用保持焦点、切走收起、Esc 关闭或取消 |
 
+## 2026-12-02 客户端回归
+
+- 翻译、附加译文与语音后处理传递结构化错误，界面按九种语言取词，取消翻译时浮窗静默收尾。事件快照、`PanelSessionTests`、`PanelSelfTest` 和 `VoiceTests` 覆盖。
+- 主译文失败立即报告，仍在途的附加请求取消并发出各自的收尾事件。`tests/pipeline.rs` 用慢速 SSE 附加请求覆盖收尾及历史。
+- 重存 Key 仍删除重建以记录当前构建的访问分区；删除后重建失败时写回删前读到的旧值，用户不丢 Key。撰写粘贴在最终核验拒绝安全输入并提示原因。翻译浮窗让出 Esc 时，语音仍可取消。分别由 `SettingsRulesTests`、`PasteBackTests` 和 `EscapeRouterTests` 使用替身覆盖。
+- `bun run verify` 通过：Rust 全部测试（含主译文失败立即报错并停掉慢附加请求的 SSE 回归）、clippy、514 项 Swift 测试、自检与打包冒烟。真实 Keychain 授权、密码框及重叠浮层的 Esc 待真机走查。
+
 ## OCR 截图翻译
 
 | 编号 | PRD | 要求 | 状态 | 实现证据与剩余验收 |

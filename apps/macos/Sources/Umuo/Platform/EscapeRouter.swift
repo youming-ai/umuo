@@ -84,14 +84,18 @@ final class EscapeRouter {
         sync()
     }
 
-    /// 按下 Esc：交给最近认领的一方。
+    private var receiver: Owner? {
+        claims.order.last { !yieldsToOwnWindow || $0 != .panel }
+    }
+
+    /// 按下 Esc：交给仍需要全局热键的最近认领者。
     func dispatch() {
-        guard let owner = claims.top else { return }
+        guard let owner = receiver else { return }
         handlers[owner]?()
     }
 
     private func sync() {
-        if claims.top == nil || (claims.top == .panel && yieldsToOwnWindow) {
+        if receiver == nil {
             key.unregister()
         } else if !key.isRegistered {
             do {

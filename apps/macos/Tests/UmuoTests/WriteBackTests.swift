@@ -126,7 +126,7 @@ struct PanelReplaceGuardTests {
         let result = PanelController.replaceSource("译文", original: "原文", owner: "7", t: en,
                                                    frontmost: { answers.isEmpty ? "9" : answers.removeFirst() },
                                                    refocus: { _ in }, probe: probe, paster: board.paster())
-        #expect(result == "目标应用已切换，已放弃替换原文")
+        #expect(result == "The active app changed. The original text was left unchanged.")
         #expect(probe.writes.isEmpty)
         #expect(board.pasted.isEmpty)
     }

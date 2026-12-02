@@ -692,7 +692,7 @@ async fn esc_stops_the_stream_and_no_delta_arrives_after_it() {
             "translate://error"
         ]
     );
-    assert_eq!(seen[2].str("message"), CoreError::Cancelled.to_string());
+    assert_eq!(seen[2].body["details"]["kind"], "cancelled");
     assert_eq!(env.history_count(), 0, "取消的不进历史");
 }
 
@@ -1246,6 +1246,57 @@ async fn extra_target_languages_stream_alongside_the_main_translation() {
     // 两种语言各一次请求，各记一条历史
     assert_eq!(env.stub.chat_hits("openai").len(), 2);
     assert_eq!(env.history_count(), 2);
+}
+
+#[tokio::test]
+async fn primary_failure_reports_immediately_and_stops_the_slow_extra() {
+    let env = Env::new(|hit| {
+        if hit.body.contains("日本語") {
+            Reply::Sse {
+                delay: Duration::from_secs(5),
+                deltas: vec!["遅い翻訳".into()],
+                gap: Duration::ZERO,
+                error: None,
+            }
+        } else {
+            Reply::Sse {
+                // 给并发发出的附加请求留出到达桩的时间。
+                delay: Duration::from_millis(250),
+                deltas: Vec::new(),
+                gap: Duration::ZERO,
+                error: Some("primary failed"),
+            }
+        }
+    })
+    .await;
+    env.settings(|settings| {
+        settings.target_lang = "zh-CN".into();
+        settings.extra_target_langs = vec!["ja".into()];
+    });
+
+    let events = tokio::time::timeout(
+        Duration::from_secs(2),
+        env.translate(Request::selection(SENTENCE), None),
+    )
+    .await
+    .expect("主请求失败后不应等待慢速附加响应，整条流水线应立即收尾");
+
+    assert_eq!(env.stub.chat_hits("openai").len(), 2);
+    assert_eq!(
+        names(&events),
+        [
+            "translate://start",
+            "translate://extra",
+            "translate://error",
+            "translate://extra"
+        ]
+    );
+    assert_eq!(events[2].body["details"]["kind"], "bad_response");
+    let stopped = &events[3];
+    assert_eq!(stopped.body["finished"], true);
+    assert_eq!(stopped.str("text"), "");
+    assert!(stopped.body["error"].is_null());
+    assert_eq!(env.history_count(), 0);
 }
 
 #[tokio::test]
