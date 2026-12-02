@@ -94,20 +94,25 @@ export function DownloadIcon({ className }: { className?: string }) {
   )
 }
 
-export function GlobeIcon({ className }: { className?: string }) {
+export function KeyboardIcon({ className }: { className?: string }) {
   return (
     <Svg className={className}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18" />
-      <path d="M12 3c2.5 2.7 4 5.7 4 9s-1.5 6.3-4 9c-2.5-2.7-4-5.7-4-9s1.5-6.3 4-9Z" />
+      <rect x="2.5" y="5" width="19" height="14" rx="2" />
+      <path d="M6.5 9h1m4 0h1m4 0h1m-11 3.5h1m4 0h1m4 0h1M8 16h8" />
     </Svg>
   )
 }
 
-export function ChevronDownIcon({ className }: { className?: string }) {
+/** Lucide 的 languages 图标（ISC，许可见 public/licenses/lucide.txt）。 */
+export function LanguagesIcon() {
   return (
-    <Svg className={className}>
-      <path d="m6 9 6 6 6-6" />
+    <Svg>
+      <path d="m5 8 6 6" />
+      <path d="m4 14 6-6 2-3" />
+      <path d="M2 5h12" />
+      <path d="M7 2h1" />
+      <path d="m22 22-5-10-5 10" />
+      <path d="M14 18h6" />
     </Svg>
   )
 }
@@ -115,8 +120,8 @@ export function ChevronDownIcon({ className }: { className?: string }) {
 export function ThemeContrastIcon({ className }: { className?: string }) {
   return (
     <Svg className={className}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 3v18M12 9l4.65-4.65M12 14.3l7.37-7.37M12 19.6l8.85-8.85" />
+      <circle cx="12" cy="12" r="10.5" />
+      <path d="M12 1.5v21M12 8.5l5.4-5.4M12 14.7l8.6-8.6M12 20.9l10.3-10.3" />
     </Svg>
   )
 }

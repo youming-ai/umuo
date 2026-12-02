@@ -8,6 +8,7 @@ import {
 import type { DemoMode, DemoModeId, SiteContent } from '../content/types'
 import { enterIndex } from '../lib/motion'
 import { DownloadPanel } from './DownloadButton'
+import { KeyboardIcon } from './icons'
 
 /**
  * 首页唯一的一屏：左边是标题与下载，右边是可以亲手试的演示。
@@ -24,10 +25,22 @@ export function Hero({ content }: { content: SiteContent }) {
     <section id="download" aria-labelledby={headingId} className="hero-stage">
       <div className="hero container-page">
         <div className="hero-copy">
-          {/* --enter-i：首屏进场的错开序号（标题 0、导读 1、下载区 2、演示面板 3），间隔在 app.css */}
-          <h1 id={headingId} className="hero-title" style={enterIndex(0)}>
-            {hero.title}
-          </h1>
+          {/* 标识与标题共用首屏进场序号 0。 */}
+          <div style={enterIndex(0)}>
+            <span className="btn-ghost hero-shortcut">
+              <KeyboardIcon className="h-4 w-4" />
+              {hero.shortcutBadge}
+            </span>
+            <h1 id={headingId} className="hero-title" aria-label={hero.title.label}>
+              {hero.title.before}
+              <span className="hero-title-words">
+                {hero.title.words.map((word) => (
+                  <span key={word}>{word}</span>
+                ))}
+              </span>
+              {hero.title.after}
+            </h1>
+          </div>
           <p className="lead hero-gap" style={enterIndex(1)}>
             {hero.subtitle}
           </p>
@@ -288,7 +301,6 @@ function Stream({ text, delay }: { text: string; delay: StreamDelay }) {
             {char}
           </span>
         ))}
-        <span className="stream-caret" />
       </span>
     </>
   )

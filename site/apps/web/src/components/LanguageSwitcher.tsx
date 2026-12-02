@@ -2,20 +2,13 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { LOCALE_LABEL, LOCALES } from '../config'
 import type { Locale } from '../content/types'
 import { LocaleLink } from '../lib/router'
-import { ChevronDownIcon, GlobeIcon } from './icons'
+import { LanguagesIcon } from './icons'
 
-/** Header 向下展开，Footer 向上展开；切换语言就地生效，地址不变。 */
-export function LanguageMenu({
-  locale,
-  label,
-  placement = 'bottom',
-}: {
-  locale: Locale
-  label: string
-  placement?: 'top' | 'bottom'
-}) {
+/** 语言菜单向下展开，切换就地生效。 */
+export function LanguageMenu({ locale, label }: { locale: Locale; label: string }) {
   const [open, setOpen] = useState(false)
   const panelId = useId()
+  const buttonLabel = `${label} (${LOCALE_LABEL[locale]})`
   const container = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
 
@@ -44,23 +37,18 @@ export function LanguageMenu({
         type="button"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={label}
-        title={label}
+        aria-label={buttonLabel}
+        title={buttonLabel}
         onClick={() => setOpen((current) => !current)}
-        className="btn-ghost h-10 gap-2 px-3 text-xs font-normal"
+        className="btn-ghost nav-control"
       >
-        <GlobeIcon className="h-4 w-4" />
-        <span className={placement === 'top' ? undefined : 'hidden sm:inline'}>
-          {LOCALE_LABEL[locale]}
-        </span>
-        <ChevronDownIcon className="lang-chevron h-3 w-3" />
+        <LanguagesIcon />
       </button>
       {open ? (
         <ul
           id={panelId}
           aria-label={label}
-          data-placement={placement}
-          className={`lang-menu z-50 rounded-card border border-border bg-surface shadow-lg ${placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'}`}
+          className="lang-menu top-full z-50 mt-2 rounded-card border border-border bg-surface shadow-lg"
         >
           {LOCALES.map((code) => (
             <li key={code}>

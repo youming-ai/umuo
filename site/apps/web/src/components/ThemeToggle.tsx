@@ -16,11 +16,11 @@ export function ThemeToggle({
     <button
       type="button"
       onClick={onToggleTheme}
-      className="btn-ghost h-9 w-9 min-w-9 p-0"
+      className="btn-ghost nav-control"
       aria-label={labels.themeLabel}
       title={theme === 'dark' ? labels.themeToLight : labels.themeToDark}
     >
-      <ThemeContrastIcon className="h-[18px] w-[18px]" />
+      <ThemeContrastIcon />
     </button>
   )
 }

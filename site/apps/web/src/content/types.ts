@@ -22,6 +22,7 @@ export interface SeoContent {
 
 export interface NavContent {
   skipToContent: string
+  languageLabel: string
   themeLabel: string
   themeToLight: string
   themeToDark: string
@@ -67,8 +68,17 @@ export interface DemoMode {
 }
 
 export interface HeroContent {
-  title: string
+  shortcutBadge: string
+  title: {
+    before?: string
+    words: readonly [string, string, string]
+    after?: string
+    label: string
+  }
   subtitle: string
+  providers: string
+  pauseMotion: string
+  resumeMotion: string
   demo: {
     label: string
     /** 第一项是默认展示的模式 */
@@ -77,14 +87,8 @@ export interface HeroContent {
   platform: PlatformCard
 }
 
-export interface FooterContent {
-  copyright: string
-  languageLabel: string
-}
-
 export interface SiteContent {
   seo: SeoContent
   nav: NavContent
   hero: HeroContent
-  footer: FooterContent
 }
