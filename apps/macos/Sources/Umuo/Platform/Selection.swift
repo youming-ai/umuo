@@ -49,7 +49,7 @@ enum Selection {
     ) throws(SelectionError) -> FocusText {
         guard AXIsProcessTrusted() else { throw .permissionDenied }
         let probe = AXTextProbe()
-        let focused = probe.focusedElement()
+        let focused = AX.focusedElementWakingAccessibility()
         let (owner, usable) = try checkedOwner(of: focused, lenient: true, blockNotice: blockNotice)
         // 焦点控件不属于前台应用（如浏览器把网页交给别的进程托管）：不读它，改向前台应用发 ⌘C
         let element = usable ? focused : nil
@@ -87,7 +87,7 @@ enum Selection {
         blockNotice: (String) throws(SelectionError) -> String? = { _ in nil }
     ) throws(SelectionError) -> FocusText {
         guard AXIsProcessTrusted() else { throw .permissionDenied }
-        let element = AX.focusedElement()
+        let element = AX.focusedElementWakingAccessibility()
         let (owner, _) = try checkedOwner(of: element, lenient: false, blockNotice: blockNotice)
         // 密码框一个字都不读：读出来的可能是掩码，发给供应商之后还会被写回、覆盖密码。
         if AX.isSecureInput(element) { throw .other(UserText("error.secureInput")) }
@@ -133,7 +133,7 @@ enum Selection {
 
     private static let log = Logger(subsystem: "app.umuo.desktop", category: "selection")
 
-    /// 拒绝并把原因写进系统日志（`log show --predicate 'subsystem == "app.umuo.desktop"'`）：
+    /// 拒绝并把原因写进系统日志（`/usr/bin/log show --predicate 'subsystem == "app.umuo.desktop"'`；zsh 的 `log` 是内建命令，要写全路径）：
     /// 几处检查对用户是同一句话，不留原因就分不清是哪一处拦下的。只记 pid 与应用标识，不记文本。
     static func refuse(_ reason: String, key: String = "error.targetChanged") -> SelectionError {
         log.error("取词被拒（\(key, privacy: .public)）：\(reason, privacy: .public)")
@@ -166,6 +166,13 @@ enum Selection {
         return lenient ? (owner, false, mismatch) : (nil, false, mismatch)
     }
 
+    /// 取不到来源时给用户看哪句话。原地替换时 AX 问不到前台、NSWorkspace 却有：应用没向系统提供输入框信息
+    /// （唤醒后仍不行的 Electron 应用等），不是用户切走了，如实说读不到，并指向划词翻译。
+    static func refusalKey(lenient: Bool, axFront: String?, workspaceFront: String?) -> String {
+        if lenient { return selectionChanged }
+        return axFront == nil && workspaceFront != nil ? "error.fieldUnreadable" : "error.targetChanged"
+    }
+
     /// 用即将读取的 AX 元素核对来源，返回前台应用与这个元素能不能用。没有元素时，复制降级只发给这次核准的进程。
     private static func checkedOwner(of element: AXUIElement?, lenient: Bool,
                                      blockNotice: (String) throws(SelectionError) -> String?)
@@ -177,7 +184,7 @@ enum Selection {
         let workspace = NSWorkspace.shared.frontmostApplication.map { String($0.processIdentifier) }
         let result = resolveOwner(axFront: axFront, workspaceFront: workspace, elementPid: elementPid,
                                   hasElement: element != nil, lenient: lenient)
-        let key = lenient ? selectionChanged : "error.targetChanged"
+        let key = refusalKey(lenient: lenient, axFront: axFront, workspaceFront: workspace)
         guard let owner = result.owner else {
             throw refuse("\(result.problem ?? "") [AX=\(describe(axFront)) NSWorkspace=\(describe(workspace)) 控件=\(describe(elementPid))]",
                          key: key)

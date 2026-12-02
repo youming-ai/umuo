@@ -1946,6 +1946,65 @@
         }
       }
     },
+    "error.fieldUnreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个应用没有向系统提供输入框信息，没法原地替换。可以改用划词翻译后复制。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個應用程式沒有向系統提供輸入框資訊，無法原地取代。可以改用劃詞翻譯後複製。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This app doesn’t expose its text field to macOS, so it can’t be replaced in place. Use selection translation and copy instead."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリは入力欄の情報を macOS に公開していないため、その場で置き換えられません。選択翻訳してコピーしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 앱은 입력란 정보를 macOS에 제공하지 않아 제자리에서 바꿀 수 없습니다. 선택 영역 번역 후 복사해 주세요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette app n’expose pas son champ de texte à macOS : impossible de le remplacer sur place. Traduisez la sélection puis copiez-la."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese App gibt ihr Eingabefeld nicht an macOS weiter, daher kann nicht direkt ersetzt werden. Übersetze die Markierung und kopiere sie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta app no expone su campo de texto a macOS, así que no se puede reemplazar en el sitio. Traduce la selección y cópiala."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng này không cung cấp thông tin ô nhập cho macOS nên không thể thay tại chỗ. Hãy dịch đoạn chọn rồi sao chép."
+          }
+        }
+      }
+    },
     "error.keyEventFailed": {
       "extractionState": "manual",
       "localizations": {
