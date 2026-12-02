@@ -10,6 +10,8 @@ struct FocusText: Equatable {
     let source: FocusSource
     var writeTarget: String? = nil
     var owner: String? = nil
+    /// 原文在屏幕上的外框（AX 坐标），浮窗贴着它放；取不到（⌘C 降级、应用不支持）时为 nil，浮窗退回鼠标旁。
+    var bounds: CGRect? = nil
 }
 
 /// 取词失败。给用户看的话是文案键（`text`），由浮窗按界面语言取成句子。
@@ -56,7 +58,8 @@ enum Selection {
            !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         {
             let confirmed = probe.focusStillMatches(target, requiresRange: true)
-            return FocusText(text: text, source: .selection, writeTarget: confirmed ? target : nil, owner: owner)
+            return FocusText(text: text, source: .selection, writeTarget: confirmed ? target : nil, owner: owner,
+                             bounds: element.flatMap(AX.selectionBounds))
         }
         // 无法证明选区身份时仍可翻译，但该结果没有写回目标。
         guard let pid = pid_t(owner) else { throw refuse("前台标识不是 pid：\(owner)", key: selectionChanged) }
@@ -95,7 +98,8 @@ enum Selection {
             guard let target = selectionWriteTarget(element, probe: probe) else {
                 throw refuse("读完选区后焦点控件或选区位置变了 [前台=\(describe(owner))]", key: "error.selectionChanged")
             }
-            return FocusText(text: text, source: .selection, writeTarget: target, owner: owner)
+            return FocusText(text: text, source: .selection, writeTarget: target, owner: owner,
+                             bounds: element.flatMap(AX.selectionBounds))
         }
 
         // 没选中就是「把整个输入框翻一遍」。**先确认整框可写再读**：终端的 AXValue 是整段滚动缓冲区，
@@ -107,7 +111,8 @@ enum Selection {
         guard let target, probe.focusStillMatches(target) else {
             throw refuse("读完整框后焦点控件变了 [前台=\(describe(owner))]", key: "error.fieldChanged")
         }
-        return FocusText(text: text, source: .wholeField, writeTarget: target, owner: owner)
+        return FocusText(text: text, source: .wholeField, writeTarget: target, owner: owner,
+                         bounds: element.flatMap(AX.frame))
     }
 
     /// 静默替换选区的写回凭据。应用报告选区位置时连位置一起钉住；不报告（Electron、部分网页输入框只给

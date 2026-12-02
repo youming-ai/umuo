@@ -77,10 +77,13 @@ final class PanelController: PanelBackend {
         anchor = owner
     }
 
-    func showNearCursor() {
+    /// `anchor`：原文在屏幕上的外框（AX 坐标）。给了且可用就贴着它的下方或上方放，否则放在鼠标旁。
+    func showNearCursor(anchor: CGRect? = nil) {
         session.writeTarget = nil
         refreshAppearance()
-        place()
+        place(anchor: anchor.flatMap { rect in
+            PanelRules.appKitRect(fromAX: rect, primaryHeight: NSScreen.screens.first?.frame.height ?? 0)
+        })
         window.orderFrontRegardless()
         scheduleFit()
         syncEscape()
@@ -94,14 +97,15 @@ final class PanelController: PanelBackend {
     /// 无论开没开，归属都重设为本应用自己：原文不来自任何应用，没有可替换的原文；
     /// 也不能沿用上一次划词的归属（「替换原文」会把 OCR 译文写进那个应用）。先写归属再显示。
     /// 切走即收起的参照另取显示之后的前台应用（`anchor`），与归属无关。
-    func ensureShown() {
+    /// `region`：截图翻译的框选区域（AppKit 坐标），浮窗没开时贴着它放。
+    func ensureShown(region: CGRect? = nil) {
         session.writeTarget = nil
         // 浮窗换成了这次的内容：还没取完的划词按键不能再把它挪走、把归属改回某个应用
         triggers.invalidate()
         session.owner = Self.ownToken
         refreshAppearance()
         if !window.isVisible {
-            place()
+            place(anchor: region)
             window.orderFrontRegardless()
         }
         scheduleFit()
@@ -184,15 +188,20 @@ final class PanelController: PanelBackend {
     /// kVK_Escape
     nonisolated static let escapeKeyCode: UInt32 = 0x35
 
-    /// 放到鼠标旁边。宽度按布局取（左右布局更宽），高度先给初始值，内容排好后由 `fit` 按内容调整。
-    private func place() {
+    /// 贴着原文放，没有原文外框时放到鼠标旁边。宽度按布局取（左右布局更宽），高度先给初始值，内容排好后由 `fit` 按内容调整。
+    /// `rect`：原文外框（AppKit 坐标）。
+    private func place(anchor rect: CGRect? = nil) {
         userSized = false
         let mouse = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
+        let screens = NSScreen.screens
+        let anchor = PanelRules.usableAnchor(rect, screens: screens.map(\.frame))
+        let point = anchor.map { CGPoint(x: $0.midX, y: $0.midY) } ?? mouse
+        let screen = screens.first { NSMouseInRect(point, $0.frame, false) } ?? NSScreen.main
         let visible = screen?.visibleFrame ?? NSRect(origin: .zero, size: PanelRules.initialSize)
         let width = session.layout == .sideBySide ? PanelRules.sideBySideWidth : PanelRules.initialSize.width
         let size = CGSize(width: width, height: PanelRules.initialSize.height)
-        let placement = PanelRules.placement(mouse: mouse, size: size, visible: visible)
+        let placement = anchor.map { PanelRules.placement(anchor: $0, size: size, visible: visible) }
+            ?? PanelRules.placement(mouse: mouse, size: size, visible: visible)
         growsUp = placement.growsUp
         window.setFrame(placement.frame, display: true)
     }

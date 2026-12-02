@@ -81,6 +81,34 @@ struct PanelRulesTests {
         #expect(frame.minX == 414 && frame.maxY == 582)
     }
 
+    @Test func 贴着原文放_先下方_下方放不下翻到上方() {
+        let words = CGRect(x: 300, y: 600, width: 200, height: 24)
+        let below = PanelRules.placement(anchor: words, size: size, visible: screen).frame
+        #expect(below.minX == 300 && below.maxY == 600 - PanelRules.anchorGap)
+        let low = CGRect(x: 300, y: 120, width: 200, height: 24)
+        let placement = PanelRules.placement(anchor: low, size: size, visible: screen)
+        #expect(placement.growsUp && placement.frame.minY == 144 + PanelRules.anchorGap)
+        // 浮窗不盖住原文
+        #expect(!placement.frame.intersects(low))
+    }
+
+    @Test func 原文外框的坐标换算与取舍() {
+        // AX 原点在主屏左上：y=100、高 20 的选区，在 900 高的主屏上底边是 900-120
+        #expect(PanelRules.appKitRect(fromAX: CGRect(x: 10, y: 100, width: 50, height: 20), primaryHeight: 900)
+            == CGRect(x: 10, y: 780, width: 50, height: 20))
+        let screens = [screen]
+        #expect(PanelRules.usableAnchor(CGRect(x: 10, y: 10, width: 50, height: 20), screens: screens) != nil)
+        #expect(PanelRules.usableAnchor(CGRect(x: 10, y: 10, width: 50, height: 0), screens: screens) == nil)
+        #expect(PanelRules.usableAnchor(CGRect(x: 5000, y: 5000, width: 50, height: 20), screens: screens) == nil)
+        #expect(PanelRules.usableAnchor(nil, screens: screens) == nil)
+    }
+
+    @Test func 框选区域由按下与松开两点围成_点一下不算() {
+        #expect(PanelRules.dragRegion(from: CGPoint(x: 400, y: 300), to: CGPoint(x: 100, y: 500))
+            == CGRect(x: 100, y: 300, width: 300, height: 200))
+        #expect(PanelRules.dragRegion(from: CGPoint(x: 10, y: 10), to: CGPoint(x: 11, y: 12)) == nil)
+    }
+
     @Test func 右边放不下就贴着屏幕右边() {
         let frame = PanelRules.placement(mouse: CGPoint(x: 1300, y: 600), size: size, visible: screen).frame
         #expect(frame.minX == screen.maxX - size.width)
