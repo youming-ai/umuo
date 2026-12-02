@@ -66,7 +66,7 @@ export const en: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Tap right ⌘, speak, tap again to translate; hold Fn to clean up rambling in the same language',
+          hint: 'Hold right ⌘ and speak, let go to translate; hold Fn to clean up rambling in the same language',
           name: 'Voice',
           keys: ['Right ⌘'],
           before: 'Um, so, coffee first. Then pretend I have a plan.',

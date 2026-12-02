@@ -66,7 +66,7 @@ export const zhTw: SiteContent = {
         },
         {
           id: 'speak',
-          hint: '點按右 ⌘ 開口，說完再點一下就譯好；想把口語順成同一種語言，按住 Fn 說',
+          hint: '按住右 ⌘ 開口，放開就譯好；想把口語順成同一種語言，按住 Fn 說',
           name: '語音輸入',
           keys: ['右⌘'],
           before: '嗯，那個，先喝杯咖啡，再假裝有計畫。',

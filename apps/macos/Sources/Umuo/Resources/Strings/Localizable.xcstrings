@@ -10512,35 +10512,6 @@
         }
       }
     },
-    "prefs.voice.tidyToggleHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按一次开始录音，再按一次，把说的话整理成同语言文字。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按一次開始錄音，再按一次，把說的話整理成同語言文字。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Press once to record. Press again to tidy your speech into text in the same language."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一度押すと録音を開始し、もう一度押すと同じ言語のテキストに整えます。"
-          }
-        }
-      }
-    },
     "prefs.voice.translate": {
       "extractionState": "manual",
       "localizations": {
@@ -10682,35 +10653,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "未接続のデバイス（システム既定を使用）"
-          }
-        }
-      }
-    },
-    "prefs.voice.translateToggleHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按一次开始录音，再按一次，将语音翻译成目标语言。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按一次開始錄音，再按一次，將語音翻譯成目標語言。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Press once to record. Press again to translate your speech into the target language."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一度押すと録音を開始し、もう一度押すと翻訳先の言語に翻訳します。"
           }
         }
       }
@@ -12025,36 +11967,6 @@
         }
       }
     },
-    "voice.model.readyToggle": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "模型已就绪。按一下 %1$@ 开始说话，再按一下结束。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "模型已就緒。按一下 %1$@ 開始說話，再按一下結束。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The model is ready. Press %1$@ to start speaking and press it again to finish."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "モデルの準備ができました。%1$@ で録音を開始し、もう一度押すと終了します。"
-          }
-        }
-      },
-      "comment": "placeholders: hotkey"
-    },
     "voice.model.retry": {
       "extractionState": "manual",
       "localizations": {
@@ -12283,36 +12195,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ を離すと終了、Esc でキャンセル"
-          }
-        }
-      },
-      "comment": "placeholders: hotkey"
-    },
-    "voice.recordingToggleHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "再按一次 %1$@ 结束，Esc 取消"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "再按一次 %1$@ 結束，Esc 取消"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Press %1$@ again to finish or Esc to cancel"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ をもう一度押すと終了、Esc でキャンセル"
           }
         }
       },

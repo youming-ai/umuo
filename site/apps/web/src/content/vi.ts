@@ -65,7 +65,7 @@ export const vi: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Nhấn ⌘ phải, nói, nhấn lần nữa để dịch; giữ Fn để chỉnh câu gọn trong cùng ngôn ngữ',
+          hint: 'Giữ ⌘ phải và nói, thả ra để dịch; giữ Fn để chỉnh câu gọn trong cùng ngôn ngữ',
           name: 'Giọng nói',
           keys: ['⌘ phải'],
           before: 'Ừm, kiểu là, mình dời cuộc họp sang thứ Sáu được không',

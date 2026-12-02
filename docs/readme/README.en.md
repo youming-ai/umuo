@@ -28,7 +28,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Shared Rust core · BY
 | Text Translation | Double-tap ⌃ with no selection | Opens a small window: type, translate, then copy or paste back |
 | Screenshot translation | ⌥⌘O | Select a screen region; Apple Vision recognizes it on your Mac, then it is translated |
 | Dictate | Hold Fn | Speak, and clean text is written into the field you were typing in |
-| Dictate & Translate | Tap right ⌘ to start and stop | Speak, and the translation is written into the field you were typing in |
+| Dictate & Translate | Hold right ⌘ | Speak, and the translation is written into the field you were typing in |
 
 All shortcuts can be changed in Settings. umuo is free; it uses your own model API key, and paid providers bill you directly.
 

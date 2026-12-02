@@ -155,8 +155,7 @@ final class AppModel {
         controller.overlay.setHotkeys([:])
         controller.overlay.onOpenMicSettings = { NSWorkspace.shared.open(MicrophoneAccess.settingsURL) }
         hotkeys.voice = (press: { controller.press($0) }, release: { controller.release($0) },
-                         toggle: { controller.toggle($0) }, cancel: { controller.cancelIfHolding($0) },
-                         interrupt: { controller.cancelIfHolding() })
+                         cancel: { controller.cancelIfHolding($0) }, interrupt: { controller.cancelIfHolding() })
         voice = controller
     }
 

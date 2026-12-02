@@ -66,7 +66,7 @@ export const zhCn: SiteContent = {
         },
         {
           id: 'speak',
-          hint: '点按右 ⌘ 开口，说完再点一下就译好；想把口水话捋顺成同一种语言，按住 Fn 说',
+          hint: '按住右 ⌘ 开口，松开就译好；想把口水话捋顺成同一种语言，按住 Fn 说',
           name: '语音输入',
           keys: ['右⌘'],
           before: '嗯，那个，先喝杯咖啡，再假装有计划。',

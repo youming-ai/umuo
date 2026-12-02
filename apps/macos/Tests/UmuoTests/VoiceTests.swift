@@ -321,11 +321,10 @@ struct VoiceControllerTests {
     @Test func 首次使用没有模型_只显示下载入口不开麦() async {
         let rig = Rig(modelReady: false)
         rig.controller.overlay.setHotkeys([:])
-        rig.controller.toggle(.translate)
+        rig.controller.press(.translate)
         await settle()
         #expect(rig.phase == .needsModel)
         #expect(rig.controller.overlay.hotkeyLabel == "R⌘")
-        #expect(rig.controller.overlay.usesToggle)
         #expect(rig.recorder.recording == nil)
         #expect(rig.presenter.visible)
         rig.controller.release(.translate)
@@ -944,15 +943,17 @@ struct VoiceRulesTests {
         #expect(labels[.translate] == "⌃⌥T")
     }
 
-    @Test func 单独使用右Command才触发语音切换() {
+    /// 与 Trancy Air 一致：按住右 ⌘ 说话、松开结束；按着它又按了别的键（⌘C 这类组合键）就取消，不会误录。
+    @Test func 按住右Command说话_松开结束_组合键取消() {
         var detector = VoiceModifier.Detector()
         let down = VoiceModifier.Input.flagsChanged(code: 0x36, flags: 0x0010_0010)
         let up = VoiceModifier.Input.flagsChanged(code: 0x36, flags: 0)
-        #expect(detector.feed(down) == nil)
-        #expect(detector.feed(up)?.1 == .toggle)
-        #expect(detector.feed(down) == nil)
-        #expect(detector.feed(.other) == nil)
+        #expect(detector.feed(down)?.1 == .hold)
+        #expect(detector.feed(up)?.1 == .release)
+        #expect(detector.feed(down)?.1 == .hold)
+        #expect(detector.feed(.other)?.1 == .cancel)
         #expect(detector.feed(up) == nil)
+        // 右 ⌘ 与左 ⌘ 一起按：不是单独的右 ⌘，不起手势
         #expect(detector.feed(.flagsChanged(code: 0x36, flags: 0x0010_0018)) == nil)
         #expect(detector.feed(up) == nil)
     }
@@ -970,15 +971,15 @@ struct VoiceRulesTests {
         }
     }
 
-    @Test @MainActor func 两次点按只结束同一个语音任务() async {
+    @Test @MainActor func 只有按下的那个语音键松开才结束录音() async {
         let rig = Rig()
-        rig.controller.toggle(.translate)
+        rig.controller.press(.translate)
         await until { rig.recorder.recording != nil }
         let session = rig.session
         #expect(rig.recorder.recording == session)
-        rig.controller.toggle(.tidy)
+        rig.controller.release(.tidy)
         #expect(rig.recorder.recording == session)
-        rig.controller.toggle(.translate)
+        rig.controller.release(.translate)
         await until { !rig.busy }
         #expect(rig.recorder.recording == nil)
         #expect(rig.transcriber.called(session))

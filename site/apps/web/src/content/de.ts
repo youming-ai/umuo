@@ -66,7 +66,7 @@ export const de: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Rechte ⌘ antippen, sprechen, erneut antippen zum Übersetzen; Fn halten, um in derselben Sprache sauber zu formulieren',
+          hint: 'Rechte ⌘ halten und sprechen, loslassen zum Übersetzen; Fn halten, um in derselben Sprache sauber zu formulieren',
           name: 'Sprache',
           keys: ['⌘ rechts'],
           before: 'Äh, also, können wir das Meeting auf Freitag verschieben',
