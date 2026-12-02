@@ -326,3 +326,33 @@ struct PanelModelTests {
             requestId: 5, text: "", provider: "", model: "", targetLang: "", wordMode: false, mode: .selection)))
     }
 }
+
+@Suite("多目标语言")
+struct PanelExtraTests {
+    @Test func 附加译文按序号累积_主译文完成后照样收尾() {
+        let state = run(.start(start),
+                        .extra(requestId: 1, index: 0, PanelExtra(targetLang: "日本語")),
+                        .delta(requestId: 1, text: "你好"),
+                        .extra(requestId: 1, index: 0, PanelExtra(targetLang: "日本語", text: "こんに")),
+                        .done(done),
+                        .extra(requestId: 1, index: 0, PanelExtra(targetLang: "日本語", text: "ちは")),
+                        .extra(requestId: 1, index: 0, PanelExtra(targetLang: "日本語", finished: true)))
+        #expect(state.translation == "你好")
+        #expect(state.extras == [PanelExtra(targetLang: "日本語", text: "こんにちは", finished: true)])
+    }
+
+    @Test func 旧请求的附加译文与新的start都不留残() {
+        let first = run(.start(start), .extra(requestId: 1, index: 0, PanelExtra(targetLang: "日本語", text: "旧")))
+        let next = run(.start(with(start) { $0.requestId = 2 }),
+                       .extra(requestId: 1, index: 0, PanelExtra(targetLang: "日本語", text: "迟到")), from: first)
+        #expect(next.extras.isEmpty)
+    }
+
+    @Test func 一种附加语言失败不影响主译文() {
+        let state = run(.start(start), .delta(requestId: 1, text: "你好"), .done(done),
+                        .extra(requestId: 1, index: 1, PanelExtra(targetLang: "한국어", finished: true, error: "超时")))
+        #expect(state.status == .done)
+        #expect(state.extras.count == 2)
+        #expect(state.extras[1].error == "超时")
+    }
+}

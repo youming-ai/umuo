@@ -1210,3 +1210,57 @@ async fn a_compose_commit_respects_privacy_mode_and_disabled_history() {
     umuo_app::history::commit_compose(&env.core, id);
     assert_eq!(env.history_count(), 0);
 }
+
+#[tokio::test]
+async fn extra_target_languages_stream_alongside_the_main_translation() {
+    let env = Env::new(|hit| match hit.path.as_str() {
+        "/openai/chat/completions" => sse(&["译文"]),
+        _ => not_found(),
+    })
+    .await;
+    env.settings(|settings| settings.extra_target_langs = vec!["ja".to_string()]);
+
+    let events = env.translate(Request::selection(SENTENCE), None).await;
+
+    // 主译文照旧 start → delta → done；附加译文另走 extra 事件：宣告、增量、收尾
+    let main: Vec<_> = names(&events)
+        .into_iter()
+        .filter(|name| *name != "translate://extra")
+        .collect();
+    assert_eq!(
+        main,
+        ["translate://start", "translate://delta", "translate://done"]
+    );
+    let extras: Vec<_> = events
+        .iter()
+        .filter(|e| e.name == "translate://extra")
+        .collect();
+    assert!(extras.len() >= 3, "宣告、增量、收尾：{extras:?}");
+    assert!(extras.iter().all(|e| e.body["index"] == 0));
+    assert_ne!(extras[0].str("targetLang"), events[0].str("targetLang"));
+    let text: String = extras.iter().map(|e| e.str("text")).collect();
+    assert_eq!(text, "译文");
+    let last = extras.last().unwrap();
+    assert_eq!(last.body["finished"], true);
+    assert!(last.body["error"].is_null());
+    // 两种语言各一次请求，各记一条历史
+    assert_eq!(env.stub.chat_hits("openai").len(), 2);
+    assert_eq!(env.history_count(), 2);
+}
+
+#[tokio::test]
+async fn silent_replace_and_word_lookups_ignore_extra_target_languages() {
+    let env = Env::new(|hit| match hit.path.as_str() {
+        "/openai/chat/completions" => sse(&["译文"]),
+        _ => not_found(),
+    })
+    .await;
+    env.settings(|settings| settings.extra_target_langs = vec!["ja".to_string()]);
+
+    let events = env.translate(silent(SENTENCE), Some("target")).await;
+
+    assert!(names(&events)
+        .iter()
+        .all(|name| *name != "translate://extra"));
+    assert_eq!(env.stub.chat_hits("openai").len(), 1, "写回只能写一种语言");
+}

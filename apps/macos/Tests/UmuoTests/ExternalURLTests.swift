@@ -61,33 +61,6 @@ struct ExternalURLTests {
         #expect(model.pendingExternalText == nil)
     }
 
-    @Test func 浮窗内OCR重译会同步最新布局() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("umuo-test-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: dir) }
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let engine = try Engine.open(configDir: dir.path, host: NoKeyHost())
-        _ = NSApplication.shared
-        let app = AppModel(arguments: [], bundleIdentifier: nil)
-        app.opened(.success(engine), settingsJson: #"{"onboardingDone":true}"#)
-        let panel = PanelController(app: app)
-        panel.session.pinned = true
-        defer {
-            panel.cancelTranslation()
-            panel.hidePanel()
-            panel.session.backend = nil
-        }
-        panel.showNearCursor()
-        panel.session.apply(.start(PanelStart(requestId: 1, text: "OCR source text", provider: "OpenAI",
-                                              model: "test", targetLang: "zh-CN", wordMode: false, mode: .ocr)))
-        panel.session.draft = "Edited OCR source text"
-        #expect(panel.session.canRetranslateDraft)
-        #expect(panel.session.layout == .sideBySide)
-
-        app.settingsApplied(settingsJson: #"{"panelLayout":"stacked"}"#, hotkeysChanged: false)
-        panel.session.retranslateDraft()
-        #expect(panel.session.layout == .stacked)
-    }
-
     @Test func 外部入口在Start前就记为等待_Esc与关闭取消的是这次请求() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("umuo-test-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }

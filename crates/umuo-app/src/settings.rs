@@ -85,6 +85,9 @@ pub struct Settings {
     pub target_lang: String,
     /// 第二目标语言：源语言与第一目标语言相同时改用它（PRD §5.2）。
     pub secondary_target_lang: String,
+    /// 额外的目标语言（多目标语言）：划词与截图翻译在第一目标语言之外同时译成这些语言，各一个请求。
+    /// 写回原处、撰写窗、按 App 记忆与查词仍只用一种语言。空 = 只译一种。
+    pub extra_target_langs: Vec<String>,
     /// 旧选中风格，仅保留配置兼容，不参与请求或新历史。
     pub style_id: String,
     /// 划词翻译的全局快捷键。默认 ⌃⌃（连按两下 ⌃），与 Trancy Air 一致，
@@ -206,6 +209,7 @@ impl Default for Settings {
             model: provider.default_model.to_string(),
             target_lang: "zh-CN".to_string(),
             secondary_target_lang: "en".to_string(),
+            extra_target_langs: Vec::new(),
             style_id: umuo_core::prompt::DEFAULT_STYLE_ID.to_string(),
             selection_hotkey: "Ctrl Ctrl".to_string(),
             silent_replace_hotkey: "Alt Alt".to_string(),

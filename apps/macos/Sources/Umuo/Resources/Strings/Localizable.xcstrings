@@ -7013,6 +7013,93 @@
       },
       "comment": "placeholders: path"
     },
+    "prefs.general.extraTargetLangs": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时译成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同時譯成"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also translate into"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同時に翻訳"
+          }
+        }
+      }
+    },
+    "prefs.general.extraTargetLangsHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "划词和截图翻译额外译成这些语言，最多 3 种，每种单独发一次请求。替换输入框仍只用目标语言。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "劃詞和截圖翻譯額外譯成這些語言，最多 3 種，每種單獨發一次請求。取代輸入框仍只用目標語言。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selection and screenshot translations also go into these languages, up to 3, each as its own request. Replacing text still uses the target language only."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択テキストとスクリーンショットの翻訳を、これらの言語にも同時に翻訳します（最大 3 つ、言語ごとに 1 回リクエスト）。入力欄の置き換えは翻訳先の言語だけを使います。"
+          }
+        }
+      }
+    },
+    "prefs.general.extraTargetLangsNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不额外翻译"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不額外翻譯"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "なし"
+          }
+        }
+      }
+    },
     "prefs.general.import": {
       "extractionState": "manual",
       "localizations": {
@@ -8068,122 +8155,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "システムに合わせるか、ライト・ダークを選択します。"
-          }
-        }
-      }
-    },
-    "prefs.general.panelLayout": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "浮窗布局"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "浮窗版面"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Panel layout"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "パネルのレイアウト"
-          }
-        }
-      }
-    },
-    "prefs.general.panelLayoutHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "翻译浮窗里原文与译文的排法。窗口拖得太窄、或查单词时，会自动改成上下排。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "翻譯浮窗裡原文與譯文的排法。視窗拖得太窄、或查單字時，會自動改成上下排。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How the translation panel arranges the original and the translation. Narrow panels and word lookups always stack."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "翻訳パネルで原文と訳文をどう並べるか。パネルが狭いときや単語検索では上下に並べます。"
-          }
-        }
-      }
-    },
-    "prefs.general.panelLayout.sideBySide": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "左右（原文在左）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "左右（原文在左）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Side by side"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "左右（原文が左）"
-          }
-        }
-      }
-    },
-    "prefs.general.panelLayout.stacked": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上下（原文在上）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上下（原文在上）"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stacked"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上下（原文が上）"
           }
         }
       }

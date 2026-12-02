@@ -18,8 +18,6 @@ struct PanelLayoutSelfTest: App {
 
     private static func run() async {
         NSApp.setActivationPolicy(.accessory)
-        let savedLayoutFollowsSettings = checkSavedLayout()
-        print("\(savedLayoutFollowsSettings ? "✓" : "✗") PanelWindow.savedLayout: 修改设置后再次显示浮窗使用所选布局")
         let session = PanelSession()
         let panelProbe = ControlFrameProbe()
         let window = PanelWindow(rootView: ControlLayoutFixture(content: PanelView(session: session), probe: panelProbe))
@@ -99,16 +97,16 @@ struct PanelLayoutSelfTest: App {
             session.actionNotice = String(repeating: "Long action notice. ", count: 80)
             await settle()
             panelControlsFit = checkControls(in: window, probe: panelProbe,
-                                          identifiers: ["panel.close", "panel.copy", "panel.actions"]) && panelControlsFit
+                                          identifiers: ["panel.pin", "panel.copy", "panel.actions"]) && panelControlsFit
             // 「已复制」比「复制」长（コピーしました、Copied）：两种标签都要放得下
             session.copiedRequestId = 2
             await settle()
             panelControlsFit = checkControls(in: window, probe: panelProbe,
-                                          identifiers: ["panel.close", "panel.copy", "panel.actions"]) && panelControlsFit
+                                          identifiers: ["panel.pin", "panel.copy", "panel.actions"]) && panelControlsFit
             session.copiedRequestId = nil
         }
-        print("\(panelControlsFit ? "✓" : "✗") PanelWindow.noticeLayout: 四语言长提示不挤出最小窗口的关闭与复制操作")
-        window.setContentSize(NSSize(width: PanelRules.sideBySideWidth, height: 440))
+        print("\(panelControlsFit ? "✓" : "✗") PanelWindow.noticeLayout: 四语言长提示不挤出最小窗口的钉住与复制操作")
+        window.setContentSize(NSSize(width: PanelRules.initialSize.width, height: 440))
         session.apply(.start(PanelStart(requestId: 3, text: "OCR source.", provider: "openai",
                                         model: "test", targetLang: "zh-CN", wordMode: false, mode: .ocr)))
         await settle()
@@ -141,10 +139,13 @@ struct PanelLayoutSelfTest: App {
                 voice.phase = phase
                 await settle()
                 // 与正式浮层同一个定高函数（`VoicePanelController.fit`）
-                let fitted = VoicePanelController.fittedHeight(voiceHosting)
-                voiceWindow.setContentSize(NSSize(width: VoicePanelController.width, height: fitted))
+                // 录音与处理中是胶囊：固定尺寸，只核验胶囊本身在窗口内
+                let capsule = VoicePanelController.isCapsule(phase, preparingEngine: false)
+                let fitted = capsule ? VoicePanelController.capsuleSize.height : VoicePanelController.fittedHeight(voiceHosting)
+                voiceWindow.setContentSize(NSSize(width: capsule ? VoicePanelController.capsuleSize.width : VoicePanelController.width,
+                                                  height: fitted))
                 await settle()
-                var identifiers = ["voice.close"]
+                var identifiers = [capsule ? "voice.capsule" : "voice.close"]
                 switch phase {
                 case .done, .undelivered, .failed: identifiers.append("voice.copy")
                 default: break
@@ -173,28 +174,8 @@ struct PanelLayoutSelfTest: App {
         }
         print("\(voiceControlsFit ? "✓" : "✗") VoicePanel.layout: 四语言录音、处理、下载、长结果与失败状态的操作均在窗口内")
 
-        exit(savedLayoutFollowsSettings && stable && resizeStable && fillsWindow && composeStable
+        exit(stable && resizeStable && fillsWindow && composeStable
              && controlsFit && panelControlsFit && ocrEditorFits && voiceControlsFit ? 0 : 1)
-    }
-
-    private static func checkSavedLayout() -> Bool {
-        let app = AppModel(arguments: [], bundleIdentifier: nil)
-        let panel = PanelController(app: app)
-        // 自检打开真实浮窗，但不认领全局 Esc。
-        panel.session.pinned = true
-        defer { panel.hidePanel() }
-        panel.showNearCursor()
-        let initiallySideBySide = panel.session.layout == .sideBySide
-        panel.hidePanel()
-
-        app.settingsApplied(settingsJson: #"{"panelLayout":"stacked"}"#, hotkeysChanged: false)
-        panel.showNearCursor()
-        let selectionUsesStacked = panel.session.layout == .stacked
-
-        app.settingsApplied(settingsJson: #"{"panelLayout":"sideBySide"}"#, hotkeysChanged: false)
-        panel.ensureShown()
-        let reuseAppliesNewLayout = panel.session.layout == .sideBySide
-        return initiallySideBySide && selectionUsesStacked && reuseAppliesNewLayout
     }
 
     private static func checkControls(in window: NSWindow, probe: ControlFrameProbe, identifiers: [String]) -> Bool {

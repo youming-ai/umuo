@@ -2,7 +2,7 @@
 //!
 //! 全是纯函数与数据，不发请求、不碰宿主——流水线（`super`）按这里的结论去执行。
 
-use umuo_core::provider;
+use umuo_core::{lang, provider};
 
 use crate::host::FocusSource;
 use crate::settings::Settings;
@@ -142,6 +142,41 @@ impl Request {
 }
 
 /// 结果卡片上的提醒：只有截断提醒（审查 M4）。
+/// 多目标语言最多同时多译几种：每种都是一次付费请求。
+// shortcut: 上限写死 3 种，设置界面同样只让选 3 种；有人要更多时改成设置项。
+pub const MAX_EXTRA_TARGETS: usize = 3;
+
+/// 多目标语言的目标排布：第一目标语言与额外语言依次排开，去重，跳过与原文同语言的。
+/// 返回（主目标，附加目标）。主目标走原有流程（词卡、历史、复制），附加目标只显示。
+/// 全被跳过（原文就是每一种目标语言）时按原规则改用第二目标语言，没有附加目标。
+pub fn split_targets(
+    source: Option<&str>,
+    primary: &str,
+    extras: &[String],
+    secondary: &str,
+) -> (String, Vec<String>) {
+    let mut targets: Vec<String> = Vec::new();
+    for code in std::iter::once(primary).chain(extras.iter().map(String::as_str)) {
+        let code = code.trim();
+        if code.is_empty() || targets.iter().any(|seen| lang::same_language(seen, code)) {
+            continue;
+        }
+        if source.is_some_and(|source| lang::same_language(source, code)) {
+            continue;
+        }
+        targets.push(code.to_string());
+    }
+    if targets.is_empty() {
+        return (
+            lang::pick_target(source, primary, Some(secondary)),
+            Vec::new(),
+        );
+    }
+    let main = targets.remove(0);
+    targets.truncate(MAX_EXTRA_TARGETS);
+    (main, targets)
+}
+
 pub(crate) fn done_warning(truncated: bool) -> Option<String> {
     truncated.then(|| "译文可能不完整：输出触到了模型的长度上限，或连接中途断开".to_string())
 }
@@ -412,5 +447,49 @@ mod truncation_warning_tests {
         // 审查 M4：半截译文照常显示，但卡片上必须说清它不完整。
         assert!(done_warning(true).unwrap().contains("不完整"));
         assert_eq!(done_warning(false), None);
+    }
+}
+
+#[cfg(test)]
+mod split_targets_tests {
+    use super::*;
+
+    fn langs(codes: &[&str]) -> Vec<String> {
+        codes.iter().map(|code| code.to_string()).collect()
+    }
+
+    #[test]
+    fn english_source_gets_every_target() {
+        let (main, extras) = split_targets(Some("en"), "zh-CN", &langs(&["ja"]), "en");
+        assert_eq!(main, "zh-CN");
+        assert_eq!(extras, ["ja"]);
+    }
+
+    #[test]
+    fn a_target_equal_to_the_source_is_skipped() {
+        // 选中的是日文：日语跳过，只译简体中文
+        let (main, extras) = split_targets(Some("ja"), "zh-CN", &langs(&["ja"]), "en");
+        assert_eq!(main, "zh-CN");
+        assert!(extras.is_empty());
+        // 原文是第一目标语言：第一个附加语言顶上来当主译文
+        let (main, extras) = split_targets(Some("zh-CN"), "zh-CN", &langs(&["ja", "ko"]), "en");
+        assert_eq!(main, "ja");
+        assert_eq!(extras, ["ko"]);
+    }
+
+    #[test]
+    fn all_skipped_falls_back_to_the_secondary_target() {
+        let (main, extras) = split_targets(Some("zh-CN"), "zh-CN", &langs(&["zh-CN"]), "en");
+        assert_eq!(main, "en");
+        assert!(extras.is_empty());
+    }
+
+    #[test]
+    fn duplicates_blanks_and_the_cap_are_applied() {
+        let extras = langs(&["ja", " ", "zh-CN", "ja", "ko", "fr", "de"]);
+        let (main, extras) = split_targets(Some("en"), "zh-CN", &extras, "en");
+        assert_eq!(main, "zh-CN");
+        assert_eq!(extras, ["ja", "ko", "fr"]);
+        assert_eq!(extras.len(), MAX_EXTRA_TARGETS);
     }
 }

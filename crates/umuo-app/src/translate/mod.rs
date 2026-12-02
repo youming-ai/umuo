@@ -16,8 +16,8 @@ use umuo_core::transport::{self, ChatTarget, ChunkTarget, StreamOptions};
 use umuo_core::{chunk, lang, prompt, provider};
 
 use crate::event::{
-    CardPayload, CardSense, DeltaPayload, DonePayload, ErrorPayload, Route, StartPayload,
-    TranslateEvent, TranslateSink,
+    CardPayload, CardSense, DeltaPayload, DonePayload, ErrorPayload, ExtraPayload, Route,
+    StartPayload, TranslateEvent, TranslateSink,
 };
 use crate::host::{FocusSource, Host};
 use crate::requests::Ticket;
@@ -137,13 +137,35 @@ async fn translate(
         .and_then(|app| settings.app_target_langs.get(app))
         .cloned();
 
-    let target_code = lang::resolve_target(
-        request.target_override.as_deref(),
-        remembered.as_deref(),
-        source,
-        &settings.target_lang,
-        Some(&settings.secondary_target_lang),
-    );
+    // 单选一个词（≤3 个词）时走词卡（PRD §5.2），其余的走普通翻译。
+    // 判定与 Prompt 都来自核心层的同一份实现，客户端不重复写一遍。
+    // 原地替换要把结果写回用户的输入框：那里要的是译文，词卡 JSON 绝不能写进去。
+    let word_mode = mode == Mode::Selection && umuo_core::word_card::is_word_mode(text);
+
+    // 多目标语言只用于只显示的划词与截图翻译：写回原处只能写一种，撰写窗显式选了语言、
+    // 按 App 记忆、查词都是「一种语言」的语义，照旧走原规则。
+    let multi = matches!(mode, Mode::Selection | Mode::Ocr)
+        && !word_mode
+        && !per_app
+        && request.target_override.is_none()
+        && !settings.extra_target_langs.is_empty();
+    let (target_code, extra_targets) = if multi {
+        split_targets(
+            source,
+            &settings.target_lang,
+            &settings.extra_target_langs,
+            &settings.secondary_target_lang,
+        )
+    } else {
+        let target = lang::resolve_target(
+            request.target_override.as_deref(),
+            remembered.as_deref(),
+            source,
+            &settings.target_lang,
+            Some(&settings.secondary_target_lang),
+        );
+        (target, Vec::new())
+    };
 
     // 用户为这个 App 手动选过语言：记下来，下次不用再选（PRD §5.4）。
     // **不做隐式学习**：只记用户明确选过的，因为"我们记住了什么"必须能被看见和删掉。
@@ -172,10 +194,6 @@ async fn translate(
         target_lang: &target_name,
     };
 
-    // 单选一个词（≤3 个词）时走词卡（PRD §5.2），其余的走普通翻译。
-    // 判定与 Prompt 都来自核心层的同一份实现，客户端不重复写一遍。
-    // 原地替换要把结果写回用户的输入框：那里要的是译文，词卡 JSON 绝不能写进去。
-    let word_mode = mode == Mode::Selection && umuo_core::word_card::is_word_mode(text);
     // 写回时原文已是目标语言就原样输出，不能像浮窗那样给一句释义（会替换掉用户的原文）。
     let build_request = if mode.write_back() {
         prompt::build_write_back_request
@@ -201,194 +219,341 @@ async fn translate(
     }
     send(deps.sink, route, start);
 
-    let options = StreamOptions {
-        timeout: transport::DEFAULT_TIMEOUT,
-        cancel: Some(&ticket.cancel),
-        allow_empty: false,
-    };
-    let context_tokens = provider::context_window_for(&model);
-
-    // PRD §6.3：超过模型上下文 70%，或译文装不进一次请求的输出上限时，
-    // 按段落切分**并发**请求，结果按顺序合并。词卡模式永不切分：它处理的本来就是 ≤3 个词。
-    let outcome = if !word_mode && chunk::needs_splitting(text, context_tokens) {
-        let budget = chunk::char_budget(context_tokens, chunk::cjk_ratio(text));
-        // 每片原文单独放入 user 消息，使用相同的内部系统指令。
-        // 分隔符随片一起带上，合并译文时还原原文的段间空行。
-        let pieces = chunk::split(text, budget);
-        let requests: Vec<_> = pieces
-            .iter()
-            .map(|piece| build_request(&vars, &piece.text))
-            .collect();
-        let separators: Vec<String> = pieces.into_iter().map(|piece| piece.separator).collect();
-        let mut sink = |delta: &str| {
-            send(
-                deps.sink,
-                route,
-                DeltaPayload {
-                    text: delta.to_string(),
-                },
-            );
+    // 附加目标语言与主译文并发：先把附加请求要用的东西各拷一份，主译文那边可以照旧把它们移走。
+    let extras = run_extras(
+        deps,
+        route,
+        ticket,
+        ExtraJob {
+            targets: extra_targets,
+            text,
+            source: source.map(str::to_string),
+            source_name: source_name.clone(),
+            provider,
+            base_url: base_url.clone(),
+            model: model.clone(),
+            api_key: api_key.clone(),
+            mode,
+            app_name: app_name.clone(),
+        },
+    );
+    let primary = async {
+        let options = StreamOptions {
+            timeout: transport::DEFAULT_TIMEOUT,
+            cancel: Some(&ticket.cancel),
+            allow_empty: false,
         };
-        transport::stream_chunks(
-            &state.client,
-            &ChunkTarget {
-                provider: &provider,
-                base_url: base_url.as_deref(),
-                model: &model,
-                api_key: &api_key,
-            },
-            &requests,
-            &separators,
-            &options,
-            &mut sink,
-        )
-        .await?
-    } else {
-        let mut sink = |delta: &str| {
-            // 词卡模式下模型返回的是 JSON，**不能**把它逐字打到界面上——
-            // 用户会看到 `{"word":"hello","senses":[{"part_of_speech"` 这种半截结构。
-            // 等整段回来解析成词卡再一次性推给前端。
-            if word_mode {
-                return;
-            }
-            send(
-                deps.sink,
-                route,
-                DeltaPayload {
-                    text: delta.to_string(),
-                },
-            );
-        };
-        transport::stream_chat(
-            &state.client,
-            &ChatTarget {
-                provider: &provider,
-                base_url: base_url.as_deref(),
-                model: &model,
-                api_key: &api_key,
-                chat: &chat,
-            },
-            &options,
-            &mut sink,
-        )
-        .await?
-    };
+        let context_tokens = provider::context_window_for(&model);
 
-    if ticket.cancel.load(std::sync::atomic::Ordering::Relaxed) {
-        return Err(CoreError::Cancelled);
-    }
-
-    // 静默翻译在这里把结果写回原处。上面任何失败都已经提前返回、没碰用户的内容，
-    // 这是 §5.4「失败时不修改原文」的落点：不是靠 try/finally，而是靠「只有成功才走到这里」。
-    let replaced = match request.focus_source {
-        Some(source) if mode.write_back() => {
-            // 半截译文不能替换原文（审查 M4）。
-            if outcome.truncated {
-                return Err(CoreError::Truncated);
-            }
-            // 只有空白的「译文」同样不能写回：传输层只拦完全为空的流，模型只回一个换行时
-            // 会走到这里，写回就把用户选中的原文换成了空白。
-            if outcome.text.trim().is_empty() {
-                return Err(CoreError::BadResponse {
-                    detail: "模型只返回了空白，没有替换原文".to_string(),
-                });
-            }
-            write_back_focus(
-                &*deps.core.host,
-                guard,
-                source,
-                &request.text,
-                &outcome.text,
-            )?;
-            true
-        }
-        _ => false,
-    };
-
-    // 词卡：解析成功后发结构化卡片；解析失败**降级为纯文本**（PRD §6.5）。
-    // 降级时必须把原文补发一次——词卡模式下我们抑制了流式增量，
-    // 否则界面上会是一片空白，用户以为翻译没出结果。
-    let history_text = if word_mode {
-        match umuo_core::word_card::parse(&outcome.text) {
-            Ok(card) => {
-                send(
-                    deps.sink,
-                    route,
-                    CardPayload {
-                        word: card.word.clone(),
-                        phonetic: card.phonetic.clone(),
-                        senses: card
-                            .senses
-                            .iter()
-                            .map(|sense| CardSense {
-                                part_of_speech: sense.part_of_speech.clone(),
-                                definition: sense.definition.clone(),
-                            })
-                            .collect(),
-                    },
-                );
-                // 历史里放用户真正读到的那句释义，而不是一整段 JSON。
-                card.senses
-                    .first()
-                    .map(|sense| sense.definition.clone())
-                    .unwrap_or_else(|| card.word.clone())
-            }
-            Err(_) => {
+        // PRD §6.3：超过模型上下文 70%，或译文装不进一次请求的输出上限时，
+        // 按段落切分**并发**请求，结果按顺序合并。词卡模式永不切分：它处理的本来就是 ≤3 个词。
+        let outcome = if !word_mode && chunk::needs_splitting(text, context_tokens) {
+            let budget = chunk::char_budget(context_tokens, chunk::cjk_ratio(text));
+            // 每片原文单独放入 user 消息，使用相同的内部系统指令。
+            // 分隔符随片一起带上，合并译文时还原原文的段间空行。
+            let pieces = chunk::split(text, budget);
+            let requests: Vec<_> = pieces
+                .iter()
+                .map(|piece| build_request(&vars, &piece.text))
+                .collect();
+            let separators: Vec<String> = pieces.into_iter().map(|piece| piece.separator).collect();
+            let mut sink = |delta: &str| {
                 send(
                     deps.sink,
                     route,
                     DeltaPayload {
-                        text: outcome.text.clone(),
+                        text: delta.to_string(),
                     },
                 );
-                outcome.text.clone()
+            };
+            transport::stream_chunks(
+                &state.client,
+                &ChunkTarget {
+                    provider: &provider,
+                    base_url: base_url.as_deref(),
+                    model: &model,
+                    api_key: &api_key,
+                },
+                &requests,
+                &separators,
+                &options,
+                &mut sink,
+            )
+            .await?
+        } else {
+            let mut sink = |delta: &str| {
+                // 词卡模式下模型返回的是 JSON，**不能**把它逐字打到界面上——
+                // 用户会看到 `{"word":"hello","senses":[{"part_of_speech"` 这种半截结构。
+                // 等整段回来解析成词卡再一次性推给前端。
+                if word_mode {
+                    return;
+                }
+                send(
+                    deps.sink,
+                    route,
+                    DeltaPayload {
+                        text: delta.to_string(),
+                    },
+                );
+            };
+            transport::stream_chat(
+                &state.client,
+                &ChatTarget {
+                    provider: &provider,
+                    base_url: base_url.as_deref(),
+                    model: &model,
+                    api_key: &api_key,
+                    chat: &chat,
+                },
+                &options,
+                &mut sink,
+            )
+            .await?
+        };
+
+        if ticket.cancel.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err(CoreError::Cancelled);
+        }
+
+        // 静默翻译在这里把结果写回原处。上面任何失败都已经提前返回、没碰用户的内容，
+        // 这是 §5.4「失败时不修改原文」的落点：不是靠 try/finally，而是靠「只有成功才走到这里」。
+        let replaced = match request.focus_source {
+            Some(source) if mode.write_back() => {
+                // 半截译文不能替换原文（审查 M4）。
+                if outcome.truncated {
+                    return Err(CoreError::Truncated);
+                }
+                // 只有空白的「译文」同样不能写回：传输层只拦完全为空的流，模型只回一个换行时
+                // 会走到这里，写回就把用户选中的原文换成了空白。
+                if outcome.text.trim().is_empty() {
+                    return Err(CoreError::BadResponse {
+                        detail: "模型只返回了空白，没有替换原文".to_string(),
+                    });
+                }
+                write_back_focus(
+                    &*deps.core.host,
+                    guard,
+                    source,
+                    &request.text,
+                    &outcome.text,
+                )?;
+                true
+            }
+            _ => false,
+        };
+
+        // 词卡：解析成功后发结构化卡片；解析失败**降级为纯文本**（PRD §6.5）。
+        // 降级时必须把原文补发一次——词卡模式下我们抑制了流式增量，
+        // 否则界面上会是一片空白，用户以为翻译没出结果。
+        let history_text = if word_mode {
+            match umuo_core::word_card::parse(&outcome.text) {
+                Ok(card) => {
+                    send(
+                        deps.sink,
+                        route,
+                        CardPayload {
+                            word: card.word.clone(),
+                            phonetic: card.phonetic.clone(),
+                            senses: card
+                                .senses
+                                .iter()
+                                .map(|sense| CardSense {
+                                    part_of_speech: sense.part_of_speech.clone(),
+                                    definition: sense.definition.clone(),
+                                })
+                                .collect(),
+                        },
+                    );
+                    // 历史里放用户真正读到的那句释义，而不是一整段 JSON。
+                    card.senses
+                        .first()
+                        .map(|sense| sense.definition.clone())
+                        .unwrap_or_else(|| card.word.clone())
+                }
+                Err(_) => {
+                    send(
+                        deps.sink,
+                        route,
+                        DeltaPayload {
+                            text: outcome.text.clone(),
+                        },
+                    );
+                    outcome.text.clone()
+                }
+            }
+        } else {
+            outcome.text.clone()
+        };
+
+        // 记历史。放在 done 之前：浮窗显示与落库是同一次成功的两个后果，
+        // 而落库失败只打日志、不影响用户看到译文。
+        // 截断的不进历史：历史里的译文会被当成完整结果复制、再利用。
+        // 撰写窗边打边翻，这里只暂存，用户提交那一版时才记（`history::commit_compose`）。
+        if !outcome.truncated {
+            let draft = crate::history::Draft {
+                source_text: text.to_string(),
+                translated_text: history_text,
+                source_lang: source.map(str::to_string),
+                target_lang: target_name.clone(),
+                provider_id: provider.id.to_string(),
+                model: model.clone(),
+                style_id: prompt::DEFAULT_STYLE_ID.to_string(),
+                scene: mode.as_str().to_string(),
+                source_app: app_name,
+                input_tokens: outcome.usage.input_tokens,
+                output_tokens: outcome.usage.output_tokens,
+                estimated: outcome.usage.estimated,
+            };
+            if mode == Mode::Compose {
+                crate::history::hold_compose(deps.core, route.request_id, draft);
+            } else {
+                crate::history::record(deps.core, draft);
             }
         }
-    } else {
-        outcome.text.clone()
+
+        send(
+            deps.sink,
+            route,
+            DonePayload {
+                warning: done_warning(outcome.truncated),
+                model,
+                input_tokens: outcome.usage.input_tokens,
+                output_tokens: outcome.usage.output_tokens,
+                estimated: outcome.usage.estimated,
+                first_token_ms: outcome.first_token_ms,
+                total_ms: outcome.total_ms,
+                replaced,
+            },
+        );
+        Ok(())
     };
+    let (result, ()) = futures_util::future::join(primary, extras).await;
+    result
+}
 
-    // 记历史。放在 done 之前：浮窗显示与落库是同一次成功的两个后果，
-    // 而落库失败只打日志、不影响用户看到译文。
-    // 截断的不进历史：历史里的译文会被当成完整结果复制、再利用。
-    // 撰写窗边打边翻，这里只暂存，用户提交那一版时才记（`history::commit_compose`）。
-    if !outcome.truncated {
-        let draft = crate::history::Draft {
-            source_text: text.to_string(),
-            translated_text: history_text,
-            source_lang: source.map(str::to_string),
-            target_lang: target_name.clone(),
-            provider_id: provider.id.to_string(),
-            model: model.clone(),
-            style_id: prompt::DEFAULT_STYLE_ID.to_string(),
-            scene: mode.as_str().to_string(),
-            source_app: app_name,
-            input_tokens: outcome.usage.input_tokens,
-            output_tokens: outcome.usage.output_tokens,
-            estimated: outcome.usage.estimated,
-        };
-        if mode == Mode::Compose {
-            crate::history::hold_compose(deps.core, route.request_id, draft);
-        } else {
-            crate::history::record(deps.core, draft);
-        }
-    }
+/// 一组附加目标语言的请求要用的东西（各自拥有，与主译文并发时不互相借用）。
+struct ExtraJob<'a> {
+    targets: Vec<String>,
+    text: &'a str,
+    source: Option<String>,
+    source_name: Option<String>,
+    provider: provider::Provider,
+    base_url: Option<String>,
+    model: String,
+    api_key: String,
+    mode: Mode,
+    app_name: Option<String>,
+}
 
-    send(
-        deps.sink,
-        route,
-        DonePayload {
-            warning: done_warning(outcome.truncated),
-            model,
-            input_tokens: outcome.usage.input_tokens,
-            output_tokens: outcome.usage.output_tokens,
-            estimated: outcome.usage.estimated,
-            first_token_ms: outcome.first_token_ms,
-            total_ms: outcome.total_ms,
-            replaced,
-        },
-    );
-    Ok(())
+/// 附加目标语言：每种一个并发请求，只显示、不写回、不出词卡。各自报完成或出错，不影响主译文；
+/// 每段必定以 `finished` 收尾（取消时不带错误）。成功的各记一条历史。
+async fn run_extras(deps: &Deps<'_>, route: Route, ticket: &Ticket, job: ExtraJob<'_>) {
+    let context_tokens = provider::context_window_for(&job.model);
+    let job = &job;
+    let requests = job
+        .targets
+        .iter()
+        .enumerate()
+        .map(|(index, code)| async move {
+            let target_name = lang::display_name(code);
+            let event =
+                |text: String, finished: bool, warning: Option<String>, error: Option<String>| {
+                    send(
+                        deps.sink,
+                        route,
+                        ExtraPayload {
+                            index: index as u32,
+                            target_lang: target_name.clone(),
+                            text,
+                            finished,
+                            warning,
+                            error,
+                        },
+                    );
+                };
+            event(String::new(), false, None, None);
+            let vars = prompt::PromptVars {
+                source_lang: job.source_name.as_deref(),
+                target_lang: &target_name,
+            };
+            let options = StreamOptions {
+                timeout: transport::DEFAULT_TIMEOUT,
+                cancel: Some(&ticket.cancel),
+                allow_empty: false,
+            };
+            let mut sink = |delta: &str| event(delta.to_string(), false, None, None);
+            let result = if chunk::needs_splitting(job.text, context_tokens) {
+                let budget = chunk::char_budget(context_tokens, chunk::cjk_ratio(job.text));
+                let pieces = chunk::split(job.text, budget);
+                let requests: Vec<_> = pieces
+                    .iter()
+                    .map(|piece| prompt::build_translation_request(&vars, &piece.text))
+                    .collect();
+                let separators: Vec<String> =
+                    pieces.into_iter().map(|piece| piece.separator).collect();
+                transport::stream_chunks(
+                    &deps.core.client,
+                    &ChunkTarget {
+                        provider: &job.provider,
+                        base_url: job.base_url.as_deref(),
+                        model: &job.model,
+                        api_key: &job.api_key,
+                    },
+                    &requests,
+                    &separators,
+                    &options,
+                    &mut sink,
+                )
+                .await
+            } else {
+                let chat = prompt::build_translation_request(&vars, job.text);
+                transport::stream_chat(
+                    &deps.core.client,
+                    &ChatTarget {
+                        provider: &job.provider,
+                        base_url: job.base_url.as_deref(),
+                        model: &job.model,
+                        api_key: &job.api_key,
+                        chat: &chat,
+                    },
+                    &options,
+                    &mut sink,
+                )
+                .await
+            };
+            // 每一段都必定收尾（取消时也发一次空的收尾）：宿主等全部收尾才关掉这次请求的事件流
+            if ticket.cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                event(String::new(), true, None, None);
+                return;
+            }
+            match result {
+                Ok(outcome) => {
+                    if !outcome.truncated {
+                        crate::history::record(
+                            deps.core,
+                            crate::history::Draft {
+                                source_text: job.text.to_string(),
+                                translated_text: outcome.text.clone(),
+                                source_lang: job.source.clone(),
+                                target_lang: target_name.clone(),
+                                provider_id: job.provider.id.to_string(),
+                                model: job.model.clone(),
+                                style_id: prompt::DEFAULT_STYLE_ID.to_string(),
+                                scene: job.mode.as_str().to_string(),
+                                source_app: job.app_name.clone(),
+                                input_tokens: outcome.usage.input_tokens,
+                                output_tokens: outcome.usage.output_tokens,
+                                estimated: outcome.usage.estimated,
+                            },
+                        );
+                    }
+                    event(String::new(), true, done_warning(outcome.truncated), None);
+                }
+                Err(CoreError::Cancelled) => event(String::new(), true, None, None),
+                Err(error) => event(String::new(), true, None, Some(error.to_string())),
+            }
+        });
+    futures_util::future::join_all(requests).await;
 }
 
 /// 静默翻译的写回（PRD §5.4）：按读取时的来源替换选区或整个输入框。

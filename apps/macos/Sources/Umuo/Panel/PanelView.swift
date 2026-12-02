@@ -1,7 +1,8 @@
 import SwiftUI
 import UmuoCore
 
-/// 翻译浮窗：原文、译文与操作分区，状态留在各自的内容区域。
+/// 翻译浮窗：一张阅读面，原文在上（次要色）、译文在下（正文色加粗），右上角一排小图标。
+/// 没有标题栏、分区小标题和底部工具栏；设置、撰写窗、计量与关闭收在右键菜单里，Esc 或点浮窗外部收起。
 /// 窗口行为由 AppKit 外壳负责，操作与请求归属仍由 `PanelSession` 决定。
 struct PanelView: View {
     @Bindable var session: PanelSession
@@ -9,15 +10,9 @@ struct PanelView: View {
     private var t: Translate { session.t }
     private var state: PanelState { session.state }
 
-    /// 这一次是否左右排（滚动区两侧各留 10pt 边距，加回去就是窗口宽度）。
-    private var sideBySide: Bool {
-        PanelLayout.showsSideBySide(session.layout, hasSource: !state.source.isEmpty,
-                                    wordMode: state.wordMode || state.card != nil, width: session.viewport.width + 20)
-    }
-
     var body: some View {
         VStack(spacing: 0) {
-            header
+            actionBar
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     content
@@ -28,10 +23,10 @@ struct PanelView: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { session.measuredViewport($0) }
                 .frame(maxHeight: .infinity, alignment: .top)
-                .readingSurface()
-                .padding(.horizontal, 10)
-            toolbar
         }
+        .readingSurface()
+        .padding(6)
+        .contextMenu { moreMenu }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { session.measuredRoot($0) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(t("panel.resultAria"))
@@ -66,116 +61,147 @@ struct PanelView: View {
         }
     }
 
-    // MARK: - 顶栏：标题与窗口操作
+    // MARK: - 右上角的图标：朗读、替换、复制、钉住
 
-    private var header: some View {
-        HStack(spacing: 8) {
-            Label(t("panel.title"), systemImage: "character.bubble")
-                .font(.headline)
-                .lineLimit(1)
-                .allowsHitTesting(false)
+    private var actionBar: some View {
+        HStack(spacing: 0) {
+            // 主译文完成后附加译文可能还在流：一起算「还在翻」
+            if state.status == .streaming || (state.status == .done && state.extras.contains { !$0.finished }) {
+                ProgressView().controlSize(.mini).accessibilityLabel(t("panel.translating"))
+                    .padding(.leading, 8)
+            }
             Spacer(minLength: 0)
+            if session.hasContent { speakMenu }
+            if session.canReplace {
+                PanelButton(t("panel.replace"), systemImage: "arrow.left.arrow.right") { session.replace() }
+                    .help(t("panel.replaceHint"))
+                    .keyboardShortcut(.return, modifiers: .command)
+            }
+            if session.canCopy {
+                PanelButton(session.copied ? t("panel.copied") : t("panel.copy"),
+                            systemImage: session.copied ? "checkmark" : "doc.on.doc") { session.copy() }
+                    .floatingControl("panel.copy")
+                    // 浮窗成为 key（点进可改原文、或读屏聚焦）时才生效，不注册全局键、不抢源应用的 ⌘C；
+                    // 原文可编辑时把 ⌘C 留给文本框复制选区
+                    .keyboardShortcut(session.editableSource ? nil : KeyboardShortcut("c", modifiers: .command))
+            }
             PanelButton(session.pinned ? t("panel.pinned") : t("panel.pin"),
                         systemImage: session.pinned ? "pin.fill" : "pin",
                         tint: session.pinned ? .accentColor : nil) { session.togglePin() }
                 .help(t("panel.pinHint"))
-            PanelButton(t("panel.settings"), systemImage: "gearshape") { session.openSettings() }
-            PanelButton(t("panel.collapseAria"), systemImage: "xmark") { session.close() }
-                .floatingControl("panel.close")
+                .floatingControl("panel.pin")
         }
-        .padding(.horizontal, 14).padding(.vertical, 8)
+        .padding(.horizontal, 6).padding(.top, 6)
         // 拖动区垫在底下：只有直接按在空白处才拖窗口，按钮照常可点
         .background(WindowDragHandle())
+        .floatingControl("panel.actions")
     }
 
-    // MARK: - 正文：原文、译文或词卡、出错块
-
-    /// 左右布局：原文在左、译文在右，两栏共用一个滚动区，中间一条分隔线。
-    /// 上下布局（设置选了上下、窗口太窄、没有原文、查词）：原文在上，默认三行可展开；译文在下。
-    @ViewBuilder private var content: some View {
-        if sideBySide {
-            HStack(alignment: .top, spacing: 1) {
-                sourceBlock(truncates: false).frame(maxWidth: .infinity, alignment: .topLeading)
-                translationBlock.frame(maxWidth: .infinity, alignment: .topLeading)
+    /// 点按直接朗读译文，旁边的小箭头展开「朗读原文 / 停止」：系统的分体菜单按钮
+    private var speakMenu: some View {
+        Menu {
+            if !state.source.isEmpty {
+                Button(t("panel.speakSource")) { session.speak(state.source) }
             }
-            // 分隔线跟着两栏中较高的那栏一起长
-            .overlay {
-                Rectangle().fill(Color(nsColor: .separatorColor)).frame(width: 1).padding(.vertical, 16)
-                    .accessibilityHidden(true)
+            if !state.translation.isEmpty {
+                Button(t("panel.speakTranslation")) { session.speak(state.translation) }
             }
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                if !state.source.isEmpty {
-                    sourceBlock(truncates: true)
-                    Divider().padding(.horizontal, 16)
-                }
-                translationBlock
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Divider()
+            Button(t("panel.stop")) { session.stopSpeaking() }
+        } label: {
+            Label(t("panel.speakTranslation"), systemImage: "speaker.wave.2")
+        } primaryAction: {
+            if !state.translation.isEmpty { session.speak(state.translation) } else { session.speak(state.source) }
         }
+        .menuStyle(.borderlessButton).labelStyle(.iconOnly).fixedSize()
+        .frame(minWidth: 28, minHeight: 28)
+        .help(t("panel.speakTranslation"))
     }
 
-    private func sourceBlock(truncates: Bool) -> some View {
+    /// 右键菜单：图标栏放不下的次要操作，以及模型与计量信息。
+    @ViewBuilder private var moreMenu: some View {
+        if session.hasContent {
+            Button(t("panel.compose")) { session.openCompose() }
+        }
+        Button(t("panel.settings")) { session.openSettings() }
+        if let metrics = metricsLine(state.metrics, t) {
+            Divider()
+            Text(state.provider.isEmpty ? metrics : "\(state.provider) · \(metrics)")
+        }
+        Divider()
+        Button(t("panel.collapseAria")) { session.close() }
+    }
+
+    // MARK: - 正文：原文（次要色）、译文或词卡、出错块
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TranslationSectionTitle(title: t("panel.source"))
-            if session.editableSource {
-                ocrEditor
-            } else if truncates {
-                sourceText
-            } else {
-                Text(state.source)
-                    .font(.callout).foregroundStyle(Color.primary)
-                    .lineSpacing(3)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
+            if !state.source.isEmpty {
+                if session.editableSource { ocrEditor } else { sourceText }
             }
+            translationBlock
         }
-        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 16)
     }
 
-    private var translationBlock: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                TranslationSectionTitle(title: state.targetLang.isEmpty ? t("panel.translation") : Languages.label(state.targetLang))
-                    .layoutPriority(1)
-                Spacer(minLength: 0)
-                if state.status == .streaming {
-                    ProgressView().controlSize(.mini).accessibilityLabel(t("panel.translating"))
-                }
-                if !state.provider.isEmpty {
-                    Text(state.provider).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                        .help(state.statusLine(t))
-                }
-            }
-            if state.status == .streaming, state.translation.isEmpty {
+    /// 主译文；多目标语言时下面依次是附加译文，每段上方一个小小的语言名（只有一种语言时不标）。
+    @ViewBuilder private var translationBlock: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if !state.extras.isEmpty, !state.targetLang.isEmpty { languageTag(state.targetLang) }
+            if state.status == .streaming, state.translation.isEmpty, state.card == nil {
                 Text(t("panel.translating")).font(.body).foregroundStyle(.secondary)
             }
             if let card = state.card {
                 WordCardView(card: card, t: t) { session.speak(card.word) }
             } else if !state.translation.isEmpty {
-                Text(state.translation)
-                    .font(.body).foregroundStyle(.primary)
-                    .lineSpacing(5)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
+                translationText(state.translation)
             }
             if let error = session.errorText { errorBlock(error) }
         }
-        .padding(16)
+        ForEach(state.extras.indices, id: \.self) { index in
+            extraBlock(state.extras[index])
+        }
     }
 
-    /// 只读原文：默认三行，放不下时给「展开原文 / 收起原文」。
+    private func extraBlock(_ extra: PanelExtra) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            languageTag(extra.targetLang)
+            if extra.text.isEmpty, !extra.finished {
+                Text(t("panel.translating")).font(.body).foregroundStyle(.secondary)
+            }
+            if !extra.text.isEmpty { translationText(extra.text) }
+            if let error = extra.error { ErrorLine(message: error) }
+            if let warning = extra.warning { NoticeLine(text: warning, systemImage: "exclamationmark.triangle.fill") }
+        }
+        .padding(.top, 6)
+    }
+
+    private func languageTag(_ language: String) -> some View {
+        Text(Languages.label(language)).font(.caption).foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func translationText(_ text: String) -> some View {
+        Text(text)
+            .font(.body.weight(.semibold)).foregroundStyle(.primary)
+            .lineSpacing(5)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// 只读原文：次要色，默认三行，放不下时给「展开原文 / 收起原文」。
     private var sourceText: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(state.source)
-                .font(.callout).foregroundStyle(Color.primary)
+                .font(.body).foregroundStyle(.secondary)
                 .lineSpacing(3)
                 .lineLimit(session.sourceExpanded ? nil : 3)
                 .textSelection(.enabled)
                 // 实测是否被截断：同宽下完整原文能装进这块高度就选第一个分支，否则落到第二个
                 .background {
                     ViewThatFits(in: .vertical) {
-                        Text(state.source).font(.callout).lineSpacing(3)
+                        Text(state.source).font(.body).lineSpacing(3)
                             .fixedSize(horizontal: false, vertical: true).hidden()
                             .onAppear { session.sourceTruncated = false }
                         Color.clear.onAppear { session.sourceTruncated = true }
@@ -222,57 +248,6 @@ struct PanelView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    // MARK: - 底部工具栏：内容操作与复制；计量收在详情提示里
-
-    private var toolbar: some View {
-        HStack(spacing: 6) {
-            if session.hasContent {
-                // 点按直接朗读译文，旁边的小箭头展开「朗读原文 / 停止」：系统的分体菜单按钮
-                Menu {
-                    if !state.source.isEmpty {
-                        Button(t("panel.speakSource")) { session.speak(state.source) }
-                    }
-                    if !state.translation.isEmpty {
-                        Button(t("panel.speakTranslation")) { session.speak(state.translation) }
-                    }
-                    Divider()
-                    Button(t("panel.stop")) { session.stopSpeaking() }
-                } label: {
-                    Label(t("panel.speakTranslation"), systemImage: "speaker.wave.2")
-                } primaryAction: {
-                    if !state.translation.isEmpty { session.speak(state.translation) } else { session.speak(state.source) }
-                }
-                .menuStyle(.borderlessButton).labelStyle(.iconOnly).fixedSize()
-                .frame(minWidth: 28, minHeight: 28)
-                .help(t("panel.speakTranslation"))
-                if session.canReplace {
-                    PanelButton(t("panel.replace"), systemImage: "arrow.left.arrow.right") { session.replace() }
-                        .help(t("panel.replaceHint"))
-                        .keyboardShortcut(.return, modifiers: .command)
-                }
-                PanelButton(t("panel.compose"), systemImage: "square.and.pencil") { session.openCompose() }
-            }
-            Spacer(minLength: 4)
-            if let metrics = metricsLine(state.metrics, t) {
-                Image(systemName: "info.circle")
-                    .foregroundStyle(.secondary)
-                    .help(metrics)
-                    .accessibilityLabel(metrics)
-            }
-            if session.canCopy {
-                PanelButton(session.copied ? t("panel.copied") : t("panel.copy"),
-                            systemImage: session.copied ? "checkmark" : "doc.on.doc",
-                            iconOnly: false, prominent: true) { session.copy() }
-                    .floatingControl("panel.copy")
-                    // 浮窗成为 key（点进可改原文、或读屏聚焦）时才生效，不注册全局键、不抢源应用的 ⌘C；
-                    // 原文可编辑时把 ⌘C 留给文本框复制选区
-                    .keyboardShortcut(session.editableSource ? nil : KeyboardShortcut("c", modifiers: .command))
-            }
-        }
-        .padding(.horizontal, 14).padding(.vertical, 8)
-        .floatingControl("panel.actions")
     }
 }
 

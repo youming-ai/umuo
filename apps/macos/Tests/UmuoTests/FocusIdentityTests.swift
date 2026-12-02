@@ -64,7 +64,7 @@ struct FocusIdentityTests {
     @Test func 最后核对_焦点换了元素() {
         let probe = FakeTextProbe() // 现在聚焦的是 pid 42 的元素
         let earlier = AXUIElementCreateApplication(555_555)
-        #expect(ReplaceSelection.finalCheck(earlier, original: "原文", probe: probe)?.key == "error.targetChanged")
+        #expect(ReplaceSelection.finalCheck(earlier, original: "原文", probe: probe)?.key == "error.selectionChanged")
     }
 
     @Test func 最后核对_进了密码框() {

@@ -14,6 +14,33 @@ enum AX {
         return (value as! AXUIElement)
     }
 
+    /// 选区在屏幕上的外框（AX 坐标：原点在主屏左上）。应用不支持按范围取外框（Electron、部分网页视图）时为 nil。
+    static func selectionBounds(_ element: AXUIElement) -> CGRect? {
+        guard var range = selectedRange(element), range.length > 0,
+              let parameter = AXValueCreate(.cfRange, &range) else { return nil }
+        var value: CFTypeRef?
+        var rect = CGRect.zero
+        guard AXUIElementCopyParameterizedAttributeValue(
+            element, kAXBoundsForRangeParameterizedAttribute as CFString, parameter, &value
+        ) == .success, let value, CFGetTypeID(value) == AXValueGetTypeID(),
+            AXValueGetValue(value as! AXValue, .cgRect, &rect) else { return nil }
+        return rect
+    }
+
+    /// 控件在屏幕上的外框（AX 坐标）。整框替换时拿它当锚点。
+    static func frame(_ element: AXUIElement) -> CGRect? {
+        var position = CGPoint.zero, size = CGSize.zero
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXPositionAttribute as CFString, &value) == .success,
+              let point = value, CFGetTypeID(point) == AXValueGetTypeID(),
+              AXValueGetValue(point as! AXValue, .cgPoint, &position) else { return nil }
+        value = nil
+        guard AXUIElementCopyAttributeValue(element, kAXSizeAttribute as CFString, &value) == .success,
+              let extent = value, CFGetTypeID(extent) == AXValueGetTypeID(),
+              AXValueGetValue(extent as! AXValue, .cgSize, &size) else { return nil }
+        return CGRect(origin: position, size: size)
+    }
+
     static func selectedRange(_ element: AXUIElement) -> CFRange? {
         var value: CFTypeRef?
         var range = CFRange()

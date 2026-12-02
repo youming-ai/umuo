@@ -81,6 +81,34 @@ struct PanelRulesTests {
         #expect(frame.minX == 414 && frame.maxY == 582)
     }
 
+    @Test func 贴着原文放_先下方_下方放不下翻到上方() {
+        let words = CGRect(x: 300, y: 600, width: 200, height: 24)
+        let below = PanelRules.placement(anchor: words, size: size, visible: screen).frame
+        #expect(below.minX == 300 && below.maxY == 600 - PanelRules.anchorGap)
+        let low = CGRect(x: 300, y: 120, width: 200, height: 24)
+        let placement = PanelRules.placement(anchor: low, size: size, visible: screen)
+        #expect(placement.growsUp && placement.frame.minY == 144 + PanelRules.anchorGap)
+        // 浮窗不盖住原文
+        #expect(!placement.frame.intersects(low))
+    }
+
+    @Test func 原文外框的坐标换算与取舍() {
+        // AX 原点在主屏左上：y=100、高 20 的选区，在 900 高的主屏上底边是 900-120
+        #expect(PanelRules.appKitRect(fromAX: CGRect(x: 10, y: 100, width: 50, height: 20), primaryHeight: 900)
+            == CGRect(x: 10, y: 780, width: 50, height: 20))
+        let screens = [screen]
+        #expect(PanelRules.usableAnchor(CGRect(x: 10, y: 10, width: 50, height: 20), screens: screens) != nil)
+        #expect(PanelRules.usableAnchor(CGRect(x: 10, y: 10, width: 50, height: 0), screens: screens) == nil)
+        #expect(PanelRules.usableAnchor(CGRect(x: 5000, y: 5000, width: 50, height: 20), screens: screens) == nil)
+        #expect(PanelRules.usableAnchor(nil, screens: screens) == nil)
+    }
+
+    @Test func 框选区域由按下与松开两点围成_点一下不算() {
+        #expect(PanelRules.dragRegion(from: CGPoint(x: 400, y: 300), to: CGPoint(x: 100, y: 500))
+            == CGRect(x: 100, y: 300, width: 300, height: 200))
+        #expect(PanelRules.dragRegion(from: CGPoint(x: 10, y: 10), to: CGPoint(x: 11, y: 12)) == nil)
+    }
+
     @Test func 右边放不下就贴着屏幕右边() {
         let frame = PanelRules.placement(mouse: CGPoint(x: 1300, y: 600), size: size, visible: screen).frame
         #expect(frame.minX == screen.maxX - size.width)
@@ -103,7 +131,7 @@ struct PanelRulesTests {
     @Test func 矮屏初始高度两边都放不下时缩短且避开光标() {
         let screen = CGRect(x: 0, y: 0, width: 1200, height: 600)
         let mouse = CGPoint(x: 1170, y: 330)
-        let size = CGSize(width: PanelRules.sideBySideWidth, height: PanelRules.initialSize.height)
+        let size = PanelRules.initialSize
         let placement = PanelRules.placement(mouse: mouse, size: size, visible: screen)
         #expect(!placement.growsUp)
         #expect(screen.contains(placement.frame))
@@ -141,19 +169,6 @@ struct PanelRulesTests {
         let frame = PanelRules.fittedFrame(current: current, width: 680, contentHeight: 300, visible: screen, growsUp: false)
         #expect(frame.width == 680)
         #expect(frame.maxX == screen.maxX)
-    }
-
-    @Test func 浮窗布局_认不出来按左右_窄窗口与查词改上下() {
-        #expect(PanelLayout(settingsJson: #"{"panelLayout":"stacked"}"#) == .stacked)
-        #expect(PanelLayout(settingsJson: #"{"panelLayout":"grid"}"#) == .sideBySide)
-        #expect(PanelLayout(settingsJson: nil) == .sideBySide)
-        #expect(PanelLayout.showsSideBySide(.sideBySide, hasSource: true, wordMode: false, width: 680))
-        #expect(!PanelLayout.showsSideBySide(.sideBySide, hasSource: true, wordMode: false, width: 400))
-        #expect(!PanelLayout.showsSideBySide(.sideBySide, hasSource: true, wordMode: true, width: 680))
-        #expect(!PanelLayout.showsSideBySide(.sideBySide, hasSource: false, wordMode: false, width: 680))
-        #expect(!PanelLayout.showsSideBySide(.stacked, hasSource: true, wordMode: false, width: 680))
-        #expect(PanelLayout.width(.stacked, hasSource: true, wordMode: false) == PanelRules.initialSize.width)
-        #expect(PanelLayout.width(.sideBySide, hasSource: true, wordMode: false) == PanelRules.sideBySideWidth)
     }
 
     @Test func 界面语言跟设置走_读不到设置按系统() {
@@ -233,5 +248,26 @@ struct PanelRulesTests {
 
     @Test func 本应用的标识是进程号() {
         #expect(PanelController.ownToken == String(ProcessInfo.processInfo.processIdentifier))
+    }
+}
+
+@Suite("语音胶囊")
+struct VoiceCapsuleTests {
+    @Test func 电平按分贝映射到零到一() {
+        #expect(VoiceLevel.normalized(rms: 0) == 0)
+        #expect(VoiceLevel.normalized(rms: 1) == 1)
+        // -50 dB 及更小算安静
+        #expect(VoiceLevel.normalized(rms: 0.001) == 0)
+        // -20 dB 落在中段偏上
+        #expect(abs(VoiceLevel.normalized(rms: 0.1) - 0.6) < 0.001)
+    }
+
+    @Test func 录音与处理中是胶囊_结果与出错展开成卡片() {
+        #expect(VoicePanelController.isCapsule(.recording, preparingEngine: false))
+        #expect(VoicePanelController.isCapsule(.transcribing, preparingEngine: false))
+        // 首次加载引擎要说明为什么慢，用卡片
+        #expect(!VoicePanelController.isCapsule(.transcribing, preparingEngine: true))
+        #expect(!VoicePanelController.isCapsule(.needsModel, preparingEngine: false))
+        #expect(!VoicePanelController.isCapsule(.done(text: "a", transcript: "a", truncated: false), preparingEngine: false))
     }
 }

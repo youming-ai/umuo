@@ -29,7 +29,6 @@ private enum PreviewWindows {
         let panel = PanelSession()
         let ocr = CommandLine.arguments.contains("--preview-ocr")
         panel.locale = locale
-        panel.layout = CommandLine.arguments.contains("--preview-stacked") ? .stacked : .sideBySide
         panel.apply(.start(PanelStart(requestId: 1,
                                      text: ocr ? "Good design makes tools feel effortless."
                                          : "Good design makes a useful tool feel effortless. Keep the important things clear, and let everything else stay quietly in the background.",
@@ -41,7 +40,7 @@ private enum PreviewWindows {
                                    outputTokens: 42, estimated: false, firstTokenMs: 320,
                                    totalMs: 980, replaced: false)))
         let result = PanelWindow(rootView: PanelView(session: panel))
-        result.setContentSize(NSSize(width: PanelRules.sideBySideWidth, height: 300))
+        result.setContentSize(NSSize(width: PanelRules.initialSize.width, height: 300))
         result.setFrameOrigin(NSPoint(x: 40, y: 150))
         // 与正式浮窗同一条定高规则（`PanelController.fit`），预览里也按内容收放
         var neededHeight: CGFloat?
@@ -90,7 +89,11 @@ private enum PreviewWindows {
         )
         voice.isReleasedWhenClosed = false
         voiceModel.onCancel = { [weak voice] in voice?.orderOut(nil) }
-        voice.setContentSize(NSSize(width: VoicePanelController.width, height: VoicePanelController.fittedHeight(voiceHosting)))
+        if VoicePanelController.isCapsule(voiceModel.phase, preparingEngine: false) {
+            voice.setContentSize(VoicePanelController.capsuleSize)
+        } else {
+            voice.setContentSize(NSSize(width: VoicePanelController.width, height: VoicePanelController.fittedHeight(voiceHosting)))
+        }
 
         let model = SettingsModel(backend: backend)
         await model.load()

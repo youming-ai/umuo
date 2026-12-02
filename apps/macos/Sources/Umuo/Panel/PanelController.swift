@@ -77,10 +77,13 @@ final class PanelController: PanelBackend {
         anchor = owner
     }
 
-    func showNearCursor() {
+    /// `anchor`：原文在屏幕上的外框（AX 坐标）。给了且可用就贴着它的下方或上方放，否则放在鼠标旁。
+    func showNearCursor(anchor: CGRect? = nil) {
         session.writeTarget = nil
         refreshAppearance()
-        place()
+        place(anchor: anchor.flatMap { rect in
+            PanelRules.appKitRect(fromAX: rect, primaryHeight: NSScreen.screens.first?.frame.height ?? 0)
+        })
         window.orderFrontRegardless()
         scheduleFit()
         syncEscape()
@@ -94,14 +97,15 @@ final class PanelController: PanelBackend {
     /// 无论开没开，归属都重设为本应用自己：原文不来自任何应用，没有可替换的原文；
     /// 也不能沿用上一次划词的归属（「替换原文」会把 OCR 译文写进那个应用）。先写归属再显示。
     /// 切走即收起的参照另取显示之后的前台应用（`anchor`），与归属无关。
-    func ensureShown() {
+    /// `region`：截图翻译的框选区域（AppKit 坐标），浮窗没开时贴着它放。
+    func ensureShown(region: CGRect? = nil) {
         session.writeTarget = nil
         // 浮窗换成了这次的内容：还没取完的划词按键不能再把它挪走、把归属改回某个应用
         triggers.invalidate()
         session.owner = Self.ownToken
         refreshAppearance()
         if !window.isVisible {
-            place()
+            place(anchor: region)
             window.orderFrontRegardless()
         }
         scheduleFit()
@@ -184,15 +188,19 @@ final class PanelController: PanelBackend {
     /// kVK_Escape
     nonisolated static let escapeKeyCode: UInt32 = 0x35
 
-    /// 放到鼠标旁边。宽度按布局取（左右布局更宽），高度先给初始值，内容排好后由 `fit` 按内容调整。
-    private func place() {
+    /// 贴着原文放，没有原文外框时放到鼠标旁边。宽度按布局取（左右布局更宽），高度先给初始值，内容排好后由 `fit` 按内容调整。
+    /// `rect`：原文外框（AppKit 坐标）。
+    private func place(anchor rect: CGRect? = nil) {
         userSized = false
         let mouse = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
+        let screens = NSScreen.screens
+        let anchor = PanelRules.usableAnchor(rect, screens: screens.map(\.frame))
+        let point = anchor.map { CGPoint(x: $0.midX, y: $0.midY) } ?? mouse
+        let screen = screens.first { NSMouseInRect(point, $0.frame, false) } ?? NSScreen.main
         let visible = screen?.visibleFrame ?? NSRect(origin: .zero, size: PanelRules.initialSize)
-        let width = session.layout == .sideBySide ? PanelRules.sideBySideWidth : PanelRules.initialSize.width
-        let size = CGSize(width: width, height: PanelRules.initialSize.height)
-        let placement = PanelRules.placement(mouse: mouse, size: size, visible: visible)
+        let size = PanelRules.initialSize
+        let placement = anchor.map { PanelRules.placement(anchor: $0, size: size, visible: visible) }
+            ?? PanelRules.placement(mouse: mouse, size: size, visible: visible)
         growsUp = placement.growsUp
         window.setFrame(placement.frame, display: true)
     }
@@ -214,8 +222,7 @@ final class PanelController: PanelBackend {
               let visible = window.screen?.visibleFrame else { return }
         let state = session.state
         let current = window.frame
-        let width = PanelLayout.width(session.layout, hasSource: !state.source.isEmpty,
-                                      wordMode: state.wordMode || state.card != nil)
+        let width = PanelRules.initialSize.width
         let frame = PanelRules.fittedFrame(current: current, width: width,
                                            contentHeight: neededHeight,
                                            visible: visible, growsUp: growsUp)
@@ -226,7 +233,6 @@ final class PanelController: PanelBackend {
     /// 每次显示时同步界面语言和布局设置；主题由 `ThemeChoice.apply` 设到整个应用上。
     private func refreshAppearance() {
         session.locale = app.locale
-        session.layout = app.panelLayout
     }
 
     // MARK: - 自动收起（PRD §5.1：切走或点击外部即收起，可钉住）
@@ -440,7 +446,8 @@ final class PanelController: PanelBackend {
 }
 
 /// 一次浮窗翻译的 sink：在 Rust 工作线程上只 `yield`，不碰主线程。
-/// 结束事件（Done / Error）之后收尾这个流；流被提前终止（消费方没了）时取消这次请求。
+/// 主译文结束（Done / Error）且每段已宣告的附加译文都收尾之后才关这个流：关流会取消这次请求，
+/// 主译文先完成时附加译文还在流。主译文出错直接关（附加译文随之取消）。流被提前终止（消费方没了）时同样取消。
 final class PanelStreamSink: TranslateSink, @unchecked Sendable {
     struct Item: Sendable {
         let route: Route
@@ -450,6 +457,8 @@ final class PanelStreamSink: TranslateSink, @unchecked Sendable {
     private let continuation: AsyncStream<Item>.Continuation
     /// 句柄在 `Engine.translate` 返回之后才有；那之前流就结束了的话，拿到句柄当场取消。
     private let handle = OSAllocatedUnfairLock<(handle: RequestHandle?, terminated: Bool)>(initialState: (nil, false))
+    /// 主译文是否已完成、还有哪几段附加译文没收尾。
+    private let progress = OSAllocatedUnfairLock<(mainDone: Bool, openExtras: Set<UInt32>)>(initialState: (false, []))
 
     init(_ continuation: AsyncStream<Item>.Continuation) {
         self.continuation = continuation
@@ -476,9 +485,16 @@ final class PanelStreamSink: TranslateSink, @unchecked Sendable {
 
     func onEvent(route: Route, event: TranslateEvent) {
         continuation.yield(Item(route: route, event: event))
-        switch event {
-        case .done, .error: continuation.finish()
-        case .start, .delta, .card: break
+        let ended = progress.withLock { state -> Bool in
+            switch event {
+            case .error: return true
+            case .done: state.mainDone = true
+            case let .extra(index, _, _, finished, _, _):
+                if finished { state.openExtras.remove(index) } else { state.openExtras.insert(index) }
+            case .start, .delta, .card: return false
+            }
+            return state.mainDone && state.openExtras.isEmpty
         }
+        if ended { continuation.finish() }
     }
 }

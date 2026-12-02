@@ -67,6 +67,15 @@ struct PanelDone: Equatable {
     var warning: String?
 }
 
+/// 多目标语言的一段附加译文：主译文之外的一种语言，各自流式、各自收尾。
+struct PanelExtra: Equatable {
+    var targetLang: String
+    var text = ""
+    var finished = false
+    var warning: String?
+    var error: String?
+}
+
 struct PanelError: Equatable {
     /// 为空 = 界面自己构造的错误，算作当前这次。
     var requestId: UInt64?
@@ -83,6 +92,8 @@ enum PanelAction: Equatable {
     case card(requestId: UInt64, WordCard)
     case done(PanelDone)
     case error(PanelError)
+    /// 附加译文的一次更新（`index` 是第几种附加语言）。
+    case extra(requestId: UInt64, index: Int, PanelExtra)
     /// 清空回初始状态。`requestId` 是新的下限：id 不大于它的事件都算过期。
     /// 不给就沿用当前的——清空不该让已经被顶掉的旧请求重新「复活」。
     case reset(requestId: UInt64?)
@@ -109,6 +120,9 @@ enum PanelAction: Equatable {
         case let .error(message, actions, needsPermission, permission, source):
             self = .error(PanelError(requestId: id, message: message, actions: actions, needsPermission: needsPermission,
                                      permission: permission.flatMap(PermissionKind.init(rawValue:)), source: source))
+        case let .extra(index, targetLang, text, finished, warning, error):
+            self = .extra(requestId: id, index: Int(index),
+                          PanelExtra(targetLang: targetLang, text: text, finished: finished, warning: warning, error: error))
         }
     }
 }
@@ -142,6 +156,8 @@ struct PanelState: Equatable {
     var needsPermission = false
     var permission: PermissionKind?
     var metrics: PanelDone?
+    /// 多目标语言的附加译文，按设置里的顺序排在主译文下面。
+    var extras: [PanelExtra] = []
 
     static let initial = PanelState()
 
@@ -209,6 +225,17 @@ struct PanelState: Equatable {
             next.errorActions = error.actions
             next.needsPermission = error.needsPermission
             next.permission = error.permission
+            return next
+
+        case let .extra(id, index, update):
+            // 附加译文可能比主译文晚收尾：主译文完成后照样接着收，只认当前这次请求
+            guard id == requestId, status != .idle, index >= 0 else { return self }
+            var next = self
+            while next.extras.count <= index { next.extras.append(PanelExtra(targetLang: update.targetLang)) }
+            next.extras[index].text += update.text
+            next.extras[index].finished = next.extras[index].finished || update.finished
+            next.extras[index].warning = update.warning ?? next.extras[index].warning
+            next.extras[index].error = update.error ?? next.extras[index].error
             return next
 
         case let .reset(floor):

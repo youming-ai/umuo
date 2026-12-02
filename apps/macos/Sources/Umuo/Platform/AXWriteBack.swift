@@ -57,7 +57,10 @@ enum AXWriteBack {
         let name = attribute(source)
         try checkWritable(source, element.flatMap { probe.isSettable($0, name) })
         try checkUnchanged(source, element.flatMap { probe.string($0, name) }, original)
-        if let target, probe.targetToken(element) != target { throw Refused("error.targetChanged") }
+        // 同一应用里焦点换了控件或选区：按来源如实说「选区 / 输入框变了」，不说切换了应用
+        if let target, probe.targetToken(element) != target {
+            throw Refused(source == .selection ? "error.selectionChanged" : "error.fieldChanged")
+        }
         guard let element, probe.write(text, to: element, name) else {
             throw Refused("error.writeRejected")
         }

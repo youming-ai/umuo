@@ -39,7 +39,8 @@ extension PanelController {
             await MainActor.run {
                 // 旧按键取得慢、后取完：不挪浮窗、不重设归属、不把已收起的浮窗弹回来，也不报错
                 guard self.triggers.isCurrent(sequence) else { return }
-                self.showNearCursor()
+                // 读到原文的位置就贴着原文放（上方或下方），否则放在鼠标旁
+                self.showNearCursor(anchor: (try? read.get())?.bounds)
                 print("umuo: 取词耗时 \(readMs)ms\(read.isSuccess ? "" : "（失败）")；唤起耗时 \((ContinuousClock.now - wakeStarted).milliseconds)ms")
                 switch read {
                 case let .failure(.blocked(message)):
@@ -101,12 +102,14 @@ extension PanelController {
     func triggerOcr(run: @escaping @Sendable () -> ScreenOCR.Outcome = { ScreenOCR.run() }) -> Task<Void, Never>? {
         guard !ocrInFlight else { return nil }
         ocrInFlight = true
+        let drag = DragRegion()
         let sequence = triggers.begin()
         return Task.detached {
             let outcome = run()
             await MainActor.run {
                 // 所有结果（含取消）都要放开，否则之后再也触发不了
                 self.ocrInFlight = false
+                let region = drag.finish()
                 guard self.triggers.isCurrent(sequence) else { return }
                 switch outcome {
                 case .cancelled:
@@ -117,13 +120,42 @@ extension PanelController {
                 case .failed:
                     self.showNotice(outcome.message(self.session.t) ?? "", permission: nil)
                 case let .recognized(text):
-                    self.ensureShown()
+                    self.ensureShown(region: region)
                     self.startTranslation(TranslateRequest(
                         text: text, mode: .ocr, targetOverride: nil, sourceOverride: nil, focusSource: nil
                     ))
                 }
             }
         }
+    }
+}
+
+/// 系统框选（`screencapture -i`）不回报框了哪里：框选期间旁听鼠标按下与松开，得出区域（AppKit 坐标）。
+/// 全局监听只能看、不能拦，也不需要额外权限。按空格改成窗口截图时按下与松开在同一点，得不出区域，浮窗退回鼠标旁。
+@MainActor
+final class DragRegion {
+    private var down: CGPoint?
+    private var up: CGPoint?
+    private var monitors: [Any] = []
+
+    init() {
+        monitors = [NSEvent.EventTypeMask.leftMouseDown, .leftMouseUp].compactMap { mask in
+            NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] event in
+                let point = NSEvent.mouseLocation
+                let isDown = event.type == .leftMouseDown
+                MainActor.assumeIsolated {
+                    if isDown { self?.down = point } else { self?.up = point }
+                }
+            }
+        }
+    }
+
+    /// 停止旁听，返回框选区域；没框到（取消、窗口截图、点了一下）为 nil。
+    func finish() -> CGRect? {
+        monitors.forEach(NSEvent.removeMonitor)
+        monitors = []
+        guard let down, let up else { return nil }
+        return PanelRules.dragRegion(from: down, to: up)
     }
 }
 

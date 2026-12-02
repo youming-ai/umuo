@@ -71,6 +71,8 @@ final class VoiceOverlayModel {
     var task: VoiceTask = .tidy
     /// 引擎还在加载（首次初始化 Metal 约 45 秒）：转写中显示「正在准备语音引擎」。
     var preparingEngine = false
+    /// 指针停在语音胶囊上：露出取消按钮。
+    var capsuleHovered = false
     let models: VoiceModelStore
 
     /// 当前会话那个键的显示名；它不注册（清空了、设成了连按）就按 `voiceTable` 的顺序用另一个语音键，都不注册时为 nil。

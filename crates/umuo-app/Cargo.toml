@@ -13,6 +13,8 @@ serde_json.workspace = true
 reqwest.workspace = true
 umuo-core = { path = "../umuo-core" }
 umuo-store = { path = "../umuo-store" }
+# 多目标语言的附加请求与主译文并发（join / join_all），不绑定运行时
+futures-util.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["net", "io-util"] }
