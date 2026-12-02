@@ -5,9 +5,9 @@
 
   - CFBundleIdentifier 必须是 app.umuo.desktop（与 Tauri 版相同）：设置目录、Keychain 服务名、
     辅助功能 / 输入监控 / 屏幕录制的授权都挂在它上面（docs/SWIFTUI-MIGRATION.md「必须守住的兼容性」）。
-  - CFBundleExecutable 沿用 Tauri 的 umuo-desktop：老用户开着开机自启时，
-    ~/Library/LaunchAgents/app.umuo.desktop.plist 里写死的是 …/Contents/MacOS/umuo-desktop，
-    换名字的话经更新通道升级后登录项指向一个不存在的文件，开关也会显示成「关」。
+  - CFBundleExecutable 是 umuo（2026-12-02 起；之前沿用 Tauri 的 umuo-desktop）。老用户开着开机自启时，
+    ~/Library/LaunchAgents/app.umuo.desktop.plist 里写的是 …/Contents/MacOS/umuo-desktop：
+    新版启动时由 Autostart.migrateRenamedExecutable 改写成当前路径，登录项不会指向一个不存在的文件。
   - LSUIElement：菜单栏应用，启动时不在 Dock 闪一下（AppModel 还会再设 .accessory）。
   - CFBundleURLTypes：注册 umuo:// 链接，PopClip 扩展经 umuo://translate?text=… 弹浮窗翻译（App/ExternalURL.swift）。
   - 只有 NSMicrophoneUsageDescription（语音输入，首次按语音键时系统弹授权框显示它）。这里写的是占位，
@@ -36,7 +36,7 @@
   <key>CFBundleName</key>
   <string>umuo</string>
   <key>CFBundleExecutable</key>
-  <string>umuo-desktop</string>
+  <string>umuo</string>
   <key>CFBundleIconFile</key>
   <string>icon.icns</string>
   <key>CFBundleIdentifier</key>

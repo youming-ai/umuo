@@ -177,7 +177,7 @@ Developer ID 使用 Team ID 作为访问分区。切换后的首版需验收旧�
 ## 必须守住的兼容性
 
 - Bundle ID 保持 `app.umuo.desktop`，Keychain service 同名、account 为供应商 id；读取旧文件 Keychain，不能切到另一套存储后让 Key 消失。
-- `.app` 名 `umuo.app` 与可执行文件名 `umuo-desktop` 不变，旧 LaunchAgent 指向 `…/umuo.app/Contents/MacOS/umuo-desktop`。
+- `.app` 名 `umuo.app` 不变；可执行文件名 2026-12-02 起由 `umuo-desktop` 改为 `umuo`。旧 LaunchAgent 指向 `…/umuo.app/Contents/MacOS/umuo-desktop`，新版启动时改写成当前路径（`Autostart.migrateRenamedExecutable`）。
 - 配置目录仍为 `~/Library/Application Support/app.umuo.desktop`，由 FFI `defaultConfigDir()` 返回。
 - `settings.json` 字段与 camelCase 格式不变，只由 Rust 读写；Swift 只提交 patch，保留未知字段。
 - 历史沿用 `history.db` 与 `umuo-store` 的迁移；不要更改已发布迁移。

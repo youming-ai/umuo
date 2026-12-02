@@ -328,7 +328,7 @@ Swift 使用进程内 AVSpeechSynthesizer，按机器实际安装的发音人匹
 
 Key 只存 Keychain，只经 Rust 请求头发往用户配置的端点，不进请求体、设置、日志或历史。
 Bundle ID 保持 `app.umuo.desktop`；配置目录、历史库、Keychain 服务名与旧用户一致。
-`umuo.app` 与可执行文件名 `umuo-desktop` 保持不变，兼容已有 LaunchAgent。
+`umuo.app` 保持不变；可执行文件名 2026-12-02 起为 `umuo`，已有 LaunchAgent 在启动时改写到新路径。
 
 ## 6. 发布与已知边界
 

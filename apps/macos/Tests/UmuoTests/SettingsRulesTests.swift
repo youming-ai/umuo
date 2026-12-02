@@ -294,11 +294,39 @@ struct AutostartTests {
     }
 
     @Test func plist里有launchd真正要的键且不开KeepAlive() {
-        let plist = Autostart.plist(program: "/Applications/umuo.app/Contents/MacOS/Umuo")
+        let plist = Autostart.plist(program: "/Applications/umuo.app/Contents/MacOS/umuo")
         #expect(plist.contains("<string>app.umuo.desktop</string>"))
         #expect(plist.contains("<key>RunAtLoad</key>"))
         #expect(plist.contains("<true/>"))
         #expect(!plist.contains("KeepAlive"))
+    }
+
+    /// 可执行文件从 umuo-desktop 改名为 umuo：同一个 .app 里旧文件名的登录项改写到新路径，其余情况不碰。
+    @Test func 改名后把同一个App里旧文件名的登录项改写到新路径() throws {
+        let dir = try home("rename")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let macOS = dir.appendingPathComponent("umuo.app/Contents/MacOS")
+        try FileManager.default.createDirectory(at: macOS, withIntermediateDirectories: true)
+        let current = macOS.appendingPathComponent("umuo")
+        try Data().write(to: current)
+        let url = Autostart.plistURL(home: dir)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Autostart.plist(program: macOS.appendingPathComponent("umuo-desktop").path).write(to: url, atomically: true, encoding: .utf8)
+        #expect(!Autostart.isEnabled(home: dir, program: current.path), "改名前：登录项指向已不存在的旧文件名")
+        #expect(Autostart.migrateRenamedExecutable(home: dir, program: current.path))
+        #expect(Autostart.isEnabled(home: dir, program: current.path))
+        #expect(!Autostart.migrateRenamedExecutable(home: dir, program: current.path), "已经是新路径：不再改写")
+
+        // 指向别处的旧拷贝（如 ~/Downloads）：不碰，交给设置页提示重开
+        let elsewhere = dir.appendingPathComponent("Downloads/umuo.app/Contents/MacOS/umuo-desktop").path
+        try Autostart.plist(program: elsewhere).write(to: url, atomically: true, encoding: .utf8)
+        #expect(!Autostart.migrateRenamedExecutable(home: dir, program: current.path))
+        #expect(Autostart.program(inPlist: try String(contentsOf: url, encoding: .utf8)) == elsewhere)
+
+        // 没开开机自启：什么都不写
+        try FileManager.default.removeItem(at: url)
+        #expect(!Autostart.migrateRenamedExecutable(home: dir, program: current.path))
+        #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 
     @Test func 路径里的XML元字符被转义且能原样读回() {
