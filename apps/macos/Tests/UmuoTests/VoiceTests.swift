@@ -989,11 +989,19 @@ struct VoiceRulesTests {
         let output = VoicePostOutput(task: .translate, text: "Hi", transcript: "你好", sourceLang: "zh-CN",
                                      outputLang: "en", provider: "OpenAI", providerId: "openai", model: "m",
                                      firstTokenMs: nil, totalMs: 1, truncated: true)
-        #expect(try EngineVoicePostProcessor.outcome(.done(output: output)) == VoicePostOutcome(text: "Hi", truncated: true))
-        let failure = VoicePostFailure(kind: .failed, message: "网络不可用", transcript: "你好", retryable: true,
-                                       cancelled: false)
-        #expect(throws: VoiceFault(kind: .postProcess, detail: "网络不可用")) {
-            try EngineVoicePostProcessor.outcome(.failed(failure: failure))
+        let t = Translate(locale: .en)
+        #expect(try EngineVoicePostProcessor.outcome(.done(output: output), t: t)
+            == VoicePostOutcome(text: "Hi", truncated: true))
+        let failure = VoicePostFailure(kind: .failed, message: "网络不可用",
+                                       details: .init(kind: "network", params: ["detail": "DNS"]),
+                                       transcript: "你好", retryable: true, cancelled: false)
+        #expect(throws: VoiceFault(kind: .postProcess, detail: "Network connection failed: DNS")) {
+            try EngineVoicePostProcessor.outcome(.failed(failure: failure), t: t)
+        }
+        let untranslated = VoicePostFailure(kind: .untranslated, message: "", details: nil, transcript: "你好",
+                                            retryable: true, cancelled: false)
+        #expect(throws: VoiceFault(kind: .postProcess, detail: "The model returned the original text without translating it.")) {
+            try EngineVoicePostProcessor.outcome(.failed(failure: untranslated), t: t)
         }
     }
 
@@ -1004,7 +1012,7 @@ struct VoiceRulesTests {
         let processor = EngineVoicePostProcessor(engine: {
             asked += 1
             return nil
-        }, unavailable: { "内核还没有启动" })
+        }, unavailable: { "内核还没有启动" }, locale: { .source })
         processor.cancel(session: 3)
         await #expect(throws: VoiceFault.self) {
             _ = try await processor.run(session: 3, text: "你好", task: .tidy)
@@ -1020,7 +1028,7 @@ struct VoiceRulesTests {
     @Test @MainActor func 后处理在后台调Engine的startVoice_不占主线程() async throws {
         // ARCHITECTURE §2.3：Engine 的同步方法一律放进 Task.detached（与浮窗的 translate 同一约定）
         let engine = ThreadRecordingEngine()
-        let processor = EngineVoicePostProcessor(engine: { engine }, unavailable: { "" })
+        let processor = EngineVoicePostProcessor(engine: { engine }, unavailable: { "" }, locale: { .source })
         let outcome = try await processor.run(session: 1, text: "你好", task: .translate)
         #expect(outcome == VoicePostOutcome(text: "Hi", truncated: false))
         #expect(engine.calledOnMain.withLock { $0 } == [false])
@@ -1029,7 +1037,7 @@ struct VoiceRulesTests {
     @Test @MainActor func 后台登记句柄前后到达的取消都会落到句柄上() async {
         // startVoice 在后台调：取消可能先于句柄登记到达，登记时要补上 cancel()，否则请求一直挂着
         let engine = CancelOnlyEngine()
-        let processor = EngineVoicePostProcessor(engine: { engine }, unavailable: { "" })
+        let processor = EngineVoicePostProcessor(engine: { engine }, unavailable: { "" }, locale: { .source })
         let run = Task { try await processor.run(session: 7, text: "你好", task: .tidy) }
         while engine.started.withLock({ $0 }) == false { await Task.yield() }
         processor.cancel(session: 7)
@@ -1039,7 +1047,7 @@ struct VoiceRulesTests {
     @Test(.serialized, arguments: [true, false]) @MainActor
     func 新会话开始前后取消旧会话_迟到的旧句柄仍被取消(cancelBeforeNext: Bool) async throws {
         let engine = DelayedHandleEngine()
-        let processor = EngineVoicePostProcessor(engine: { engine }, unavailable: { "" })
+        let processor = EngineVoicePostProcessor(engine: { engine }, unavailable: { "" }, locale: { .source })
         let first = Task { try await processor.run(session: 7, text: "旧转写", task: .tidy) }
         await until { engine.pending.withLock { $0 != nil } }
         if cancelBeforeNext { processor.cancel(session: 7) }
@@ -1141,7 +1149,7 @@ private final class CancellingHandle: RequestHandle, @unchecked Sendable {
 
     override func cancel() {
         wasCancelled.withLock { $0 = true }
-        let failure = VoicePostFailure(kind: .failed, message: "", transcript: transcript, retryable: false,
+        let failure = VoicePostFailure(kind: .failed, message: "", details: nil, transcript: transcript, retryable: false,
                                        cancelled: true)
         sink.onResult(session: session, result: .failed(failure: failure))
     }

@@ -7,8 +7,10 @@
 //! 只剩 `tests/event_wire.rs` 在用——它把旧更新通道时代的 JSON 契约作为黄金快照逐字节守着，
 //! 当作字段语义的回归证据。
 
+use std::collections::BTreeMap;
+
 use serde::Serialize;
-use umuo_core::error::SuggestedAction;
+use umuo_core::error::{CoreError, SuggestedAction};
 
 /// 事件发往哪里、属于哪一次请求。
 ///
@@ -135,12 +137,63 @@ pub struct ExtraPayload {
     pub finished: bool,
     pub warning: Option<String>,
     pub error: Option<String>,
+    /// 附加译文失败时供宿主本地化的错误信息。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_details: Option<RequestErrorDetails>,
+}
+
+/// 请求错误的稳定分类与文案参数，供宿主按界面语言渲染。
+#[derive(Clone, Serialize)]
+pub struct RequestErrorDetails {
+    /// 与文案分离的稳定错误标识。
+    pub kind: &'static str,
+    /// 按占位符名称传递的值。
+    pub params: BTreeMap<&'static str, String>,
+}
+
+impl From<&CoreError> for RequestErrorDetails {
+    fn from(error: &CoreError) -> Self {
+        let (kind, param) = match error {
+            CoreError::MissingKey => ("missing_key", None),
+            CoreError::InvalidKey => ("invalid_key", None),
+            CoreError::InsufficientBalance => ("insufficient_balance", None),
+            CoreError::RateLimited { .. } => ("rate_limited", None),
+            CoreError::Timeout { .. } => ("timeout", None),
+            CoreError::ServerError { status } => {
+                ("server_error", Some(("status", status.to_string())))
+            }
+            CoreError::Network { message } => ("network", Some(("detail", message.clone()))),
+            CoreError::RegionBlocked => ("region_blocked", None),
+            CoreError::ModelUnavailable { model } => {
+                ("model_unavailable", Some(("model", model.clone())))
+            }
+            CoreError::EndpointNotFound => ("endpoint_not_found", None),
+            CoreError::ContextTooLong => ("context_too_long", None),
+            CoreError::BadResponse { detail } => ("bad_response", Some(("detail", detail.clone()))),
+            CoreError::Cancelled => ("cancelled", None),
+            CoreError::WriteTargetChanged => ("write_target_changed", None),
+            CoreError::WriteBackFailed { detail } => {
+                ("write_back_failed", Some(("detail", detail.clone())))
+            }
+            CoreError::Truncated => ("truncated", None),
+            CoreError::CustomEndpointMissing => ("custom_endpoint_missing", None),
+            CoreError::AzureEndpointMissing => ("azure_endpoint_missing", None),
+            CoreError::NoEngine => ("no_engine", None),
+        };
+        Self {
+            kind,
+            params: param.into_iter().collect(),
+        }
+    }
 }
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ErrorPayload {
     pub message: String,
+    /// 宿主无法识别分类时仍可显示 `message`。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub details: Option<RequestErrorDetails>,
     pub actions: Vec<SuggestedAction>,
     /// 属于「去开系统权限就能解决」的错误（PRD §7.4）。
     pub needs_permission: bool,

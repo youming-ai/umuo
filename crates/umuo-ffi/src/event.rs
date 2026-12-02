@@ -4,7 +4,7 @@
 //! `usize` 变 `u32`。`From` 一律用**不带 `..` 的解构**：umuo-app 的载荷加了字段，这里当场编译失败，
 //! 而不是悄悄漏掉一个字段（迁移计划 §4「镜像类型的取舍」）。
 
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use umuo_app::event as app;
 use umuo_core::error::SuggestedAction as CoreAction;
@@ -49,6 +49,8 @@ pub enum TranslateEvent {
     },
     Error {
         message: String,
+        /// 错误分类与本地化参数。
+        details: Option<RequestErrorDetails>,
         actions: Vec<SuggestedAction>,
         needs_permission: bool,
         /// `accessibility` 或 `screenRecording`。
@@ -63,7 +65,30 @@ pub enum TranslateEvent {
         finished: bool,
         warning: Option<String>,
         error: Option<String>,
+        /// 附加译文错误的本地化信息。
+        error_details: Option<RequestErrorDetails>,
     },
+}
+
+/// 供 Swift 本地化的请求错误分类及参数。
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RequestErrorDetails {
+    /// 稳定的机器可读分类。
+    pub kind: String,
+    /// 以占位符名称为键的参数。
+    pub params: HashMap<String, String>,
+}
+
+impl From<app::RequestErrorDetails> for RequestErrorDetails {
+    fn from(app::RequestErrorDetails { kind, params }: app::RequestErrorDetails) -> Self {
+        Self {
+            kind: kind.to_owned(),
+            params: params
+                .into_iter()
+                .map(|(key, value)| (key.to_owned(), value))
+                .collect(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
@@ -93,6 +118,7 @@ pub trait TranslateSink: Send + Sync {
 pub(crate) fn lost_event(source: String) -> TranslateEvent {
     TranslateEvent::Error {
         message: LOST_MESSAGE.to_owned(),
+        details: Some(lost_error_details()),
         actions: vec![SuggestedAction::Retry],
         needs_permission: false,
         permission: None,
@@ -102,6 +128,13 @@ pub(crate) fn lost_event(source: String) -> TranslateEvent {
 
 /// 任务意外中止时给用户看的话。
 pub(crate) const LOST_MESSAGE: &str = "内部错误：这次请求意外中止，请重试。";
+
+pub(crate) fn lost_error_details() -> RequestErrorDetails {
+    RequestErrorDetails {
+        kind: "request_interrupted".to_owned(),
+        params: HashMap::new(),
+    }
+}
 
 /// 把 umuo-app 的事件换型后转给 Swift 的 sink。
 pub(crate) struct ForwardTranslate(pub Arc<dyn TranslateSink>);
@@ -195,12 +228,14 @@ impl From<app::TranslateEvent> for TranslateEvent {
             },
             app::TranslateEvent::Error(app::ErrorPayload {
                 message,
+                details,
                 actions,
                 needs_permission,
                 permission,
                 source,
             }) => Self::Error {
                 message,
+                details: details.map(Into::into),
                 actions: actions.into_iter().map(Into::into).collect(),
                 needs_permission,
                 permission: permission.map(str::to_string),
@@ -213,6 +248,7 @@ impl From<app::TranslateEvent> for TranslateEvent {
                 finished,
                 warning,
                 error,
+                error_details,
             }) => Self::Extra {
                 index,
                 target_lang,
@@ -220,6 +256,7 @@ impl From<app::TranslateEvent> for TranslateEvent {
                 finished,
                 warning,
                 error,
+                error_details: error_details.map(Into::into),
             },
         }
     }

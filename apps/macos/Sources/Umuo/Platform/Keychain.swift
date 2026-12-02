@@ -88,7 +88,8 @@ struct Keychain {
     }
 
     /// 保存时重建旧条目，让 Keychain 记录当前构建的访问分区。原地更新只替换值，保留旧分区。
-    /// 删除失败时回退到原地更新。操作可能弹框，需在后台调用。
+    /// 删除失败时回退到原地更新。删掉之后重建失败（钥匙串被锁、用户拒绝）时，把删前静默读到的旧值写回，
+    /// 不让用户丢掉已保存的 Key；读不到旧值（当前构建还没获授权）就没有可写回的。操作可能弹框，需在后台调用。
     func write(account: String, secret: String) throws(Failure) {
         let data = Data(secret.utf8)
         var add = query(account)
@@ -96,8 +97,22 @@ struct Keychain {
         let status = Self.access.run(interactive: true) {
             let first = calls.add(add as CFDictionary)
             guard first == errSecDuplicateItem else { return first }
-            if calls.delete(query(account) as CFDictionary) == errSecSuccess { return calls.add(add as CFDictionary) }
-            return calls.update(query(account) as CFDictionary, [kSecValueData: data] as CFDictionary)
+            var previous: CFTypeRef?
+            var lookup = query(account)
+            lookup[kSecReturnData] = true
+            lookup[kSecMatchLimit] = kSecMatchLimitOne
+            let readOld = Self.withoutUserInteraction { calls.copyMatching(lookup as CFDictionary, &previous) }
+            let old = readOld == errSecSuccess ? previous as? Data : nil
+            guard calls.delete(query(account) as CFDictionary) == errSecSuccess else {
+                return calls.update(query(account) as CFDictionary, [kSecValueData: data] as CFDictionary)
+            }
+            let recreated = calls.add(add as CFDictionary)
+            if recreated != errSecSuccess, let old {
+                var restore = query(account)
+                restore[kSecValueData] = old
+                _ = calls.add(restore as CFDictionary)
+            }
+            return recreated
         }
         guard status == errSecSuccess else { throw .status(status, .write) }
     }

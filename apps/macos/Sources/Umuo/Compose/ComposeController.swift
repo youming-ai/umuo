@@ -170,11 +170,12 @@ final class ComposeController: ComposeBackend {
     /// 把唤出撰写窗之前的应用叫回前台，轮询到它真的在前台再受控粘贴。固定等一段时间不够：撰写窗收起后接过焦点的
     /// 可能是 umuo 自己的设置窗或历史窗，⌘V 会落进那里（审查 M19）。同步阻塞，后台调。
     ///
-    /// 粘不了时把译文留在剪贴板上（提示里让用户手动 ⌘V）。剪贴板、按键、切前台与前台查询可注入，测试不碰真实系统。
+    /// 粘不了时把译文留在剪贴板上并说明原因。剪贴板、按键、前台切换与焦点核验可注入，测试不碰真实系统。
     nonisolated static func pasteBack(
         _ text: String, owner: String?, paster: ControlledPaste = ControlledPaste(),
         refocus: (String) -> Void = ReplaceSelection.refocus,
-        frontmost: () -> String? = FrontmostApp.liveToken
+        frontmost: () -> String? = FrontmostApp.liveToken,
+        secureInput: () -> Bool = { AX.isSecureInput(AX.focusedElement()) }
     ) -> (delivered: Bool, notice: UserText?) {
         func copyWithNotice(_ notice: UserText) -> (Bool, UserText?) {
             if let failure = keepOnClipboard(text, paster.pasteboard) { return (false, failure) }
@@ -182,10 +183,18 @@ final class ComposeController: ComposeBackend {
         }
         guard let owner else { return copyWithNotice(ComposeRules.pasteNotBack) }
         refocus(owner)
-        // ⌘V 发往前台：按下前最后核对一次前台仍是原应用
-        switch paster.run(text, proceed: { frontmost() == owner }) {
+        var refusal = ComposeRules.pasteNotBack
+        // ⌘V 发往前台：拿到剪贴板快照后，核对前台应用与安全输入。
+        switch paster.run(text, proceed: {
+            guard frontmost() == owner else { return false }
+            if secureInput() {
+                refusal = UserText("error.secureInput")
+                return false
+            }
+            return true
+        }) {
         case .pasted: return (true, nil)
-        case .skipped: return copyWithNotice(ComposeRules.pasteNotBack)
+        case .skipped: return copyWithNotice(refusal)
         // 不能把译文留在剪贴板上：那正好盖掉刚才为它放弃粘贴的那份大内容
         case .clipboardTooLarge: return (false, UserText(Pasteboard.tooLarge))
         case .clipboardChanged: return (false, UserText(Pasteboard.changed))

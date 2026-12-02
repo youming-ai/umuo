@@ -150,7 +150,8 @@ final class AppModel {
         panel.locale = { [weak self] in self?.locale ?? .source }
         controller.presenter = panel
         controller.postProcessor = EngineVoicePostProcessor(engine: { [weak self] in self?.engine },
-                                                            unavailable: { [weak self] in self?.engineStatus ?? "" })
+                                                            unavailable: { [weak self] in self?.engineStatus ?? "" },
+                                                            locale: { [weak self] in self?.locale ?? .source })
         controller.deliverer = FocusedFieldDelivery()
         controller.overlay.setHotkeys([:])
         controller.overlay.onOpenMicSettings = { NSWorkspace.shared.open(MicrophoneAccess.settingsURL) }

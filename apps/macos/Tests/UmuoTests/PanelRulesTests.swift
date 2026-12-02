@@ -238,12 +238,15 @@ struct PanelRulesTests {
         #expect(planReplace(owner: nil, current: "100", own: own) == .unknownSource)
         #expect(planReplace(owner: nil, current: nil, own: own) == .unknownSource)
         #expect(replaceTargetError(owner: nil, current: "100") != nil)
-        #expect(PanelController.replaceSource("译文", original: "原文", owner: nil, t: Translate(locale: .en))
-            == Translate(locale: .en)("panel.replaceUnknownSource"))
-        #expect(noSourceMessage() == "这段文字不是从别的应用里取的，没有可替换的原文")
+        let en = Translate(locale: .en)
+        let board = Board("用户剪贴板")
+        #expect(PanelController.replaceSource("译文", original: "原文", owner: nil, t: en, frontmost: { "100" },
+                                              probe: FakeTextProbe(), paster: board.paster()) == en("panel.replaceUnknownSource"))
+        #expect(PanelController.replaceSource("译文", original: "原文", owner: own, t: en, frontmost: { "100" },
+                                              probe: FakeTextProbe(), paster: board.paster())
+            == "This text did not come from another app. There is no original text to replace.")
         #expect(replaceTargetError(owner: "100", current: "100") == nil)
-        #expect(replaceTargetError(owner: "100", current: "200") == "目标应用已切换，已放弃替换原文")
-        #expect(writeBackFailedMessage(detail: "x") == "写回原文失败：x")
+        #expect(replaceTargetError(owner: "100", current: "200") != nil)
     }
 
     @Test func 本应用的标识是进程号() {

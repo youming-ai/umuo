@@ -108,7 +108,7 @@ final class PanelSession {
     /// Engine 推来的事件。被当作过期事件丢掉时返回 false。
     @discardableResult
     func apply(route: Route, event: TranslateEvent) -> Bool {
-        apply(PanelAction(route: route, event: event))
+        apply(PanelAction(route: route, event: event, t: t))
     }
 
     @discardableResult

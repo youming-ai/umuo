@@ -82,6 +82,7 @@ fn translate_events_keep_their_wire_format() {
         (
             ErrorPayload {
                 message: "e".into(),
+                details: None,
                 actions: CoreError::MissingKey.actions(),
                 needs_permission: true,
                 permission: Some("accessibility"),
@@ -94,6 +95,9 @@ fn translate_events_keep_their_wire_format() {
         (
             ErrorPayload {
                 message: "e".into(),
+                details: Some(RequestErrorDetails::from(&CoreError::Network {
+                    message: "x".into(),
+                })),
                 actions: CoreError::Network {
                     message: "x".into(),
                 }
@@ -104,7 +108,7 @@ fn translate_events_keep_their_wire_format() {
             }
             .into(),
             "translate://error",
-            r#"{"requestId":7,"message":"e","actions":["retry","check_network"],"needsPermission":false,"permission":null,"source":null}"#,
+            r#"{"requestId":7,"message":"e","details":{"kind":"network","params":{"detail":"x"}},"actions":["retry","check_network"],"needsPermission":false,"permission":null,"source":null}"#,
         ),
     ];
     for (event, name, json) in cases {

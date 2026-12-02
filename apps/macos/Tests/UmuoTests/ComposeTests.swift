@@ -41,7 +41,7 @@ private let doneEvent = TranslateEvent.done(warning: nil, model: "gpt-4o-mini", 
                                             replaced: false)
 
 private func errorEvent(_ message: String) -> TranslateEvent {
-    .error(message: message, actions: [], needsPermission: false, permission: nil, source: nil)
+    .error(message: message, details: nil, actions: [], needsPermission: false, permission: nil, source: nil)
 }
 
 /// 让 session 里起的 Task 跑完（防抖传 0、假 backend 的方法都立即返回）。

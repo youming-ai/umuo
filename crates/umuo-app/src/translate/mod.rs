@@ -11,13 +11,14 @@ mod plan;
 
 pub use plan::*;
 
+use futures_util::future::{AbortHandle, AbortRegistration, Abortable};
 use umuo_core::error::CoreError;
 use umuo_core::transport::{self, ChatTarget, ChunkTarget, StreamOptions};
 use umuo_core::{chunk, lang, prompt, provider};
 
 use crate::event::{
-    CardPayload, CardSense, DeltaPayload, DonePayload, ErrorPayload, ExtraPayload, Route,
-    StartPayload, TranslateEvent, TranslateSink,
+    CardPayload, CardSense, DeltaPayload, DonePayload, ErrorPayload, ExtraPayload,
+    RequestErrorDetails, Route, StartPayload, TranslateEvent, TranslateSink,
 };
 use crate::host::{FocusSource, Host};
 use crate::requests::Ticket;
@@ -220,10 +221,15 @@ async fn translate(
     send(deps.sink, route, start);
 
     // 附加目标语言与主译文并发：先把附加请求要用的东西各拷一份，主译文那边可以照旧把它们移走。
+    let (abort_extras, registrations): (Vec<_>, Vec<_>) = extra_targets
+        .iter()
+        .map(|_| AbortHandle::new_pair())
+        .unzip();
     let extras = run_extras(
         deps,
         route,
         ticket,
+        registrations,
         ExtraJob {
             targets: extra_targets,
             text,
@@ -427,8 +433,17 @@ async fn translate(
         );
         Ok(())
     };
-    let (result, ()) = futures_util::future::join(primary, extras).await;
-    result
+    let primary = async {
+        if let Err(error) = primary.await {
+            // 主错误先到宿主，附加请求随后各自取消并收尾。
+            emit_core_error(deps.sink, route, text, &error);
+            for handle in abort_extras {
+                handle.abort();
+            }
+        }
+    };
+    futures_util::future::join(primary, extras).await;
+    Ok(())
 }
 
 /// 一组附加目标语言的请求要用的东西（各自拥有，与主译文并发时不互相借用）。
@@ -447,30 +462,36 @@ struct ExtraJob<'a> {
 
 /// 附加目标语言：每种一个并发请求，只显示、不写回、不出词卡。各自报完成或出错，不影响主译文；
 /// 每段必定以 `finished` 收尾（取消时不带错误）。成功的各记一条历史。
-async fn run_extras(deps: &Deps<'_>, route: Route, ticket: &Ticket, job: ExtraJob<'_>) {
+async fn run_extras(
+    deps: &Deps<'_>,
+    route: Route,
+    ticket: &Ticket,
+    registrations: Vec<AbortRegistration>,
+    job: ExtraJob<'_>,
+) {
     let context_tokens = provider::context_window_for(&job.model);
     let job = &job;
-    let requests = job
-        .targets
-        .iter()
-        .enumerate()
-        .map(|(index, code)| async move {
+    let requests = job.targets.iter().zip(registrations).enumerate().map(
+        |(index, (code, registration))| async move {
             let target_name = lang::display_name(code);
-            let event =
-                |text: String, finished: bool, warning: Option<String>, error: Option<String>| {
-                    send(
-                        deps.sink,
-                        route,
-                        ExtraPayload {
-                            index: index as u32,
-                            target_lang: target_name.clone(),
-                            text,
-                            finished,
-                            warning,
-                            error,
-                        },
-                    );
-                };
+            let event = |text: String,
+                         finished: bool,
+                         warning: Option<String>,
+                         error: Option<&CoreError>| {
+                send(
+                    deps.sink,
+                    route,
+                    ExtraPayload {
+                        index: index as u32,
+                        target_lang: target_name.clone(),
+                        text,
+                        finished,
+                        warning,
+                        error: error.map(ToString::to_string),
+                        error_details: error.map(RequestErrorDetails::from),
+                    },
+                );
+            };
             event(String::new(), false, None, None);
             let vars = prompt::PromptVars {
                 source_lang: job.source_name.as_deref(),
@@ -482,45 +503,50 @@ async fn run_extras(deps: &Deps<'_>, route: Route, ticket: &Ticket, job: ExtraJo
                 allow_empty: false,
             };
             let mut sink = |delta: &str| event(delta.to_string(), false, None, None);
-            let result = if chunk::needs_splitting(job.text, context_tokens) {
-                let budget = chunk::char_budget(context_tokens, chunk::cjk_ratio(job.text));
-                let pieces = chunk::split(job.text, budget);
-                let requests: Vec<_> = pieces
-                    .iter()
-                    .map(|piece| prompt::build_translation_request(&vars, &piece.text))
-                    .collect();
-                let separators: Vec<String> =
-                    pieces.into_iter().map(|piece| piece.separator).collect();
-                transport::stream_chunks(
-                    &deps.core.client,
-                    &ChunkTarget {
-                        provider: &job.provider,
-                        base_url: job.base_url.as_deref(),
-                        model: &job.model,
-                        api_key: &job.api_key,
-                    },
-                    &requests,
-                    &separators,
-                    &options,
-                    &mut sink,
-                )
-                .await
-            } else {
-                let chat = prompt::build_translation_request(&vars, job.text);
-                transport::stream_chat(
-                    &deps.core.client,
-                    &ChatTarget {
-                        provider: &job.provider,
-                        base_url: job.base_url.as_deref(),
-                        model: &job.model,
-                        api_key: &job.api_key,
-                        chat: &chat,
-                    },
-                    &options,
-                    &mut sink,
-                )
-                .await
+            let request = async {
+                if chunk::needs_splitting(job.text, context_tokens) {
+                    let budget = chunk::char_budget(context_tokens, chunk::cjk_ratio(job.text));
+                    let pieces = chunk::split(job.text, budget);
+                    let requests: Vec<_> = pieces
+                        .iter()
+                        .map(|piece| prompt::build_translation_request(&vars, &piece.text))
+                        .collect();
+                    let separators: Vec<String> =
+                        pieces.into_iter().map(|piece| piece.separator).collect();
+                    transport::stream_chunks(
+                        &deps.core.client,
+                        &ChunkTarget {
+                            provider: &job.provider,
+                            base_url: job.base_url.as_deref(),
+                            model: &job.model,
+                            api_key: &job.api_key,
+                        },
+                        &requests,
+                        &separators,
+                        &options,
+                        &mut sink,
+                    )
+                    .await
+                } else {
+                    let chat = prompt::build_translation_request(&vars, job.text);
+                    transport::stream_chat(
+                        &deps.core.client,
+                        &ChatTarget {
+                            provider: &job.provider,
+                            base_url: job.base_url.as_deref(),
+                            model: &job.model,
+                            api_key: &job.api_key,
+                            chat: &chat,
+                        },
+                        &options,
+                        &mut sink,
+                    )
+                    .await
+                }
             };
+            let result = Abortable::new(request, registration)
+                .await
+                .unwrap_or(Err(CoreError::Cancelled));
             // 每一段都必定收尾（取消时也发一次空的收尾）：宿主等全部收尾才关掉这次请求的事件流
             if ticket.cancel.load(std::sync::atomic::Ordering::Relaxed) {
                 event(String::new(), true, None, None);
@@ -550,9 +576,10 @@ async fn run_extras(deps: &Deps<'_>, route: Route, ticket: &Ticket, job: ExtraJo
                     event(String::new(), true, done_warning(outcome.truncated), None);
                 }
                 Err(CoreError::Cancelled) => event(String::new(), true, None, None),
-                Err(error) => event(String::new(), true, None, Some(error.to_string())),
+                Err(error) => event(String::new(), true, None, Some(&error)),
             }
-        });
+        },
+    );
     futures_util::future::join_all(requests).await;
 }
 
@@ -582,6 +609,7 @@ fn emit_core_error(sink: &dyn TranslateSink, route: Route, source: &str, error: 
         route,
         ErrorPayload {
             message: error.to_string(),
+            details: Some(error.into()),
             actions: error.actions(),
             needs_permission: false,
             permission: None,

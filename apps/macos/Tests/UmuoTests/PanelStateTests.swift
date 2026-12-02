@@ -304,7 +304,7 @@ struct RetranslateModeTests {
     }
 }
 
-/// Engine 的事件经 `PanelAction(route:event:)` 换成动作：id 取自路由，认不出来的模式按划词算。
+/// Engine 的事件经 `PanelAction(route:event:t:)` 换成动作：id 取自路由，认不出来的模式按划词算。
 @Suite("事件换型与视图模型")
 @MainActor
 struct PanelModelTests {
@@ -317,12 +317,12 @@ struct PanelModelTests {
         #expect(model.apply(route: route, event: .delta(text: "你好")))
         let stale = Route(surface: "panel", requestId: 4)
         #expect(!model.apply(route: stale, event: .delta(text: "旧")))
-        #expect(model.apply(route: route, event: .error(message: "缺权限", actions: [], needsPermission: true,
+        #expect(model.apply(route: route, event: .error(message: "缺权限", details: nil, actions: [], needsPermission: true,
                                                         permission: "screenRecording", source: nil)))
         #expect(model.state.permission == .screenRecording)
         #expect(model.state.translation == "你好")
         #expect(PanelAction(route: route, event: .start(text: "", provider: "", model: "", targetLang: "", wordMode: false,
-                                                        mode: "未来的模式")) == .start(PanelStart(
+                                                        mode: "未来的模式"), t: Translate(locale: .source)) == .start(PanelStart(
             requestId: 5, text: "", provider: "", model: "", targetLang: "", wordMode: false, mode: .selection)))
     }
 }

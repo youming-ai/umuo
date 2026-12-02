@@ -206,21 +206,54 @@ struct PanelSessionTests {
     @Test func 出错时保留的半段译文能复制但不能替换() {
         let backend = FakeBackend()
         let session = PanelSession(backend: backend)
+        session.locale = .en
         session.apply(route: route(1), event: start(1))
         session.apply(route: route(1), event: .delta(text: "你好"))
-        session.apply(route: route(1), event: .error(message: "连接中断", actions: [.retry], needsPermission: false,
+        session.apply(route: route(1), event: .error(message: "连接中断",
+                                                     details: .init(kind: "network", params: ["detail": "DNS"]),
+                                                     actions: [.retry], needsPermission: false,
                                                      permission: nil, source: nil))
+        #expect(session.errorText == "Network connection failed: DNS")
         #expect(session.canCopy)
         #expect(!session.canReplace)
     }
 
+    @Test func 错误按界面语言展示_未知分类回退_取消静默收尾() {
+        let session = PanelSession()
+        session.locale = .ja
+        session.apply(route: route(1), event: .error(message: "模型不可用",
+                                                     details: .init(kind: "model_unavailable", params: ["model": "gpt-4o"]),
+                                                     actions: [.openModelSettings], needsPermission: false,
+                                                     permission: nil, source: nil))
+        #expect(session.errorText == "モデルを利用できません：gpt-4o")
+        session.apply(route: route(2), event: .error(message: "fallback",
+                                                     details: .init(kind: "future_kind", params: [:]), actions: [],
+                                                     needsPermission: false, permission: nil, source: nil))
+        #expect(session.errorText == "fallback")
+
+        session.apply(route: route(3), event: start(3))
+        session.apply(route: route(3), event: .delta(text: "partial"))
+        let cancelled = TranslateEvent.error(message: "请求已取消", details: .init(kind: "cancelled", params: [:]),
+                                             actions: [], needsPermission: false, permission: nil, source: nil)
+        #expect(!session.apply(route: route(2), event: cancelled))
+        #expect(session.apply(route: route(3), event: cancelled))
+        #expect(session.state.status == .idle)
+        #expect(session.errorText == nil && !session.canCopy)
+        #expect(!session.apply(route: route(3), event: .delta(text: "late")))
+
+        session.pendingStart = 4
+        #expect(session.apply(route: route(4), event: cancelled))
+        #expect(session.pendingStart == nil && session.errorText == nil)
+    }
+
     @Test func 替换原文写回浮窗归属的应用并说明结果() async {
         let (session, backend) = translatedSession()
+        session.locale = .en
         session.owner = "4242"
-        backend.replaceResult = "目标应用已切换，已放弃替换原文"
+        backend.replaceResult = session.t("requestError.write_target_changed")
         session.replace()
         await settle()
-        #expect(session.actionNotice == "替换失败：目标应用已切换，已放弃替换原文")
+        #expect(session.actionNotice == "Could not replace: The active app changed. The original text was left unchanged.")
         // 失败了可以再试
         #expect(session.canReplace)
 
@@ -230,7 +263,7 @@ struct PanelSessionTests {
         #expect(backend.replaced.map(\.0) == ["你好世界", "你好世界"])
         #expect(backend.replaced.map(\.1) == ["Hello world", "Hello world"], "写入前要按原文核对选区")
         #expect(backend.replaced.map(\.2) == ["4242", "4242"])
-        #expect(session.actionNotice == "已替换原文")
+        #expect(session.actionNotice == "Replaced")
     }
 
     @Test func 替换原文只写回一次_连点与成功后再点都不重复插入() async {
@@ -331,14 +364,16 @@ struct PanelSessionTests {
         let backend = FakeBackend()
         let session = PanelSession(backend: backend)
         session.apply(route: route(1), event: start(1, " Hello "))
-        session.apply(route: route(1), event: .error(message: "请求过于频繁", actions: [.retry], needsPermission: false,
+        session.apply(route: route(1), event: .error(message: "", details: .init(kind: "rate_limited", params: [:]),
+                                                     actions: [.retry], needsPermission: false,
                                                      permission: nil, source: nil))
         session.retry()
         #expect(backend.translated.last?.mode == .selection)
         #expect(backend.translated.last?.text == " Hello ")
 
         session.apply(route: route(2), event: start(2, "截图里的字", mode: "ocr"))
-        session.apply(route: route(2), event: .error(message: "超时", actions: [.retry], needsPermission: false,
+        session.apply(route: route(2), event: .error(message: "", details: .init(kind: "timeout", params: [:]),
+                                                     actions: [.retry], needsPermission: false,
                                                      permission: nil, source: nil))
         session.retry()
         #expect(backend.translated.last?.mode == .ocr)

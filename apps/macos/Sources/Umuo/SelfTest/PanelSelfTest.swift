@@ -65,6 +65,7 @@ enum PanelSelfTest {
               refused ?? "nil")
     }
 
+    @MainActor
     static func rules(_ check: (String, Bool, String) -> Void) {
         let own = PanelController.ownToken
         let hide = shouldAutoHide(pinned: false, anchor: "1", current: "2", own: own)
@@ -76,7 +77,14 @@ enum PanelSelfTest {
             && planReplace(owner: "1", current: own, own: own) == .refocus
             && planReplace(owner: "1", current: "1", own: own) == .write
             && planReplace(owner: nil, current: "1", own: own) == .unknownSource
-            && replaceTargetError(owner: "1", current: "2") == "目标应用已切换，已放弃替换原文"
+            && replaceTargetError(owner: "1", current: "2") != nil
         check("planReplace", plan, "没有源应用 / 不知道源应用 / 先切回源应用 / 交给守卫")
+        let session = PanelSession()
+        session.locale = .en
+        session.apply(route: Route(surface: "panel", requestId: 1),
+                      event: .error(message: "", details: .init(kind: "write_target_changed", params: [:]),
+                                    actions: [], needsPermission: false, permission: nil, source: nil))
+        check("PanelSession.localizedError",
+              session.errorText == "The active app changed. The original text was left unchanged.", session.errorText ?? "nil")
     }
 }

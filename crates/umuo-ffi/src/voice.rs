@@ -13,6 +13,7 @@ use std::sync::Arc;
 use umuo_app::voice as app;
 
 use crate::engine::{Engine, RequestHandle};
+use crate::event::{lost_error_details, RequestErrorDetails};
 
 /// 整理还是翻译，见 `umuo_core::voice::VoiceTask`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -122,7 +123,7 @@ pub enum VoicePostFailureKind {
     EmptyTranscript,
     EmptyResult,
     Untranslated,
-    /// 配置、Key、网络、供应商或取消；文案在 `message`。
+    /// 配置、Key、网络、供应商或取消；本地化信息在 `details`。
     Failed,
 }
 
@@ -130,8 +131,10 @@ pub enum VoicePostFailureKind {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct VoicePostFailure {
     pub kind: VoicePostFailureKind,
-    /// 给用户看的中文说明（内核错误的 Display）。
+    /// 宿主不识别错误分类时使用的回退说明。
     pub message: String,
+    /// 内核错误的分类与文案参数。
+    pub details: Option<RequestErrorDetails>,
     /// 原转写，原样保留。
     pub transcript: String,
     /// 用同一段转写再试一次是否可能有用。
@@ -142,15 +145,19 @@ pub struct VoicePostFailure {
 
 impl From<app::VoiceFailure> for VoicePostFailure {
     fn from(failure: app::VoiceFailure) -> Self {
-        let kind = match &failure.kind {
-            app::VoiceFailureKind::EmptyTranscript => VoicePostFailureKind::EmptyTranscript,
-            app::VoiceFailureKind::EmptyResult => VoicePostFailureKind::EmptyResult,
-            app::VoiceFailureKind::Untranslated => VoicePostFailureKind::Untranslated,
-            app::VoiceFailureKind::Failed(_) => VoicePostFailureKind::Failed,
+        let (kind, details) = match &failure.kind {
+            app::VoiceFailureKind::EmptyTranscript => (VoicePostFailureKind::EmptyTranscript, None),
+            app::VoiceFailureKind::EmptyResult => (VoicePostFailureKind::EmptyResult, None),
+            app::VoiceFailureKind::Untranslated => (VoicePostFailureKind::Untranslated, None),
+            app::VoiceFailureKind::Failed(error) => (
+                VoicePostFailureKind::Failed,
+                Some(umuo_app::event::RequestErrorDetails::from(error).into()),
+            ),
         };
         Self {
             kind,
             message: failure.to_string(),
+            details,
             retryable: failure.retryable(),
             cancelled: failure.is_cancelled(),
             transcript: failure.transcript,
@@ -226,6 +233,7 @@ fn lost_result(transcript: String) -> VoicePostResult {
         failure: VoicePostFailure {
             kind: VoicePostFailureKind::Failed,
             message: crate::event::LOST_MESSAGE.to_owned(),
+            details: Some(lost_error_details()),
             transcript,
             retryable: true,
             cancelled: false,

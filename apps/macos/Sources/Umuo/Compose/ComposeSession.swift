@@ -121,7 +121,7 @@ final class ComposeSession {
         settle()
     }
 
-    /// 这一次结束了（done 或 error）。有排队就立刻发下一次。
+    /// 这一次结束了。有排队就立刻发下一次。
     private func settle() {
         let decision = queue.onSettled()
         queue = decision.queue
@@ -130,12 +130,12 @@ final class ComposeSession {
 
     // MARK: - 事件
 
-    /// Engine 推来的事件：更新译文区，done / error 推动调度队列。
+    /// Engine 推来的事件：更新译文区，终态推动调度队列。
     func apply(route: Route, event: TranslateEvent) {
-        let action = PanelAction(route: route, event: event)
+        let action = PanelAction(route: route, event: event, t: t)
         main.apply(action)
         switch action {
-        case .done, .error:
+        case .done, .error, .cancelled:
             settle()
         case .start, .delta, .card, .extra, .reset:
             break
