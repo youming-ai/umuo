@@ -72,7 +72,7 @@ function HeroDemo({ demo }: { demo: SiteContent['hero']['demo'] }) {
       setModeId(id)
       setRun((value) => value + 1)
     }
-    // ⌥⌘O 与 ⌃⌘V 是浏览器与系统都可能占用的组合，截图与语音模式只能点按钮切换。
+    // ⌥⌘O 与语音键（Fn、右 ⌘）浏览器与系统都可能占用，截图与语音模式只能点按钮切换。
     // 与客户端同一套规则：连按两下 ⌃ 是划词、连按两下 ⌥ 是闪电替换——每一下 ≤250ms、
     // 两下间隔 ≤350ms、同一个物理键、中间没按别的键；按住超过 250ms 不算连按。
     let press: { code: string; at: number } | null = null

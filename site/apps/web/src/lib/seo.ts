@@ -1,18 +1,24 @@
-import { HTML_LANG, SITE_URL } from '../config'
+import { HTML_LANG, LOCALES, SITE_URL } from '../config'
 import { getSeo } from '../content'
 import type { Locale } from '../content/types'
 
 /**
  * 每种语言的 head：title / description / canonical / OG / Twitter Card，只在这里定义一次。
  * 构建时 vite.config.ts 的 locale-html 插件把它写进各语言的预渲染 HTML；
- * 运行时切换语言后由 applySeo 就地更新。地址只有 `/`，所以 canonical 恒为根路径，也没有 hreflang 备选地址。
+ * 运行时切换语言后由 applySeo 就地更新。每种语言的规范地址是 `/<locale>`；`/` 按访客挑语言，
+ * 作为 hreflang 的 x-default。
  */
 export function headTags(locale: Locale) {
   const seo = getSeo(locale)
-  const url = `${SITE_URL}/`
+  const url = `${SITE_URL}/${locale}`
   return {
     title: seo.title,
     canonical: url,
+    /** hreflang 备选地址：各语言一个，再加 x-default 指向自动挑语言的 `/` */
+    alternates: [
+      ...LOCALES.map((code): [string, string] => [HTML_LANG[code] ?? code, `${SITE_URL}/${code}`]),
+      ['x-default', `${SITE_URL}/`],
+    ] as Array<[hreflang: string, href: string]>,
     meta: [
       ['name', 'description', seo.description],
       ['property', 'og:type', 'website'],

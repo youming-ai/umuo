@@ -8,7 +8,7 @@ export const zhCn: SiteContent = {
   seo: {
     title: 'umuo — 所见皆可译 | macOS AI 翻译',
     description:
-      'umuo 是 macOS 上的 AI 翻译工具：⌃⌃ 划词翻译、⌥⌘A 输入翻译、⌥⌥ 闪电替换、⌥⌘O 截图翻译。接上自己的 Key（GPT、Claude、Gemini 等）或本地模型即可使用，完全免费，无订阅、无需账号。支持语音输入。',
+      'umuo 是 macOS 上的 AI 翻译工具：⌃⌃ 划词翻译、没选文字时 ⌃⌃ 打开输入翻译、⌥⌥ 闪电替换、⌥⌘O 截图翻译。接上自己的 Key（GPT、Claude、Gemini 等）或本地模型即可使用，完全免费，无订阅、无需账号。支持语音输入。',
     ogLocale: 'zh_CN',
   },
   nav: {
@@ -66,9 +66,9 @@ export const zhCn: SiteContent = {
         },
         {
           id: 'speak',
-          hint: '按住 ⌃⌘V 开口就译；想把口水话捋顺成同一种语言，按住 ⌥⌘V 就行',
+          hint: '点按右 ⌘ 开口，说完再点一下就译好；想把口水话捋顺成同一种语言，按住 Fn 说',
           name: '语音输入',
-          keys: ['⌃', '⌘', 'V'],
+          keys: ['右⌘'],
           before: '嗯，那个，先喝杯咖啡，再假装有计划。',
           beforeLang: 'zh-Hans',
           after: 'Coffee first. Pretend to have a plan later.',

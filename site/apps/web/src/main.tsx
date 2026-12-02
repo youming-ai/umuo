@@ -1,17 +1,23 @@
 import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { App } from './App'
-import { localeFromPath, switchLocale } from './lib/router'
+import { localeFromPath } from './lib/router'
 import './styles/app.css'
 
 /**
- * 地址里不保留语言前缀。线上 Worker 会把 `/en/` 这类旧地址 301 到 `/`；
- * 没有 Worker 的情况（本地开发、纯静态托管）在这里兜底：记住语言，再把地址换回 `/`。
+ * `/en` 这类地址固定一种语言。线上 Worker 直接给那种语言的页面，并把 `/en/` 301 到 `/en`；
+ * 没有 Worker 的情况（本地开发、纯静态托管）在这里兜底：按地址定语言（不写 cookie），地址统一成 `/en`。
  */
 const pathLocale = localeFromPath(window.location.pathname)
 if (pathLocale) {
-  switchLocale(pathLocale)
-  window.history.replaceState(null, '', `/${window.location.search}${window.location.hash}`)
+  document.documentElement.dataset.locale = pathLocale
+  if (window.location.pathname !== `/${pathLocale}`) {
+    window.history.replaceState(
+      null,
+      '',
+      `/${pathLocale}${window.location.search}${window.location.hash}`,
+    )
+  }
 }
 
 const container = document.getElementById('root')

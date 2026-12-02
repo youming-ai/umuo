@@ -17,7 +17,7 @@ import { resetLatestTagCache } from './releases'
 
 // ---------- 假的静态资源层：按 Cloudflare 的 html_handling = auto-trailing-slash 回 ----------
 
-const LOCALES = ['en', 'zh-cn', 'zh-tw', 'ja', 'ko']
+const LOCALES = ['en', 'zh-cn', 'zh-tw', 'ja', 'ko', 'fr', 'de', 'es', 'vi']
 const FILES: Record<string, string> = {
   '/index.html': '<html data-locale="zh-cn">root',
   '/favicon.svg': '<svg/>',
@@ -155,11 +155,12 @@ const apiNotFound: Expected = {
   cache: 'no-store',
   json: { ok: false, error: 'not_found' },
 }
-const home = (search = ''): Expected => ({
+const to = (path: string): Expected => ({
   status: 301,
-  location: `https://umuo.app/${search}`,
+  location: `https://umuo.app${path}`,
   cache: 'no-store',
 })
+const home = (search = ''): Expected => to(`/${search}`)
 
 const CASES: Case[] = [
   ['首页（默认语言）', '/', undefined, page('zh-cn')],
@@ -172,11 +173,14 @@ const CASES: Case[] = [
   ['已删除的 /terms', '/terms', html, notFound],
   ['已删除的 /privacy/', '/privacy/', html, notFound],
   ['已删除的 /activate', '/activate', html, notFound],
-  ...LOCALES.map((locale): Case => [`语言前缀 /${locale}/`, `/${locale}/`, undefined, home()]),
-  ['语言前缀不带斜杠', '/en', undefined, home()],
-  ['语言前缀 + 已删除的页面', '/ja/terms/?utm_source=x', undefined, home('?utm_source=x')],
-  ['语言前缀内部文件', '/en/index.html', undefined, home()],
-  ['语言前缀未知子路径', '/zh-tw/faq/', undefined, home()],
+  ...LOCALES.map((locale): Case => [`语言地址 /${locale}`, `/${locale}`, undefined, page(locale)]),
+  ...LOCALES.map(
+    (locale): Case => [`语言地址带斜杠 /${locale}/`, `/${locale}/`, undefined, to(`/${locale}`)],
+  ),
+  ['语言地址不看 cookie', '/ja', cookieKo, page('ja')],
+  ['语言前缀 + 已删除的页面', '/ja/terms/?utm_source=x', undefined, to('/ja?utm_source=x')],
+  ['语言前缀内部文件', '/en/index.html', undefined, to('/en')],
+  ['语言前缀未知子路径', '/zh-tw/faq/', undefined, to('/zh-tw')],
   [
     '/api/health',
     '/api/health',

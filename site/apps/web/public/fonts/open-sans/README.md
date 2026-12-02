@@ -1,7 +1,7 @@
 # Open Sans
 
 Self-hosted Open Sans v44, normal style, variable weights 400–700.
-Latin and Latin Extended subsets are loaded with `font-display: swap`.
+Latin, Latin Extended and Vietnamese subsets are loaded with `font-display: swap`.
 CJK characters use the system sans-serif fallback.
 
 - Family: https://fonts.google.com/specimen/Open+Sans

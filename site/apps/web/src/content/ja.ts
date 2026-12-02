@@ -8,7 +8,7 @@ export const ja: SiteContent = {
   seo: {
     title: 'umuo — 読む・書く・話すを翻訳 | Mac AI 翻訳',
     description:
-      'umuo は macOS 向けの AI 翻訳アプリ。⌃⌃ で選択範囲を翻訳、⌥⌘A で入力翻訳、⌥⌥ で入力欄をその場で置き換え、⌥⌘O でスクリーンショット翻訳。自分の API キー（GPT、Claude、Gemini など）やローカルモデルでそのまま使え、完全無料でサブスクリプションもアカウントも不要です。音声入力にも対応しています。',
+      'umuo は macOS 向けの AI 翻訳アプリ。⌃⌃ で選択範囲を翻訳、何も選択していなければ ⌃⌃ で入力翻訳、⌥⌥ で入力欄をその場で置き換え、⌥⌘O でスクリーンショット翻訳。自分の API キー（GPT、Claude、Gemini など）やローカルモデルでそのまま使え、完全無料でサブスクリプションもアカウントも不要です。音声入力にも対応しています。',
     ogLocale: 'ja_JP',
   },
   nav: {
@@ -66,9 +66,9 @@ export const ja: SiteContent = {
         },
         {
           id: 'speak',
-          hint: '⌃⌘V を押しながら話すと訳文に。同じ言語のまま整えたいときは ⌥⌘V で',
+          hint: '右 ⌘ をタップして話し、もう一度タップで訳文に。同じ言語のまま整えたいときは Fn を押しながら話す',
           name: '音声入力',
-          keys: ['⌃', '⌘', 'V'],
+          keys: ['右⌘'],
           before: 'えーと、まずコーヒー。それから計画があるふりをしよう。',
           beforeLang: 'ja',
           after: 'Coffee first. Pretend to have a plan later.',

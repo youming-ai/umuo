@@ -33,7 +33,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('五种语言的预渲染均可 hydrate', () => {
+describe('各语言的预渲染均可 hydrate', () => {
   for (const locale of LOCALES) {
     it(`${locale}：真实 SSR 与客户端结构一致`, async () => {
       window.history.replaceState(null, '', '/')
@@ -68,7 +68,7 @@ describe('五种语言的预渲染均可 hydrate', () => {
       }
       expect(errors).toEqual([])
       expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-        'https://umuo.app/',
+        `https://umuo.app/${locale}`,
       )
       expect(document.querySelector('meta[name="twitter:card"]')?.getAttribute('content')).toBe(
         'summary',

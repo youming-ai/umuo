@@ -147,14 +147,14 @@ describe('首页一屏', () => {
     key('keydown', { code: 'KeyC' })
     tap('ControlLeft', 'ctrlKey')
     expect(pressed()).toContain('闪电替换')
-    // 按住修饰键不切换模式：语音（⌃⌘V）与截图一样只能点选项卡
+    // 按住修饰键不切换模式：语音（Fn、右 ⌘）与截图一样只能点选项卡
     key('keydown', { code: 'AltRight', altKey: true })
     now += 400
     key('keyup', { code: 'AltRight' })
     expect(pressed()).toContain('闪电替换')
   })
 
-  it('页眉向下展开五种语言，切换后关闭菜单', () => {
+  it('页眉向下展开九种语言，切换后关闭菜单', () => {
     expect(host.querySelector('header ul')).toBeNull()
     click('header button[aria-expanded]')
     const options = host.querySelectorAll('header ul a')
@@ -164,9 +164,13 @@ describe('首页一屏', () => {
       '繁體中文',
       '日本語',
       '한국어',
+      'Français',
+      'Deutsch',
+      'Español',
+      'Tiếng Việt',
     ])
     expect(host.querySelector('header ul')?.className).toContain('top-full')
-    click('header a[href="/ko/"]')
+    click('header a[href="/ko"]')
     // 就地切换：地址不变，语言记进 cookie 给 Worker 下次用
     expect(window.location.pathname).toBe('/')
     expect(document.documentElement.dataset.locale).toBe('ko')
@@ -282,7 +286,7 @@ describe('手机端：文字、下载与演示排成一列', () => {
     expect(css).toMatch(/\.site-nav \.lang-menu\s*\{[^}]*grid-template-columns: repeat\(2,/)
     expect(host.querySelector('header select')).toBeNull()
     click('header button[aria-expanded]')
-    click('header a[href="/ja/"]')
+    click('header a[href="/ja"]')
     expect(document.cookie).toContain('umuo-lang=ja')
     expect(document.documentElement.dataset.locale).toBe('ja')
     expect(host.querySelector('header ul')).toBeNull()

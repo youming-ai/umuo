@@ -5,7 +5,7 @@ export const ko: SiteContent = {
   seo: {
     title: 'umuo: 보고 쓰고 말하는 모든 순간의 Mac AI 번역',
     description:
-      'umuo는 macOS용 AI 번역 앱입니다. ⌃⌃ 선택 영역 번역, ⌥⌘A 입력 번역, ⌥⌥ 입력란 제자리 교체, ⌥⌘O 스크린샷 번역. 내 API 키(GPT, Claude, Gemini 등)나 로컬 모델을 연결해 쓰며, 완전 무료이며 구독이나 계정도 필요 없습니다. 음성 입력도 지원합니다.',
+      'umuo는 macOS용 AI 번역 앱입니다. ⌃⌃ 선택 영역 번역, 선택 없이 ⌃⌃ 입력 번역, ⌥⌥ 입력란 제자리 교체, ⌥⌘O 스크린샷 번역. 내 API 키(GPT, Claude, Gemini 등)나 로컬 모델을 연결해 쓰며, 완전 무료이며 구독이나 계정도 필요 없습니다. 음성 입력도 지원합니다.',
     ogLocale: 'ko_KR',
   },
   nav: {
@@ -63,9 +63,9 @@ export const ko: SiteContent = {
         },
         {
           id: 'speak',
-          hint: '⌃⌘V를 누른 채 말하면 바로 번역, 같은 언어로 말만 깔끔히 다듬을 땐 ⌥⌘V',
+          hint: '오른쪽 ⌘를 눌러 말하고 다시 누르면 바로 번역, 같은 언어로 깔끔히 다듬을 땐 Fn을 누른 채 말하기',
           name: '음성 입력',
-          keys: ['⌃', '⌘', 'V'],
+          keys: ['오른쪽 ⌘'],
           before: '음, 일단 커피부터 마시고, 그다음 계획 있는 척하자.',
           beforeLang: 'ko',
           after: 'Coffee first. Pretend to have a plan later.',

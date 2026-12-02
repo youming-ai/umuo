@@ -1,7 +1,11 @@
+import { de } from './de'
 import { en } from './en'
+import { es } from './es'
+import { fr } from './fr'
 import { ja } from './ja'
 import { ko } from './ko'
 import type { Locale, SeoContent, SiteContent } from './types'
+import { vi } from './vi'
 import { zhCn } from './zh-cn'
 import { zhTw } from './zh-tw'
 
@@ -12,6 +16,10 @@ const CONTENT: Record<Locale, SiteContent> = {
   en,
   ja,
   ko,
+  fr,
+  de,
+  es,
+  vi,
 }
 
 export function getContent(locale: Locale): SiteContent {
