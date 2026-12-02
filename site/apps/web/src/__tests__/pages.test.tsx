@@ -52,18 +52,15 @@ describe('首页一屏', () => {
     expect(localeFromPath('/')).toBeNull()
   })
 
-  it('页脚只有版权行与语言切换（外加主题切换），不放条款、隐私、源码与联系邮箱', () => {
+  it('页脚以供应商轮播替代版权栏和导航控件', () => {
     const footer = host.querySelector('footer')
-    expect(footer?.querySelector('p')?.textContent).toBe('© 2026 umuo')
-    expect(footer?.querySelector('button[aria-expanded]')?.textContent).toContain('简体中文')
-    // 语言菜单收起时页脚里没有任何链接
-    expect(footer?.querySelectorAll('a')).toHaveLength(0)
-    expect(footer?.querySelector('a[href^="mailto:"]')).toBeNull()
-    for (const word of ['服务条款', '隐私政策', '源码', '联系邮箱'])
-      expect(footer?.textContent).not.toContain(word)
+    expect(footer?.querySelectorAll('ul[aria-label="支持的模型供应商"] > li')).toHaveLength(6)
+    expect(footer?.textContent).not.toContain('©')
+    expect(footer?.querySelector('a, button[aria-expanded], button[aria-label="主题"]')).toBeNull()
+    expect(host.querySelector('main .provider-rail')).toBeNull()
   })
 
-  it('页眉左边 logo、右边 GitHub，没有「免费与开源」链接与下载按钮', () => {
+  it('页眉左边 logo、右边语言、主题与 GitHub', () => {
     const links = [...(host.querySelector('header')?.querySelectorAll('a') ?? [])]
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/',
@@ -73,7 +70,30 @@ describe('首页一屏', () => {
     expect(links[1]?.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
     expect(host.querySelector('header a[href*="pricing"]')).toBeNull()
     expect(host.querySelector('header')?.textContent).not.toContain('免费与开源')
-    expect(host.querySelector('header button')).toBeNull()
+    const language = host.querySelector('header button[aria-expanded]')
+    expect(language?.textContent).toBe('')
+    expect(language?.getAttribute('aria-label')).toContain('简体中文')
+    const controls = [...host.querySelectorAll('header .nav-control')]
+    expect(controls).toHaveLength(3)
+    expect(controls.every((control) => control.querySelectorAll('svg').length === 1)).toBe(true)
+    expect(host.querySelector('header button[aria-label="主题"]')).not.toBeNull()
+  })
+
+  it('首屏展示三个标题词和受支持的供应商，动画可以暂停并恢复', () => {
+    expect(host.querySelector('.hero-shortcut')?.textContent).toBe('快捷键驱动')
+    expect(
+      [...host.querySelectorAll('.hero-title-words > span')].map((node) => node.textContent),
+    ).toEqual(['见', '写', '说'])
+    expect(host.querySelectorAll('ul[aria-label="支持的模型供应商"] > li')).toHaveLength(6)
+    expect(host.querySelector('.provider-list-repeat')?.getAttribute('aria-hidden')).toBe('true')
+    const motion = host.querySelector<HTMLButtonElement>('.hero-motion')
+    expect(motion?.textContent).toBe('暂停首页动画')
+    expect(motion?.querySelector('svg')).toBeNull()
+    click('.hero-motion')
+    expect(host.querySelector('.landing')?.getAttribute('data-motion-paused')).toBe('true')
+    expect(motion?.textContent).toBe('继续首页动画')
+    click('.hero-motion')
+    expect(host.querySelector('.landing')?.hasAttribute('data-motion-paused')).toBe(false)
   })
 
   it('演示可以点击切换，也可以直接按快捷键', () => {
@@ -83,7 +103,7 @@ describe('首页一屏', () => {
     // 标准选项卡：只有当前一项可以 Tab 进入，提示随模式变化
     expect(host.querySelectorAll('.demo-tabs [tabindex="0"]')).toHaveLength(1)
     expect(host.querySelector('.demo-hint')?.textContent).toContain('⌥')
-    expect(host.querySelector('.demo-field-replace')?.textContent).toContain('明天下午三点')
+    expect(host.querySelector('.demo-field-replace')?.textContent).toContain('这锅我不背')
     click('.demo-tabs [role="tab"]:nth-child(2)')
     expect(pressed()).toContain('划词翻译')
     expect(host.querySelector('.demo-hint')?.textContent).toContain('⌃')
@@ -102,7 +122,7 @@ describe('首页一屏', () => {
     expect(pressed()).toContain('闪电替换')
     click('.demo-tabs [role="tab"]:nth-child(3)')
     expect(pressed()).toContain('截图翻译')
-    expect(host.querySelector('.demo-shot')?.textContent).toContain('Platform 2')
+    expect(host.querySelector('.demo-shot')?.textContent).toContain('FEED THE PRINTER')
     click('.demo-tabs [role="tab"]:nth-child(2)')
     const key = (type: string, init: KeyboardEventInit) =>
       act(() => window.dispatchEvent(new KeyboardEvent(type, init)))
@@ -134,10 +154,10 @@ describe('首页一屏', () => {
     expect(pressed()).toContain('闪电替换')
   })
 
-  it('Footer 向上展开五种语言，切换后关闭菜单', () => {
-    expect(host.querySelector('footer ul')).toBeNull()
-    click('footer button[aria-expanded]')
-    const options = host.querySelectorAll('footer ul a')
+  it('页眉向下展开五种语言，切换后关闭菜单', () => {
+    expect(host.querySelector('header ul')).toBeNull()
+    click('header button[aria-expanded]')
+    const options = host.querySelectorAll('header ul a')
     expect([...options].map((option) => option.textContent)).toEqual([
       'English',
       '简体中文',
@@ -145,37 +165,39 @@ describe('首页一屏', () => {
       '日本語',
       '한국어',
     ])
-    expect(host.querySelector('footer ul')?.className).toContain('bottom-full')
-    click('footer a[href="/ko/"]')
+    expect(host.querySelector('header ul')?.className).toContain('top-full')
+    click('header a[href="/ko/"]')
     // 就地切换：地址不变，语言记进 cookie 给 Worker 下次用
     expect(window.location.pathname).toBe('/')
     expect(document.documentElement.dataset.locale).toBe('ko')
     expect(document.cookie).toContain('umuo-lang=ko')
     expect(host.querySelector('h1')?.textContent).toContain('번역')
-    expect(host.querySelector('footer ul')).toBeNull()
-    expect(host.querySelector('footer button[aria-expanded]')?.textContent).toContain('한국어')
+    expect(host.querySelector('header ul')).toBeNull()
+    expect(
+      host.querySelector('header button[aria-expanded]')?.getAttribute('aria-label'),
+    ).toContain('한국어')
   })
 
   it('语言菜单支持 Escape 和点外部关闭', () => {
-    click('footer button[aria-expanded]')
+    click('header button[aria-expanded]')
     act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
-    expect(host.querySelector('footer ul')).toBeNull()
-    expect(document.activeElement).toBe(host.querySelector('footer button[aria-expanded]'))
-    click('footer button[aria-expanded]')
+    expect(host.querySelector('header ul')).toBeNull()
+    expect(document.activeElement).toBe(host.querySelector('header button[aria-expanded]'))
+    click('header button[aria-expanded]')
     act(() => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })))
-    expect(host.querySelector('footer ul')).toBeNull()
+    expect(host.querySelector('header ul')).toBeNull()
   })
 
-  it('主题切换只在 Footer；挂载时不写存储（保持跟随系统），亲手切换后才保存', () => {
-    expect(host.querySelector('header button[aria-label="主题"]')).toBeNull()
+  it('页眉主题切换在用户操作后保存主题', () => {
+    expect(host.querySelector('footer button[aria-label="主题"]')).toBeNull()
     expect(window.localStorage.getItem('umuo-theme')).toBeNull()
-    click('footer button[aria-label="主题"]')
+    click('header button[aria-label="主题"]')
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(window.localStorage.getItem('umuo-theme')).toBe('light')
-    expect(host.querySelector('footer button[aria-label="主题"]')?.getAttribute('title')).toBe(
+    expect(host.querySelector('header button[aria-label="主题"]')?.getAttribute('title')).toBe(
       '切换到深色主题',
     )
-    click('footer button[aria-label="主题"]')
+    click('header button[aria-label="主题"]')
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(window.localStorage.getItem('umuo-theme')).toBe('dark')
   })
@@ -243,7 +265,7 @@ describe('手机端：文字、下载与演示排成一列', () => {
     expect(css).not.toContain(':has(.download-next)')
   })
 
-  it('「在这个页面按键试试」的提示在触屏上隐藏，其余提示照常显示', () => {
+  it('键盘重播提示在触屏上隐藏，其余提示照常显示', () => {
     expect(
       touchBlocks.some((block) => /\.demo-hint\[data-page-try\]\s*\{\s*display: none;/.test(block)),
     ).toBe(true)
@@ -257,13 +279,13 @@ describe('手机端：文字、下载与演示排成一列', () => {
   })
 
   it('触屏语言菜单按两列排列并使用站点语言链接', () => {
-    expect(css).toMatch(/\.site-footer \.lang-menu\s*\{[^}]*grid-template-columns: repeat\(2,/)
-    expect(host.querySelector('footer select')).toBeNull()
-    click('footer button[aria-expanded]')
-    click('footer a[href="/ja/"]')
+    expect(css).toMatch(/\.site-nav \.lang-menu\s*\{[^}]*grid-template-columns: repeat\(2,/)
+    expect(host.querySelector('header select')).toBeNull()
+    click('header button[aria-expanded]')
+    click('header a[href="/ja/"]')
     expect(document.cookie).toContain('umuo-lang=ja')
     expect(document.documentElement.dataset.locale).toBe('ja')
-    expect(host.querySelector('footer ul')).toBeNull()
+    expect(host.querySelector('header ul')).toBeNull()
   })
 })
 

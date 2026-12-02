@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Footer } from './components/Footer'
 import { Hero } from './components/Hero'
 import { LanguageGrid } from './components/LanguageGrid'
@@ -13,13 +13,18 @@ export function App() {
   const locale = useLocale()
   const { theme, toggleTheme } = useTheme()
   const content = getContent(locale)
+  const [motionPaused, setMotionPaused] = useState(false)
 
   useEffect(() => {
     applySeo(locale)
   }, [locale])
 
   return (
-    <div id="top" className="landing bg-background text-text-primary">
+    <div
+      id="top"
+      className="landing bg-background text-text-primary"
+      data-motion-paused={motionPaused || undefined}
+    >
       <LanguageGrid />
       <a
         href="#main"
@@ -27,11 +32,15 @@ export function App() {
       >
         {content.nav.skipToContent}
       </a>
-      <Nav />
+      <Nav labels={content.nav} locale={locale} theme={theme} onToggleTheme={toggleTheme} />
       <main id="main">
         <Hero content={content} />
       </main>
-      <Footer content={content} locale={locale} theme={theme} onToggleTheme={toggleTheme} />
+      <Footer
+        providersLabel={content.hero.providers}
+        motionLabel={motionPaused ? content.hero.resumeMotion : content.hero.pauseMotion}
+        onToggleMotion={() => setMotionPaused((paused) => !paused)}
+      />
     </div>
   )
 }
