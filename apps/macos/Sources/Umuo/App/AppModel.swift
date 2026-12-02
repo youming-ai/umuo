@@ -178,6 +178,7 @@ final class AppModel {
                 scheduleOnboarding()
             } else {
                 checkKeychainAccess(settingsJson: settingsJson)
+                migrateAutostartIfNeeded()
             }
         case let .failure(error)?:
             engineState = .failed(reason: userMessage(error))
@@ -291,4 +292,15 @@ struct ComposePrefill: Equatable {
     /// 浮窗归属的源应用（pid；本应用自己 = 没有源应用）。撰写窗按 `ComposeRules.ownerForCaller` 决定 ⌘⇧↩ 粘回哪里：
     /// 调用方是浮窗时优先粘回它，是本应用自己才退回当前前台。
     let sourceOwner: String?
+}
+
+extension AppModel {
+    /// 正式安装版启动时把指向旧可执行文件名的开机自启改写到当前路径（`Autostart.migrateRenamedExecutable`）。
+    /// 开发构建没有 Bundle ID，不碰正式版写的 LaunchAgent。
+    func migrateAutostartIfNeeded() {
+        guard Bundle.main.bundleIdentifier == "app.umuo.desktop", let program = Bundle.main.executablePath else { return }
+        Task.detached {
+            Autostart.migrateRenamedExecutable(home: FileManager.default.homeDirectoryForCurrentUser, program: program)
+        }
+    }
 }

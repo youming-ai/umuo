@@ -25,7 +25,7 @@ umuo 客户端以 MIT 许可证开源；它依赖的第三方开源成果仍按�
 ### 随客户端分发的 Rust crate
 
 2026-11-12 核查范围：`cargo tree -p umuo-ffi -e normal,no-proc-macro --target aarch64-apple-darwin`，
-即编进 `libumuo_ffi.a` 并静态链接进 `umuo-desktop` 的 111 个第三方 crate（dev / build 依赖与 proc-macro
+即编进 `libumuo_ffi.a` 并静态链接进 `umuo`（umuo.app 的可执行文件）的 111 个第三方 crate（dev / build 依赖与 proc-macro
 只在编译期运行，不进二进制）。依据各 crate 声明的 SPDX 许可与发布包内的许可文件，不是逐行审阅源码。
 
 | 许可 | crate 数 | 说明 |

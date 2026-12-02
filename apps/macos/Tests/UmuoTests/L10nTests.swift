@@ -88,7 +88,7 @@ struct CatalogTests {
             ComposeRules.emptyText, ComposeRules.pasteNotBack,
             Keychain.Failure.status(-25300, .read).text, Keychain.Failure.status(-25300, .write).text,
             Keychain.Failure.status(-25300, .delete).text, Keychain.Failure.notUtf8.text,
-            Autostart.checkLaunchPath("/Volumes/umuo/umuo.app/Contents/MacOS/umuo-desktop")!,
+            Autostart.checkLaunchPath("/Volumes/umuo/umuo.app/Contents/MacOS/umuo")!,
         ]
         let keys = texts.map(\.key) + HotkeyConflict.systemKeys + [
             "error.keyEventFailed", "error.selectionReadOnly", "error.fieldNotReplaceable", "error.selectionChanged",

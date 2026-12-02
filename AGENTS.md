@@ -16,7 +16,7 @@ umuo 是 Apple Silicon、macOS 14+ 的菜单栏应用：文字翻译、OCR 截�
 - **分层**：`apps/macos/`（Swift 6、SwiftUI、AppKit）只管系统交互；平台无关的业务逻辑在 `umuo-app`，翻译协议、Prompt 与传输在 `umuo-core`，两者须能在 Linux 上构建和测试。`umuo-ffi` 只做类型转换与导出，`umuo-bindgen` 只在构建时生成 Swift 绑定。
 - **Host**：流水线经 `umuo_app::Host` 向 Swift 要 Key、前台应用和写回；同步回调不得等主线程。模型请求由 Rust 发出。
 - **Key**：只存系统 Keychain；界面只读配置状态，配置、日志、历史都不记录 Key。
-- **升级兼容**：保持 Bundle ID `app.umuo.desktop`、`umuo.app` 与可执行文件名 `umuo-desktop`，以沿用 Keychain、系统授权与 LaunchAgent。`settings.json` 由 Rust 读写并保留未知字段，Swift 只提交 patch。历史沿用 `history.db` 与已发布的 SQLite 迁移，旧收藏和用量表只做数据保留。
+- **升级兼容**：保持 Bundle ID `app.umuo.desktop` 与 `umuo.app`，以沿用设置目录、Keychain 与系统授权；可执行文件名 2026-12-02 起为 `umuo`（之前是 `umuo-desktop`），旧 LaunchAgent 由 `Autostart.migrateRenamedExecutable` 在启动时改写。`settings.json` 由 Rust 读写并保留未知字段，Swift 只提交 patch。历史沿用 `history.db` 与已发布的 SQLite 迁移，旧收藏和用量表只做数据保留。
 - **UI**：遵循 Apple HIG，用系统控件、语义色、文字样式和 SF Symbols，不自建 design token。分组用 `Form(.grouped)` 或 `GroupBox`；非激活浮窗用 `NSPanel` + `floatingSurface`（macOS 26 Liquid Glass，旧系统回落系统材质）。外观只有跟随系统、浅色、深色，统一由 `ThemeChoice.apply` 处理；保持 VoiceOver、增强对比度与减少动态效果可用。
 
 ## 开发与验证

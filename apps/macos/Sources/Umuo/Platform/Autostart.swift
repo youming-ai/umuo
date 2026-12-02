@@ -93,6 +93,25 @@ enum Autostart {
         return isEnabled(home: home, program: enabled ? program : nil)
     }
 
+    /// 可执行文件改名前的名字（Tauri 版沿用到 2026-12-02）。
+    static let legacyExecutable = "umuo-desktop"
+
+    /// 可执行文件从 `umuo-desktop` 改名为 `umuo` 之后的一次性迁移：老用户开着开机自启时，LaunchAgent 还指向
+    /// 同一个 .app 里的旧文件名，不改的话下次登录拉不起来、设置里的开关也显示成关。
+    /// 只改写「同一个目录、旧文件名」这一种；指向别处（~/Downloads 里的旧拷贝等）的不碰，交给设置页提示重开。
+    /// 返回是否改写了。
+    @discardableResult
+    static func migrateRenamedExecutable(home: URL, program current: String) -> Bool {
+        let url = plistURL(home: home)
+        guard let text = try? String(contentsOf: url, encoding: .utf8), let old = program(inPlist: text) else { return false }
+        let oldURL = URL(fileURLWithPath: old)
+        let currentURL = URL(fileURLWithPath: current)
+        guard old != current, oldURL.lastPathComponent == legacyExecutable,
+              oldURL.deletingLastPathComponent().path == currentURL.deletingLastPathComponent().path
+        else { return false }
+        return (try? plist(program: current).write(to: url, atomically: true, encoding: .utf8)) != nil
+    }
+
     struct Failure: UserFacingError {
         let text: UserText
     }

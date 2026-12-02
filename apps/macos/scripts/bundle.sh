@@ -17,7 +17,7 @@
 # 产物：$OUT_DIR/umuo.app、umuo-v<版本>.dmg、umuo.app.tar.gz，GitHub Release 原样上传。
 # 安装包带版本号，下载下来一看就知道是哪一版（官网 /download/macos 由 Worker 查最新 tag 后跳过去）；
 # 更新包名固定、按 tag 区分（appcast 的 enclosure 指向 releases/download/v<版本>/umuo.app.tar.gz）。
-# .app 叫 umuo.app、可执行文件叫 umuo-desktop（理由见 packaging/Info.plist 开头）。
+# .app 叫 umuo.app、可执行文件叫 umuo（改名与开机自启的迁移见 packaging/Info.plist 开头）。
 #
 # 每次组装完都会自检（codesign --verify、Info.plist 的关键值、资源包位置），再从 .app 里跑一次 --selftest
 # 证明它启动得起来（不开界面、不注册快捷键；直接正常启动的话 Bundle ID 是正式的，会注册真实快捷键）。
@@ -101,7 +101,7 @@ mkdir -p "$OUT_DIR"
 # 换成绝对路径：下面会 cd 到 apps/macos，从仓库根传来的相对路径会落到别处
 OUT_DIR="$(cd "$OUT_DIR" && pwd)"
 app="$OUT_DIR/umuo.app"
-exe_name=umuo-desktop
+exe_name=umuo
 
 # ---- 编译：正式组装编一次 arm64 release；冒烟直接用 verify.sh 刚编好的 debug 产物
 cd "$here"
