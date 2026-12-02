@@ -92,8 +92,8 @@ enum Selection {
            !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         {
             try checkWritable(.selection, element)
-            guard let target, probe.focusStillMatches(target, requiresRange: true) else {
-                throw .other(UserText("error.targetChanged"))
+            guard let target = selectionWriteTarget(element, probe: probe) else {
+                throw refuse("读完选区后焦点控件或选区位置变了 [前台=\(describe(owner))]", key: "error.selectionChanged")
             }
             return FocusText(text: text, source: .selection, writeTarget: target, owner: owner)
         }
@@ -105,9 +105,17 @@ enum Selection {
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { throw .noSelection }
         guard let target, probe.focusStillMatches(target) else {
-            throw .other(UserText("error.targetChanged"))
+            throw refuse("读完整框后焦点控件变了 [前台=\(describe(owner))]", key: "error.fieldChanged")
         }
         return FocusText(text: text, source: .wholeField, writeTarget: target, owner: owner)
+    }
+
+    /// 静默替换选区的写回凭据。应用报告选区位置时连位置一起钉住；不报告（Electron、部分网页输入框只给
+    /// `AXSelectedText`、不给 `AXSelectedTextRange`）时只钉控件——写回前 `AXWriteBack.checkUnchanged`
+    /// 仍逐字核对选中的文字，不会写进别处。nil = 读完之后焦点已经换了控件。
+    static func selectionWriteTarget(_ element: AXUIElement?, probe: FocusedTextProbing) -> String? {
+        guard let target = probe.targetToken(element), probe.focusStillMatches(target) else { return nil }
+        return target
     }
 
     /// 划词读取失败时给用户看的那句（不提「替换」：划词本来就不替换）。

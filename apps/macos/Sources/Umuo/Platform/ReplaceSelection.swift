@@ -40,8 +40,9 @@ enum ReplaceSelection {
                                selectionReadable: current != nil)
         try checkSelectionUnchanged(current: current, original: original)
 
-        if let target, current == nil || probe.targetToken(element, requiresRange: true) != target {
-            throw AXWriteBack.Refused("error.targetChanged")
+        // 凭据与取词时同一口径（`Selection.selectionWriteTarget`）：报告选区位置的应用连位置一起比
+        if let target, current == nil || probe.targetToken(element) != target {
+            throw AXWriteBack.Refused("error.selectionChanged")
         }
 
         // 首选仍是 AX：直接改写选区，不碰剪贴板。
@@ -62,9 +63,10 @@ enum ReplaceSelection {
         let current = probe.focusedElement()
         if probe.secureInput(current) { return UserText("error.secureInput") }
         guard let element else { return nil }
-        guard let current, CFEqual(element, current) else { return UserText("error.targetChanged") }
-        if let target, probe.targetToken(current, requiresRange: true) != target {
-            return UserText("error.targetChanged")
+        // 同一应用里换了控件或选区：如实说选区变了；「切换了应用」只留给前台应用真的变了的情形
+        guard let current, CFEqual(element, current) else { return UserText("error.selectionChanged") }
+        if let target, probe.targetToken(current) != target {
+            return UserText("error.selectionChanged")
         }
         do {
             let selected = probe.string(current, kAXSelectedTextAttribute)

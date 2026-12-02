@@ -56,18 +56,35 @@ struct PanelReplaceGuardTests {
         let probe = readableSelection()
         let board = Board("用户剪贴板")
         probe.range = CFRange(location: 0, length: 2)
-        let target = probe.targetToken(probe.focusedElement(), requiresRange: true)
+        let target = Selection.selectionWriteTarget(probe.focusedElement(), probe: probe)
         #expect(target != nil)
         probe.range = CFRange(location: 3, length: 2)
         #expect(refusal { () throws(AXWriteBack.Refused) in
             try AXWriteBack.replace(.selection, original: "原文", text: "译文", target: target, probe: probe)
-        } == "error.targetChanged")
+        } == "error.selectionChanged")
         #expect(refusal { () throws(AXWriteBack.Refused) in
             try ReplaceSelection.replace("译文", original: "原文", owner: "7", target: target,
                                          probe: probe, paster: board.paster(), frontmost: { "7" })
-        } == "error.targetChanged")
+        } == "error.selectionChanged")
         #expect(probe.writes.isEmpty)
         #expect(board.pasted.isEmpty)
+    }
+
+    /// 回归：只给选中文字、不给选区位置的应用（Electron、部分网页输入框）。以前读完就报「切换了应用」，
+    /// 现在只钉控件；选中的文字没变就写得回去，变了照样拒绝。
+    @Test func 不报告选区位置的应用也能静默替换() {
+        let probe = readableSelection()
+        probe.range = nil
+        let target = Selection.selectionWriteTarget(probe.focusedElement(), probe: probe)
+        #expect(target != nil)
+        #expect(refusal { () throws(AXWriteBack.Refused) in
+            try AXWriteBack.replace(.selection, original: "原文", text: "译文", target: target, probe: probe)
+        } == nil)
+        #expect(probe.writes == [.init(attribute: selected, text: "译文")])
+        probe.strings[selected] = "别的字"
+        #expect(refusal { () throws(AXWriteBack.Refused) in
+            try AXWriteBack.replace(.selection, original: "原文", text: "译文", target: target, probe: probe)
+        } == "error.selectionChanged")
     }
 
     /// 浮窗替换原文：前台恒为 "7"（源应用），选区可写、仍是原文，除非测试改掉。
