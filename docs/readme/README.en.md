@@ -25,10 +25,10 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Shared Rust core · BY
 | --- | --- | --- |
 | Translate selection | ⌃⌃ | Select text; the translation appears in a panel next to the pointer |
 | Replace in Text Field | ⌥⌥ | Replaces the text in the current field with its translation |
-| Text Translation | ⌥⌘A | Opens a small window: type, translate, then copy or paste back |
+| Text Translation | Double-tap ⌃ with no selection | Opens a small window: type, translate, then copy or paste back |
 | Screenshot translation | ⌥⌘O | Select a screen region; Apple Vision recognizes it on your Mac, then it is translated |
-| Dictate | Hold ⌥⌘V | Speak, and clean text is written into the field you were typing in |
-| Dictate & Translate | Hold ⌃⌘V | Speak, and the translation is written into the field you were typing in |
+| Dictate | Hold Fn | Speak, and clean text is written into the field you were typing in |
+| Dictate & Translate | Tap right ⌘ to start and stop | Speak, and the translation is written into the field you were typing in |
 
 All shortcuts can be changed in Settings. umuo is free; it uses your own model API key, and paid providers bill you directly.
 
@@ -43,7 +43,7 @@ After each update, macOS asks you once to let the new version read your saved ke
 ## Getting started
 
 1. Open umuo, pick a provider in Settings › Engines and save your API key. For a local model, enter the endpoint and model name.
-2. Grant permissions as guided: **Accessibility** (reading and writing text) and **Input Monitoring** (double-tap shortcuts such as ⌃⌃ and ⌥⌥). Screenshot translation also needs **Screen Recording**, and voice needs the **Microphone**.
+2. Grant permissions as guided: **Accessibility** (reading and writing text) and **Input Monitoring** (modifier shortcuts such as ⌃⌃, ⌥⌥, Fn and right ⌘). Screenshot translation also needs **Screen Recording**, and voice needs the **Microphone**.
 3. Select text in any app and press Control twice (⌃⌃).
 
 The first time you use voice, umuo downloads a speech model of about 560 MB from Hugging Face; transcription then runs on your Mac.

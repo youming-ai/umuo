@@ -411,8 +411,8 @@ final class HotkeyEditor {
         (HotkeyCenter.voiceTranslateField, "prefs.voice.translate"),
     ]
 
-    /// 按住说话的键：只接受组合键（要按下与松开两个事件），连按两下修饰键不行。
-    static let comboOnly: Set<String> = Set(HotkeyCenter.voiceTable.map(\.field))
+    /// 语音行支持普通组合键和专用修饰键手势。
+    static let voiceFields: Set<String> = Set(HotkeyCenter.voiceTable.map(\.field))
 
     static func isDoubleTap(_ value: String) -> Bool {
         if case .doubleTap = parseHotkey(value: value) { true } else { false }
@@ -429,6 +429,7 @@ final class HotkeyEditor {
     /// 行内错误（保存失败、与别的功能撞键）。
     var errors: [String: String] = [:]
     @ObservationIgnored private var taps = DoubleTapRecorder()
+    @ObservationIgnored private var voiceGesture = VoiceModifier.Detector()
     @ObservationIgnored private var timeout: Task<Void, Never>?
 
     init(_ model: SettingsModel) { self.model = model }
@@ -448,12 +449,16 @@ final class HotkeyEditor {
         let t = model.t
         if let error = errors[field] { return error }
         let value = model.values.string(field)
-        if Self.comboOnly.contains(field), Self.isDoubleTap(value) { return t("prefs.hotkey.comboOnly") }
+        if Self.voiceFields.contains(field), Self.isDoubleTap(value) { return t("prefs.hotkey.comboOnly") }
+        let conflict = HotkeyConflict.check(value, others: others(field))
+        if conflict?.kind == .duplicate { return Self.warning(conflict, t) }
         if model.hotkeyFailures.contains(field) {
-            if case .doubleTap = parseHotkey(value: value) { return t("prefs.hotkey.tapFailed") }
+            if Self.isDoubleTap(value) || VoiceModifier(value: value) != nil {
+                return t("prefs.hotkey.tapFailed")
+            }
             return t("prefs.hotkey.registerFailed")
         }
-        return Self.warning(HotkeyConflict.check(value, others: others(field)), t)
+        return Self.warning(conflict, t)
     }
 
     nonisolated static func warning(_ conflict: HotkeyConflict.Conflict?, _ t: Translate) -> String? {
@@ -474,6 +479,7 @@ final class HotkeyEditor {
         if recording != nil { stop() }
         recording = field
         taps = DoubleTapRecorder()
+        voiceGesture = .init()
         model.backend.setHotkeyRecording(true)
         timeout = Task { [weak self] in
             try? await Task.sleep(for: Self.recordTimeout)
@@ -501,6 +507,7 @@ final class HotkeyEditor {
         }
         // 两下之间按了别的键：打断连按
         taps.other(atMs: atMs)
+        _ = voiceGesture.feed(.other)
         switch HotkeyFormat.combo(from: key) {
         case .waiting: break
         case .unsupported: notice = model.t("prefs.hotkey.unsupported")
@@ -512,7 +519,13 @@ final class HotkeyEditor {
     /// 录键时的一次修饰键变化（flagsChanged）。连按两下修饰键只能从按下 / 松开的节奏里认出来。
     @discardableResult
     func modifiersChanged(keyCode: UInt16, flags: UInt64, atMs: UInt64) -> Bool {
-        guard recording != nil else { return false }
+        guard let field = recording else { return false }
+        if Self.voiceFields.contains(field),
+           let (key, action) = voiceGesture.feed(.flagsChanged(code: keyCode, flags: flags)),
+           action == .toggle || action == .release {
+            save(key.rawValue)
+            return true
+        }
         if let value = taps.modifierChanged(keyCode: keyCode, flags: flags, atMs: atMs) { save(value) }
         return true
     }
@@ -521,6 +534,7 @@ final class HotkeyEditor {
     func pointer(atMs: UInt64) {
         guard recording != nil else { return }
         taps.other(atMs: atMs)
+        _ = voiceGesture.feed(.other)
     }
 
     private func save(_ value: String) {
@@ -535,7 +549,7 @@ final class HotkeyEditor {
     func commit(_ field: String, _ value: String) -> Task<Void, Error>? {
         guard Self.names.contains(where: { $0.field == field }) else { return nil }
         errors[field] = nil
-        if Self.comboOnly.contains(field), Self.isDoubleTap(value) {
+        if Self.voiceFields.contains(field), Self.isDoubleTap(value) {
             errors[field] = model.t("prefs.hotkey.comboOnly")
             return nil
         }

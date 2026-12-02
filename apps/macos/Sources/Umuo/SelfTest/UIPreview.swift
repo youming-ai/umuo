@@ -177,7 +177,7 @@ enum VoicePreviewFixture {
                                        sha256: "fixture", path: directory.appendingPathComponent("model"),
                                        partialPath: directory.appendingPathComponent("partial"))
         let model = VoiceOverlayModel(models: VoiceModelStore(spec: spec, fetcher: PreviewModelFetcher()))
-        model.hotkeyLabels = [.tidy: "⌥⌘V", .translate: "⌃⌘V"]
+        model.setHotkeys([:])
         model.recordingSince = Date().addingTimeInterval(-8)
         return model
     }

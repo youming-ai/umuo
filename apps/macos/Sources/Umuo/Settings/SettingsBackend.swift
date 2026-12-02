@@ -14,7 +14,7 @@ struct PermissionStatus: Equatable, Sendable {
     var screenRecording: Bool?
     /// 输入监控：连按修饰键（⌃⌃ 等）的监听要它。
     var inputMonitoring: Bool? = nil
-    /// 配了连按快捷键时才需要输入监控；不需要时界面不列这一项，也不算缺权限。
+    /// 配了修饰键手势时才需要输入监控；不需要时界面不列这一项，也不算缺权限。
     var needsInputMonitoring = false
 
     /// 有没有缺的权限（nil = 还没读全）。
@@ -148,13 +148,13 @@ final class EngineSettingsBackend: SettingsBackend {
     }
 
     func permissions() async -> PermissionStatus {
-        let needsInputMonitoring = app.registersHotkeys && app.hotkeys.usesDoubleTap
+        let needsInputMonitoring = app.registersHotkeys && app.hotkeys.usesModifierTap
         var status = await Task.detached {
             PermissionStatus(accessibility: AXIsProcessTrusted(), screenRecording: ScreenCapture.hasPermission(),
                              inputMonitoring: CGPreflightListenEventAccess())
         }.value
         status.needsInputMonitoring = needsInputMonitoring
-        // 刚授完权：之前因缺输入监控没起来的连按快捷键（新装默认的 ⌃⌃）现在补上，不用重启
+        // 刚授完权：之前因缺输入监控没起来的修饰键快捷键现在补上，不用重启
         if needsInputMonitoring, status.inputMonitoring == true { app.hotkeys.retryStart() }
         return status
     }

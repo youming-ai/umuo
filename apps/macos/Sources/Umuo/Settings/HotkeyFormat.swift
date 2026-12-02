@@ -80,6 +80,9 @@ enum HotkeyFormat {
     /// 显示用：`Alt+Shift+T` → `["⌥", "⇧", "T"]`；连按 `RightCmd RightCmd` → `["右⌘", "右⌘"]`。
     /// `rightLabel` 由调用方按界面语言给（「右」/「R」）。连按格式走 Rust 的 `parseHotkey`，不在这里再写一份。
     static func parts(_ value: String, rightLabel: String = "R") -> [String] {
+        if let modifier = VoiceModifier(value: value) {
+            return [modifier == .function ? "Fn" : rightLabel + "⌘"]
+        }
         if case let .doubleTap(tap) = parseHotkey(value: value) {
             let symbol = switch tap.kind {
             case .ctrl: "⌃"

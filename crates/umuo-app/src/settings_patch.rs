@@ -504,8 +504,8 @@ mod tests {
             .apply_settings_patch(json!({ "theme": "dark" }))
             .unwrap();
         assert!(!effects.hotkeys);
-        assert_eq!(settings.voice_hotkey, "Alt+Cmd+V");
-        assert_eq!(settings.voice_translate_hotkey, "Ctrl+Cmd+V");
+        assert_eq!(settings.voice_hotkey, "Fn");
+        assert_eq!(settings.voice_translate_hotkey, "RightCmd");
         for (field, value) in [
             ("voiceHotkey", "Ctrl+Alt+Space"),
             ("voiceTranslateHotkey", "Ctrl+Alt+T"),
@@ -517,6 +517,24 @@ mod tests {
         assert_eq!(saved["voiceHotkey"], "Ctrl+Alt+Space");
         assert_eq!(saved["voiceTranslateHotkey"], "Ctrl+Alt+T");
         assert_eq!(saved["futureField"], 1);
+    }
+
+    #[test]
+    fn unrelated_changes_keep_existing_shortcuts() {
+        let shortcuts = json!({
+            "composeHotkey": "Alt+Cmd+A",
+            "voiceHotkey": "Alt+Cmd+V",
+            "voiceTranslateHotkey": "Ctrl+Cmd+V",
+        });
+        let core = open_in("existing-shortcuts", &shortcuts);
+        let (_, effects) = core
+            .apply_settings_patch(json!({ "theme": "dark" }))
+            .unwrap();
+        assert!(!effects.hotkeys);
+        let saved: serde_json::Value = serde_json::from_slice(&file_bytes(&core)).unwrap();
+        for (key, value) in shortcuts.as_object().unwrap() {
+            assert_eq!(&saved[key], value);
+        }
     }
 
     #[test]

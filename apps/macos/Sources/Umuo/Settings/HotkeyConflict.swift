@@ -59,14 +59,29 @@ enum HotkeyConflict {
         if case let .doubleTap(tap) = parseHotkey(value: value) { tap } else { nil }
     }
 
+    static func overlapsRightCommand(_ tap: DoubleTap) -> Bool {
+        tap.kind == .cmd && (tap.side == nil || tap.side == .right)
+    }
+
     static func check(_ candidate: String, others: [(label: String, value: String)]) -> Conflict? {
         let normalized = normalize(candidate)
         // 留空 = 清空了这个快捷键，不注册（`HotkeyCenter.isCleared`），不算冲突。
         if normalized.isEmpty { return nil }
 
+        if let gesture = VoiceModifier(value: candidate) {
+            let clash = others.first {
+                VoiceModifier(value: $0.value) == gesture
+                    || (gesture == .rightCommand && doubleTap($0.value).map(overlapsRightCommand) == true)
+            }
+            return clash.map { Conflict(kind: .duplicate, subject: $0.label) }
+        }
+
         // 连按两下修饰键（⌃⌃）：本来就只有修饰键，不做「缺修饰键」检查；只查与别的功能是否撞上。
         if let tap = doubleTap(candidate) {
-            guard let clash = others.first(where: { doubleTap($0.value).map { overlap(tap, $0) } ?? false }) else { return nil }
+            guard let clash = others.first(where: {
+                doubleTap($0.value).map { overlap(tap, $0) } == true
+                    || (overlapsRightCommand(tap) && VoiceModifier(value: $0.value) == .rightCommand)
+            }) else { return nil }
             return Conflict(kind: .duplicate, subject: clash.label)
         }
 

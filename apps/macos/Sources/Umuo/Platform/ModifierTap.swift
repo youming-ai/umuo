@@ -83,10 +83,15 @@ enum ModifierTap {
     /// 回调线程上的状态。只在监听线程上读写。
     private final class Context {
         let onEvent: @Sendable (TapInput) -> Void
+        let onVoiceEvent: @Sendable (VoiceModifier.Input) -> Void
         var port: CFMachPort?
         /// 上一次看到的「按着的键」，用来对账（见 `reconcile`）。
         var held: [ModKey] = []
-        init(onEvent: @escaping @Sendable (TapInput) -> Void) { self.onEvent = onEvent }
+        init(onEvent: @escaping @Sendable (TapInput) -> Void,
+             onVoiceEvent: @escaping @Sendable (VoiceModifier.Input) -> Void) {
+            self.onEvent = onEvent
+            self.onVoiceEvent = onVoiceEvent
+        }
     }
 
     /// 创建一个只读监听但不启用。缺权限时返回 nil（系统可能顺带弹一次授权提示）。
@@ -107,15 +112,20 @@ enum ModifierTap {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
             if let port = context.port { CGEvent.tapEnable(tap: port, enable: true) }
             // 停用期间的松开事件都丢了：把记着的键全部当作松开，下一次 FlagsChanged 会按真实的 flags 再对一遍。
+            context.onVoiceEvent(.reset)
             let held = context.held
             context.held = []
             for key in held { context.onEvent(.up(key: key)) }
         case .flagsChanged:
             let keycode = UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode))
-            let (changes, now) = reconcile(previous: context.held, keycode: keycode, flags: event.flags.rawValue)
+            let flags = event.flags.rawValue
+            context.onVoiceEvent(.flagsChanged(code: keycode, flags: flags))
+            if keycode == VoiceModifier.function.keyCode { context.onEvent(.other) }
+            let (changes, now) = reconcile(previous: context.held, keycode: keycode, flags: flags)
             context.held = now
             for change in changes { context.onEvent(change) }
         default:
+            context.onVoiceEvent(.other)
             context.onEvent(.other)
         }
     }
@@ -123,12 +133,13 @@ enum ModifierTap {
     /// 开始监听，之后每个事件都在监听线程上回调 `onEvent`（回调要快）。阻塞到监听建好或失败。
     ///
     /// 失败通常是缺权限，**失败后可以再次调用**（用户授权之后重试）；成功后监听一直跑到进程退出，不应再调用。
-    static func start(onEvent: @escaping @Sendable (TapInput) -> Void) throws(Failure) {
+    static func start(onEvent: @escaping @Sendable (TapInput) -> Void,
+                      onVoiceEvent: @escaping @Sendable (VoiceModifier.Input) -> Void) throws(Failure) {
         let outcome = OSAllocatedUnfairLock<Result<Void, Failure>?>(initialState: nil)
         let ready = DispatchSemaphore(value: 0)
         let thread = Thread {
             // context 被回调引用，故意泄漏：监听活到进程结束
-            let context = Context(onEvent: onEvent)
+            let context = Context(onEvent: onEvent, onVoiceEvent: onVoiceEvent)
             let userInfo = Unmanaged.passRetained(context).toOpaque()
             guard let port = makeTap(userInfo: userInfo) else {
                 Unmanaged<Context>.fromOpaque(userInfo).release()

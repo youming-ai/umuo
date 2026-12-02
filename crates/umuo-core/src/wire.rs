@@ -231,10 +231,11 @@ pub fn build_chat_request_at(
                     { "role": "user", "content": req.user },
                 ],
                 "stream": true,
-                // 不开这个开关，OpenAI 兼容的流式响应里根本不会带 usage，
-                // 于是历史里的用量只能全部标注为估算。
-                "stream_options": { "include_usage": true },
             });
+            // Groq 的兼容接口将流式用量直接放在 x_groq.usage，无需 OpenAI 的 stream_options。
+            if provider.id != "groq" {
+                body["stream_options"] = json!({ "include_usage": true });
+            }
             // 推理模型（o 系列、gpt-5 及以后）收到 temperature 会直接 400。
             if req.sends_temperature(model) {
                 body["temperature"] = json!(req.temperature);
@@ -610,15 +611,19 @@ pub fn parse_models_list(protocol: Protocol, body: &str) -> Result<Vec<String>, 
 }
 
 fn usage_from_openai(value: &serde_json::Value) -> TokenUsage {
+    let usage = value
+        .get("usage")
+        .filter(|usage| !usage.is_null())
+        .or_else(|| value.pointer("/x_groq/usage"));
+    let token_count = |key| {
+        usage
+            .and_then(|usage| usage.get(key))
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0) as u32
+    };
     TokenUsage {
-        input_tokens: value
-            .pointer("/usage/prompt_tokens")
-            .and_then(|v| v.as_u64())
-            .unwrap_or(0) as u32,
-        output_tokens: value
-            .pointer("/usage/completion_tokens")
-            .and_then(|v| v.as_u64())
-            .unwrap_or(0) as u32,
+        input_tokens: token_count("prompt_tokens"),
+        output_tokens: token_count("completion_tokens"),
         estimated: false,
     }
 }
@@ -916,6 +921,48 @@ mod tests {
         assert_eq!(body["stream"], true);
         assert_eq!(body["stream_options"]["include_usage"], true);
         assert_eq!(body["messages"][0]["role"], "system");
+    }
+
+    #[test]
+    fn groq_and_xai_use_vendor_chat_and_models_endpoints() {
+        for (id, base_url) in [
+            ("groq", "https://api.groq.com/openai/v1"),
+            ("xai", "https://api.x.ai/v1"),
+        ] {
+            let provider = find_provider(id).unwrap();
+            let request = ChatRequest::new("sys", "翻译");
+            let chat =
+                build_chat_request(provider, provider.default_model, "test-key", &request).unwrap();
+            let models = build_models_request(provider, "test-key").unwrap();
+            assert_eq!(chat.url, format!("{base_url}/chat/completions"));
+            assert_eq!(models.url, format!("{base_url}/models"));
+            let body: serde_json::Value =
+                serde_json::from_str(chat.body.as_ref().unwrap()).unwrap();
+            assert_eq!(body["model"], provider.default_model);
+            assert_eq!(body["stream"], true);
+            assert_eq!(body.get("stream_options").is_some(), id == "xai");
+            for wire in [chat, models] {
+                assert!(wire
+                    .headers
+                    .contains(&("authorization".into(), "Bearer test-key".into())));
+            }
+        }
+    }
+
+    #[test]
+    fn groq_stream_reports_usage_in_the_final_chunk_metadata() {
+        let events = parse_stream_event(
+            Protocol::OpenAi,
+            r#"{"choices":[],"usage":null,"x_groq":{"usage":{"prompt_tokens":42,"completion_tokens":12}}}"#,
+        );
+        assert_eq!(
+            events,
+            vec![StreamEvent::Usage(TokenUsage {
+                input_tokens: 42,
+                output_tokens: 12,
+                estimated: false
+            })]
+        );
     }
 
     #[test]

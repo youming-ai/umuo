@@ -56,7 +56,7 @@ struct AppShellTests {
             #expect(registered.count == 1)
             #expect(registered.first?["selectionHotkey"] == "Ctrl Ctrl")
             #expect(registered.first?["silentReplaceHotkey"] == "Alt Alt")
-            #expect(registered.first?["composeHotkey"] == "Alt+Cmd+A")
+            #expect(registered.first?["composeHotkey"] == "")
             #expect(registered.first?["ocrHotkey"] == "Alt+Cmd+O")
             #expect(model.engine == nil)
             #expect(model.engineStatus != model.t("app.engineStarting"))
@@ -76,7 +76,7 @@ struct AppShellTests {
         let tidy = HotkeyCombo.parse("Alt+Cmd+V")!, translate = HotkeyCombo.parse("Ctrl+Cmd+V")!
         let other = HotkeyCombo.parse("Ctrl+Cmd+B")!
         let same: [(task: VoiceTask, parsed: HotkeyCombo.Parsed)] = [(.tidy, tidy), (.translate, translate)]
-        #expect(HotkeyCenter.releasedVoiceTasks(translate, among: same) == [.tidy, .translate], "默认同为 V：按住时换修饰键再松开也要停")
+        #expect(HotkeyCenter.releasedVoiceTasks(translate, among: same) == [.tidy, .translate], "旧组合键同为 V：按住时换修饰键再松开也要停")
         let distinct: [(task: VoiceTask, parsed: HotkeyCombo.Parsed)] = [(.tidy, tidy), (.translate, other)]
         #expect(HotkeyCenter.releasedVoiceTasks(other, among: distinct) == [.translate], "主键不同：只松开自己")
         #expect(HotkeyCenter.releasedVoiceTasks(.unsupported("F24"), among: distinct).isEmpty)

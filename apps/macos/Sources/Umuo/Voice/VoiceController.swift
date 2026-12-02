@@ -67,15 +67,26 @@ final class VoiceOverlayModel {
     var t = Translate(locale: .zhCN)
     /// 两个语音键的显示名（「⌥⌘V」），提示文案里用；不注册的键不在里面（`HotkeyCenter.voiceLabels`）。
     var hotkeyLabels: [VoiceTask: String] = [:]
+    private var toggleTasks: Set<VoiceTask> = []
+
+    func setHotkeys(_ values: [String: String]) {
+        hotkeyLabels = HotkeyCenter.voiceLabels(values)
+        toggleTasks = Set(HotkeyCenter.voiceTable.compactMap { row in
+            VoiceModifier(value: values[row.field] ?? row.defaultKey.rawValue) == .rightCommand ? row.task : nil
+        })
+    }
+
+    var usesToggle: Bool {
+        if hotkeyLabels[task] != nil { return toggleTasks.contains(task) }
+        return HotkeyCenter.voiceTable.first { hotkeyLabels[$0.task] != nil }.map { toggleTasks.contains($0.task) } ?? false
+    }
     /// 当前会话做的是整理还是翻译（按下的是哪个键）。
     var task: VoiceTask = .tidy
     /// 引擎还在加载（首次初始化 Metal 约 45 秒）：转写中显示「正在准备语音引擎」。
     var preparingEngine = false
     let models: VoiceModelStore
 
-    /// 当前会话那个键的显示名；它不注册（清空了、设成了连按）就按 `voiceTable` 的顺序用另一个语音键，都不注册时为 nil。
-    /// 录音中按着的那个键一定还注册着（改快捷键会先取消录音），回落只影响「模型已就绪，按住 X 说话」：
-    /// `task` 只在开始录音时更新，用户清空整理键、按翻译键触发下载时，`task` 还是默认的整理。
+    /// 当前任务没有可用键时，就绪提示用另一个任务的键。录音期间改键会先取消当前录音。
     var hotkeyLabel: String? {
         hotkeyLabels[task] ?? HotkeyCenter.voiceTable.compactMap { hotkeyLabels[$0.task] }.first
     }
@@ -145,11 +156,20 @@ final class VoiceController {
         guard overlay.task == task else { return }
         feed(.release)
     }
+    /// 单按右 ⌘ 开始，同一个语音任务再按一次结束。
+    func toggle(_ task: VoiceTask) {
+        switch overlay.phase {
+        case .starting, .recording: release(task)
+        default: press(task)
+        }
+    }
+
     /// Esc 或浮层的关闭按钮。
     func cancel() { feed(.cancel) }
     /// 语音键要被注销（录快捷键、改快捷键设置）：还按着的话松开事件再也收不到，录音会一直录到上限再自动交付。
     /// 这时取消（不是松开）——这段录音什么都不交付。已经松开、在转写或后处理的会话不受影响。
-    func cancelIfHolding() {
+    func cancelIfHolding(_ task: VoiceTask? = nil) {
+        guard task == nil || task == overlay.task else { return }
         switch overlay.phase {
         case .starting, .recording: cancel()
         default: break
@@ -165,7 +185,9 @@ final class VoiceController {
         if case .starting = step.phase { overlay.copied = false }
         // 重试会换成新结果：「已复制」属于旧文本，留着会让人以为新结果已在剪贴板里
         if case .retry = input { overlay.copied = false }
-        if case let .press(_, task) = input, step.effects.contains(where: Self.startsRecording) { overlay.task = task }
+        if case let .press(_, task) = input, step.phase == .needsModel || step.effects.contains(where: Self.startsRecording) {
+            overlay.task = task
+        }
         switch input {
         case .transcribed, .transcriptionFailed, .cancel, .press: overlay.preparingEngine = false
         default: break
