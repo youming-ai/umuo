@@ -19,12 +19,6 @@ struct GeneralPage: View {
                         model.commit(["theme": .string($0)])
                     }
                 }
-                PrefRow(title: t("prefs.general.panelLayout"), description: t("prefs.general.panelLayoutHint")) {
-                    PrefPicker(label: t("prefs.general.panelLayout"), value: PanelLayout(raw: s.string("panelLayout")).rawValue,
-                               options: PanelLayout.allCases.map { ($0.rawValue, t($0.titleKey)) }) {
-                        model.commit(["panelLayout": .string($0)])
-                    }
-                }
             }
 
             PrefGroup {

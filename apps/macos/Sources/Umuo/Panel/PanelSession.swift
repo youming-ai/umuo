@@ -60,8 +60,6 @@ final class PanelSession {
     var owner: String?
     var writeTarget: String?
     var locale: AppLocale = .source
-    /// 设置里选的布局（每次弹出时由控制器同步）。窗口太窄、没有原文或查词时视图仍上下排。
-    var layout: PanelLayout = .sideBySide
     /// 滚动区的尺寸（视图量到后写回）：宽度决定排不排两栏，只在窗口宽度变了时才变，不会自激。
     private(set) var viewport: CGSize = .zero
     /// 内容高与整个浮窗内容的高：只交给窗口宿主，视图不读，所以不进观察。

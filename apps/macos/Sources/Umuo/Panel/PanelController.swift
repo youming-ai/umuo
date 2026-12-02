@@ -198,8 +198,7 @@ final class PanelController: PanelBackend {
         let point = anchor.map { CGPoint(x: $0.midX, y: $0.midY) } ?? mouse
         let screen = screens.first { NSMouseInRect(point, $0.frame, false) } ?? NSScreen.main
         let visible = screen?.visibleFrame ?? NSRect(origin: .zero, size: PanelRules.initialSize)
-        let width = session.layout == .sideBySide ? PanelRules.sideBySideWidth : PanelRules.initialSize.width
-        let size = CGSize(width: width, height: PanelRules.initialSize.height)
+        let size = PanelRules.initialSize
         let placement = anchor.map { PanelRules.placement(anchor: $0, size: size, visible: visible) }
             ?? PanelRules.placement(mouse: mouse, size: size, visible: visible)
         growsUp = placement.growsUp
@@ -223,8 +222,7 @@ final class PanelController: PanelBackend {
               let visible = window.screen?.visibleFrame else { return }
         let state = session.state
         let current = window.frame
-        let width = PanelLayout.width(session.layout, hasSource: !state.source.isEmpty,
-                                      wordMode: state.wordMode || state.card != nil)
+        let width = PanelRules.initialSize.width
         let frame = PanelRules.fittedFrame(current: current, width: width,
                                            contentHeight: neededHeight,
                                            visible: visible, growsUp: growsUp)
@@ -235,7 +233,6 @@ final class PanelController: PanelBackend {
     /// 每次显示时同步界面语言和布局设置；主题由 `ThemeChoice.apply` 设到整个应用上。
     private func refreshAppearance() {
         session.locale = app.locale
-        session.layout = app.panelLayout
     }
 
     // MARK: - 自动收起（PRD §5.1：切走或点击外部即收起，可钉住）

@@ -131,7 +131,7 @@ struct PanelRulesTests {
     @Test func 矮屏初始高度两边都放不下时缩短且避开光标() {
         let screen = CGRect(x: 0, y: 0, width: 1200, height: 600)
         let mouse = CGPoint(x: 1170, y: 330)
-        let size = CGSize(width: PanelRules.sideBySideWidth, height: PanelRules.initialSize.height)
+        let size = PanelRules.initialSize
         let placement = PanelRules.placement(mouse: mouse, size: size, visible: screen)
         #expect(!placement.growsUp)
         #expect(screen.contains(placement.frame))
@@ -169,19 +169,6 @@ struct PanelRulesTests {
         let frame = PanelRules.fittedFrame(current: current, width: 680, contentHeight: 300, visible: screen, growsUp: false)
         #expect(frame.width == 680)
         #expect(frame.maxX == screen.maxX)
-    }
-
-    @Test func 浮窗布局_认不出来按左右_窄窗口与查词改上下() {
-        #expect(PanelLayout(settingsJson: #"{"panelLayout":"stacked"}"#) == .stacked)
-        #expect(PanelLayout(settingsJson: #"{"panelLayout":"grid"}"#) == .sideBySide)
-        #expect(PanelLayout(settingsJson: nil) == .sideBySide)
-        #expect(PanelLayout.showsSideBySide(.sideBySide, hasSource: true, wordMode: false, width: 680))
-        #expect(!PanelLayout.showsSideBySide(.sideBySide, hasSource: true, wordMode: false, width: 400))
-        #expect(!PanelLayout.showsSideBySide(.sideBySide, hasSource: true, wordMode: true, width: 680))
-        #expect(!PanelLayout.showsSideBySide(.sideBySide, hasSource: false, wordMode: false, width: 680))
-        #expect(!PanelLayout.showsSideBySide(.stacked, hasSource: true, wordMode: false, width: 680))
-        #expect(PanelLayout.width(.stacked, hasSource: true, wordMode: false) == PanelRules.initialSize.width)
-        #expect(PanelLayout.width(.sideBySide, hasSource: true, wordMode: false) == PanelRules.sideBySideWidth)
     }
 
     @Test func 界面语言跟设置走_读不到设置按系统() {
