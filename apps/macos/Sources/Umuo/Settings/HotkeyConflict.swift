@@ -34,7 +34,7 @@ enum HotkeyConflict {
         "ctrl+cmd+q": "prefs.hotkey.sys.lockScreen",
     ]
 
-    /// 全部系统功能名的文案键（四语言齐全由测试检查）。
+    /// 全部系统功能名的文案键（各界面语言齐全由测试检查）。
     static var systemKeys: [String] { Array(rawSystem.values) }
 
     /// 查表用的表：键先归一化（表里写成 `cmd+shift+4` 而候选归一化成 `shift+cmd+4` 就永远匹配不上）。

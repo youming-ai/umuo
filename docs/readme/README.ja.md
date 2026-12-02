@@ -6,7 +6,7 @@
 
 macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共有コア · BYOK のみ · MIT ライセンス
 
-[简体中文](../../README.md) · [English](README.en.md) · [繁體中文](README.zh-TW.md) · **日本語** · [한국어](README.ko.md)
+[简体中文](../../README.md) · [English](README.en.md) · [繁體中文](README.zh-TW.md) · **日本語** · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Tiếng Việt](README.vi.md)
 
 [公式サイト](https://umuo.app) · [ダウンロード（Apple Silicon）](https://umuo.app/download/macos) · [すべてのバージョン](https://github.com/youming-ai/umuo/releases) · [コントリビューションガイド](../../CONTRIBUTING.md)
 
@@ -24,7 +24,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共有コア · B
 | 機能 | 既定のショートカット | 内容 |
 | --- | --- | --- |
 | 選択翻訳 | ⌃⌃ | 選択したテキストの訳文をポインタ横のパネルに表示 |
-| 入力欄をその場で置換 | ⌥⌥ | 入力欄のテキストを訳文に置き換え |
+| 瞬間置換 | ⌥⌥ | 入力欄のテキストを訳文に置き換え |
 | テキスト翻訳 | 選択なしで ⌃ を連打 | 小さなウインドウで入力して翻訳し、コピーまたは貼り戻し |
 | スクリーンショット翻訳 | ⌥⌘O | 画面を範囲選択し、Apple Vision が Mac 上で認識して翻訳 |
 | 音声入力 | Fn を押したまま | 話した内容を読みやすい文章に整え、入力欄に書き戻し |

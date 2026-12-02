@@ -25,7 +25,7 @@ private func with(_ change: (inout HistoryRecord) -> Void) -> HistoryRecord {
 struct HistorySceneTests {
     @Test func 把内部场景键翻成用户看得懂的中文() {
         #expect(HistoryFormat.sceneLabel("selection", t) == "划词")
-        #expect(HistoryFormat.sceneLabel("silentReplace", t) == "原地替换")
+        #expect(HistoryFormat.sceneLabel("silentReplace", t) == "闪电替换")
         #expect(HistoryFormat.sceneLabel("compose", t) == "撰写窗")
         #expect(HistoryFormat.sceneLabel("ocr", t) == "截图")
         #expect(HistoryFormat.sceneLabel("compare", t) == "对比")

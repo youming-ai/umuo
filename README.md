@@ -6,7 +6,7 @@
 
 macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共享核心 · 纯 BYOK · MIT 开源
 
-**简体中文** · [English](docs/readme/README.en.md) · [繁體中文](docs/readme/README.zh-TW.md) · [日本語](docs/readme/README.ja.md) · [한국어](docs/readme/README.ko.md)
+**简体中文** · [English](docs/readme/README.en.md) · [繁體中文](docs/readme/README.zh-TW.md) · [日本語](docs/readme/README.ja.md) · [한국어](docs/readme/README.ko.md) · [Français](docs/readme/README.fr.md) · [Deutsch](docs/readme/README.de.md) · [Español](docs/readme/README.es.md) · [Tiếng Việt](docs/readme/README.vi.md)
 
 [官网](https://umuo.app) · [下载（Apple Silicon）](https://umuo.app/download/macos) · [所有版本](https://github.com/youming-ai/umuo/releases) · [贡献指南](CONTRIBUTING.md)
 
@@ -24,7 +24,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共享核心 · �
 | 功能 | 默认快捷键 | 说明 |
 | --- | --- | --- |
 | 划词翻译 | ⌃⌃ | 选中文字，译文出现在鼠标旁的浮窗 |
-| 输入框原地替换 | ⌥⌥ | 把输入框里的文字直接换成译文 |
+| 闪电替换 | ⌥⌥ | 把输入框里的文字直接换成译文 |
 | 输入翻译 | 无选区时连按 ⌃⌃ | 打开小窗，输入后翻译，可复制或粘回 |
 | 截图翻译 | ⌥⌘O | 框选屏幕，Apple Vision 本机识别后翻译 |
 | 语音输入 | 按住 Fn | 说完整理成通顺文字，写回输入框 |

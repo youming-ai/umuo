@@ -6,7 +6,7 @@
 
 macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共用核心 · 純 BYOK · MIT 開源
 
-[简体中文](../../README.md) · [English](README.en.md) · **繁體中文** · [日本語](README.ja.md) · [한국어](README.ko.md)
+[简体中文](../../README.md) · [English](README.en.md) · **繁體中文** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Tiếng Việt](README.vi.md)
 
 [官網](https://umuo.app) · [下載（Apple Silicon）](https://umuo.app/download/macos) · [所有版本](https://github.com/youming-ai/umuo/releases) · [貢獻指南](../../CONTRIBUTING.md)
 
@@ -24,7 +24,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共用核心 · �
 | 功能 | 預設快捷鍵 | 說明 |
 | --- | --- | --- |
 | 劃詞翻譯 | ⌃⌃ | 選取文字，譯文出現在滑鼠旁的浮窗 |
-| 輸入框原地替換 | ⌥⌥ | 把輸入框裡的文字直接換成譯文 |
+| 閃電替換 | ⌥⌥ | 把輸入框裡的文字直接換成譯文 |
 | 輸入翻譯 | 沒有選取範圍時連按 ⌃⌃ | 開啟小視窗，輸入後翻譯，可複製或貼回 |
 | 截圖翻譯 | ⌥⌘O | 框選螢幕，Apple Vision 本機辨識後翻譯 |
 | 語音輸入 | 按住 Fn | 說完整理成通順文字，寫回輸入框 |

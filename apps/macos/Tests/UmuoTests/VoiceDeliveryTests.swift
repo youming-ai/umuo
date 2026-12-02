@@ -168,11 +168,11 @@ struct VoiceDeliveryRulesTests {
         }
     }
 
-    @Test func 每种拒绝原因都有四语言文案() {
+    @Test func 每种拒绝原因都有各界面语言文案() {
         let reasons: [VoiceDeliveryRefusal] = [.appChanged, .focusChanged, .notEditable, .secureInput, .targetGone,
                                                .unverifiable, .noPermission, .failed]
         for reason in reasons {
-            #expect(StringCatalog.main.entries[VoiceOverlayView.refusalKey(reason)]?.values.count == 4, "\(reason)")
+            #expect(StringCatalog.main.entries[VoiceOverlayView.refusalKey(reason)]?.values.count == AppLocale.allCases.count, "\(reason)")
         }
     }
 

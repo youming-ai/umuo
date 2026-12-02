@@ -14,6 +14,7 @@ enum Languages {
         ("fr", "Français"),
         ("de", "Deutsch"),
         ("es", "Español"),
+        ("vi", "Tiếng Việt"),
         ("ru", "Русский"),
     ]
 

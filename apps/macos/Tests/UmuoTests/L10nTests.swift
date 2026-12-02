@@ -26,9 +26,16 @@ struct ResolveLocaleTests {
     }
 
     @Test func 认不出来的偏好回落到英文() {
-        #expect(AppLocale.resolve(setting: "system", systemLanguages: ["ko-KR", "th-TH"]) == .en)
+        #expect(AppLocale.resolve(setting: "system", systemLanguages: ["th-TH", "ru-RU"]) == .en)
         #expect(AppLocale.resolve(setting: "system", systemLanguages: []) == .en)
-        #expect(AppLocale.resolve(setting: "system", systemLanguages: ["ko-KR", "ja-JP"]) == .ja, "后面有认得的语言就用它")
+        #expect(AppLocale.resolve(setting: "system", systemLanguages: ["th-TH", "ja-JP"]) == .ja, "后面有认得的语言就用它")
+    }
+
+    @Test func 与官网同一套界面语言_地区变体按主语言认() {
+        #expect(AppLocale.allCases.map(\.rawValue) == ["zh-CN", "zh-TW", "en", "ja", "ko", "fr", "de", "es", "vi"])
+        for (tag, locale) in [("ko-KR", AppLocale.ko), ("fr-CA", .fr), ("de-AT", .de), ("es-419", .es), ("vi-VN", .vi)] {
+            #expect(AppLocale.resolve(setting: "system", systemLanguages: [tag]) == locale, "\(tag)")
+        }
     }
 
     @Test func 设置里写了不认识的值时当作跟随系统() {
@@ -50,7 +57,7 @@ struct CatalogTests {
         }
     }
 
-    @Test func 四种语言的key集合完全一致且没有空文案() {
+    @Test func 各界面语言的key集合完全一致且没有空文案() {
         let codes = AppLocale.allCases.map(\.catalogCode)
         for (key, entry) in catalog.entries {
             #expect(Set(entry.values.keys) == Set(codes), "\(key) 的语言不全")
@@ -72,7 +79,7 @@ struct CatalogTests {
         }
     }
 
-    @Test func 原生层抛给用户的每句话都有四语言文案() {
+    @Test func 原生层抛给用户的每句话都有各界面语言文案() {
         // 平台层（取词、截图、写回、剪贴板、Keychain、开机启动）只带文案键往外抛，边界处按界面语言取。
         // 新增一种错误却忘了补文案的话，界面上会直接露出 key。
         let texts: [UserText] = [
@@ -96,7 +103,7 @@ struct CatalogTests {
             "error.selectionTargetChanged", "prefs.advanced.retentionConfirm", "prefs.advanced.retentionConfirmDetail", "prefs.advanced.retentionConfirmAction",
         ]
         for key in keys {
-            #expect(catalog.entries[key]?.values.count == 4, "缺文案：\(key)")
+            #expect(catalog.entries[key]?.values.count == AppLocale.allCases.count, "缺文案：\(key)")
         }
         #expect(HotkeyConflict.systemKeys.count == 13)
     }

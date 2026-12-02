@@ -279,7 +279,7 @@ struct SettingsRulesTests {
     }
 
     @Test func 界面语言选项与语言表() {
-        #expect(Languages.uiLocales.map(\.value) == ["system", "zh-CN", "zh-TW", "en", "ja"])
+        #expect(Languages.uiLocales.map(\.value) == ["system", "zh-CN", "zh-TW", "en", "ja", "ko", "fr", "de", "es", "vi"])
         #expect(Languages.label("ja") == "日本語")
         #expect(Languages.label("xx") == "xx")
     }
