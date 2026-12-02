@@ -195,6 +195,16 @@ struct SelectionOwnerTests {
         #expect(ok.owner == "42" && ok.useElement && ok.problem == nil)
     }
 
+    /// 回归（Slack 日志：AX=nil NSWorkspace=Slack 控件=nil）：原地替换读不到输入框时如实说读不到，
+    /// 不再报「目标应用已切换」；划词照旧；真的两边都问不到前台才算切走。
+    @Test func 原地替换读不到输入框时不说切换了应用() {
+        #expect(Selection.refusalKey(lenient: false, axFront: nil, workspaceFront: "42") == "error.fieldUnreadable")
+        #expect(Selection.refusalKey(lenient: false, axFront: nil, workspaceFront: nil) == "error.targetChanged")
+        #expect(Selection.refusalKey(lenient: false, axFront: "42", workspaceFront: "42") == "error.targetChanged")
+        #expect(Selection.refusalKey(lenient: true, axFront: nil, workspaceFront: "42") == Selection.selectionChanged)
+        #expect(StringCatalog.main.entries["error.fieldUnreadable"]?.values.count == AppLocale.allCases.count)
+    }
+
     @Test func 两边都取不到前台_两种模式都拒绝() {
         #expect(Selection.resolveOwner(axFront: nil, workspaceFront: nil, elementPid: nil, hasElement: false,
                                        lenient: true).owner == nil)

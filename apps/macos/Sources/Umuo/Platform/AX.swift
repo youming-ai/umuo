@@ -1,3 +1,4 @@
+import AppKit
 import ApplicationServices
 import Carbon
 
@@ -39,6 +40,25 @@ enum AX {
               let extent = value, CFGetTypeID(extent) == AXValueGetTypeID(),
               AXValueGetValue(extent as! AXValue, .cgSize, &size) else { return nil }
         return CGRect(origin: position, size: size)
+    }
+
+    /// 当前聚焦的 UI 元素；问不到前台应用或焦点控件时，先请前台应用打开辅助功能再问。
+    ///
+    /// Electron / Chromium 系应用（Slack、VS Code、Discord…）默认不建无障碍树：系统级既问不到前台应用，也问不到
+    /// 焦点控件，闪电替换只能拒绝。对 NSWorkspace 记录的前台应用设 `AXManualAccessibility`（Electron 认这个开关；
+    /// 不认的应用直接返回错误，不多等），再在约 300 ms 内重问几次——它建树是异步的。
+    /// 同步阻塞，工作线程上调。
+    static func focusedElementWakingAccessibility() -> AXUIElement? {
+        if FrontmostApp.liveToken() != nil, let element = focusedElement() { return element }
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return focusedElement() }
+        let application = AXUIElementCreateApplication(pid)
+        guard AXUIElementSetAttributeValue(application, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .success
+        else { return focusedElement() }
+        for _ in 0 ..< 8 {
+            Thread.sleep(forTimeInterval: 0.04)
+            if FrontmostApp.liveToken() != nil, let element = focusedElement() { return element }
+        }
+        return focusedElement()
     }
 
     static func selectedRange(_ element: AXUIElement) -> CFRange? {
