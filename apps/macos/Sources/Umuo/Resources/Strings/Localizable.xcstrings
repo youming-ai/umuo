@@ -3487,31 +3487,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "原地替换"
+            "value": "闪电替换"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "原地取代"
+            "value": "閃電替換"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Replace in place"
+            "value": "Lightning Replace"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "その場で置換"
+            "value": "瞬間置換"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "제자리 교체"
+            "value": "번개 교체"
           }
         },
         "fr": {
@@ -4791,31 +4791,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "输入框原地替换"
+            "value": "闪电替换"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "輸入框原地替換"
+            "value": "閃電替換"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Replace in Text Field"
+            "value": "Lightning Replace"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "入力欄をその場で置換"
+            "value": "瞬間置換"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "입력란 제자리 교체"
+            "value": "번개 교체"
           }
         },
         "fr": {
@@ -8106,55 +8106,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "居中撰写窗写母语；或在输入框里原地替换"
+            "value": "居中撰写窗写母语；或用闪电替换把输入框里的文字直接换成译文"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "置中撰寫視窗寫母語；或在輸入框裡原地取代"
+            "value": "置中撰寫視窗寫母語；或用閃電替換把輸入框裡的文字直接換成譯文"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A centered compose window for your language; or replace text in place"
+            "value": "A centered compose window for your language; or Lightning Replace swaps your text in place"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "中央の作成ウィンドウで母語で書く。または入力欄でそのまま置換"
+            "value": "中央の作成ウィンドウで母語で書く。または瞬間置換で入力欄の文章をそのまま訳文に"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "가운데 입력 번역 창에 모국어로 쓰거나, 입력란에서 제자리 교체"
+            "value": "가운데 입력 번역 창에 모국어로 쓰거나, 번개 교체로 입력란의 글을 바로 번역문으로 바꾸기"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une fenêtre de saisie centrée pour écrire dans votre langue, ou le remplacement sur place"
+            "value": "Une fenêtre de saisie centrée pour écrire dans votre langue, ou le Remplacement éclair sur place"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im zentrierten Eingabefenster in deiner Sprache schreiben oder Text im Eingabefeld ersetzen"
+            "value": "Im zentrierten Eingabefenster in deiner Sprache schreiben oder mit Blitz-Ersetzen direkt im Feld übersetzen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una ventana de escritura centrada en tu idioma, o reemplaza el texto en el propio campo"
+            "value": "Una ventana de escritura centrada en tu idioma, o el Reemplazo relámpago en el propio campo"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Viết bằng tiếng mẹ đẻ trong cửa sổ nhập ở giữa màn hình, hoặc thay tức thì trong ô nhập"
+            "value": "Viết bằng tiếng mẹ đẻ trong cửa sổ nhập ở giữa màn hình, hoặc dùng Thay tức thì ngay trong ô nhập"
           }
         }
       }
@@ -14308,37 +14308,37 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "划词和截图翻译额外译成这些语言，最多 3 种，每种单独发一次请求。替换输入框仍只用目标语言。"
+            "value": "划词和截图翻译额外译成这些语言，最多 3 种，每种单独发一次请求。闪电替换仍只用目标语言。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "劃詞和截圖翻譯額外譯成這些語言，最多 3 種，每種單獨發一次請求。取代輸入框仍只用目標語言。"
+            "value": "劃詞和截圖翻譯額外譯成這些語言，最多 3 種，每種單獨發一次請求。閃電替換仍只用目標語言。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selection and screenshot translations also go into these languages, up to 3, each as its own request. Replacing text still uses the target language only."
+            "value": "Selection and screenshot translations also go into these languages, up to 3, each as its own request. Lightning Replace still uses the target language only."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "選択テキストとスクリーンショットの翻訳を、これらの言語にも同時に翻訳します（最大 3 つ、言語ごとに 1 回リクエスト）。入力欄の置き換えは翻訳先の言語だけを使います。"
+            "value": "選択テキストとスクリーンショットの翻訳を、これらの言語にも同時に翻訳します（最大 3 つ、言語ごとに 1 回リクエスト）。瞬間置換は翻訳先の言語だけを使います。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "선택 영역·스크린샷 번역을 이 언어로도 번역합니다. 최대 3개, 언어마다 요청을 따로 보냅니다. 입력란 교체는 목표 언어만 씁니다."
+            "value": "선택 영역·스크린샷 번역을 이 언어로도 번역합니다. 최대 3개, 언어마다 요청을 따로 보냅니다. 번개 교체는 목표 언어만 씁니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sélections et captures sont aussi traduites dans ces langues (3 max), une requête chacune. Le remplacement de texte n’utilise que la langue cible."
+            "value": "Sélections et captures sont aussi traduites dans ces langues (3 max), une requête chacune. Le Remplacement éclair n’utilise que la langue cible."
           }
         },
         "de": {
@@ -14350,7 +14350,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La traducción de la selección y de capturas también se hace a estos idiomas (hasta 3), cada uno en su propia solicitud. Al reemplazar texto se usa solo el idioma de destino."
+            "value": "La traducción de la selección y de capturas también se hace a estos idiomas (hasta 3), cada uno en su propia solicitud. El Reemplazo relámpago usa solo el idioma de destino."
           }
         },
         "vi": {
@@ -16388,37 +16388,37 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "划词、撰写和输入框替换默认翻成这种语言。"
+            "value": "划词、撰写和闪电替换默认翻成这种语言。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "劃詞、撰寫與輸入框取代預設翻成這種語言。"
+            "value": "劃詞、撰寫與閃電替換預設翻成這種語言。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What selections, the compose window and in-place replace translate into by default."
+            "value": "What selections, the compose window and Lightning Replace translate into by default."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "選択翻訳・作成ウィンドウ・入力欄の置換で、既定で翻訳する言語です。"
+            "value": "選択翻訳・作成ウィンドウ・瞬間置換で、既定で翻訳する言語です。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "선택 영역, 입력 번역, 입력란 교체에서 기본으로 번역할 언어입니다."
+            "value": "선택 영역, 입력 번역, 번개 교체에서 기본으로 번역할 언어입니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Langue par défaut des sélections, de la fenêtre de saisie et du remplacement sur place."
+            "value": "Langue par défaut des sélections, de la fenêtre de saisie et du Remplacement éclair."
           }
         },
         "de": {
@@ -16430,7 +16430,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El idioma al que se traducen por defecto la selección, la ventana de escritura y el reemplazo en el campo."
+            "value": "El idioma al que se traducen por defecto la selección, la ventana de escritura y el Reemplazo relámpago."
           }
         },
         "vi": {
@@ -20817,31 +20817,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "输入框替换"
+            "value": "闪电替换"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "輸入框取代"
+            "value": "閃電替換"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Replace in place"
+            "value": "Lightning Replace"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "入力欄で置換"
+            "value": "瞬間置換"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "입력란 교체"
+            "value": "번개 교체"
           }
         },
         "fr": {

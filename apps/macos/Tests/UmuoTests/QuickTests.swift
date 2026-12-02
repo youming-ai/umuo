@@ -169,10 +169,10 @@ struct StatusBarTests {
         let titles = { (locale: AppLocale) in
             StatusBarController.entries.map { $0.map { Translate(locale: locale)($0.key) } ?? "—" }
         }
-        #expect(titles(.zhCN) == ["翻译选中文本", "输入框原地替换", "撰写窗", "截图翻译", "—",
+        #expect(titles(.zhCN) == ["翻译选中文本", "闪电替换", "撰写窗", "截图翻译", "—",
                                   "快捷面板", "翻译历史", "设置…", "检查更新…", "退出 umuo"])
         // 菜单跟随界面语言，不再写死中文
-        #expect(titles(.en) == ["Translate Selection", "Replace in Text Field", "Compose", "Translate Screenshot", "—",
+        #expect(titles(.en) == ["Translate Selection", "Lightning Replace", "Compose", "Translate Screenshot", "—",
                                 "Quick Panel", "History", "Settings…", "Check for Updates…", "Quit umuo"])
         let actions = StatusBarController.entries.compactMap { entry -> HotkeyAction? in
             if case let .action(action)? = entry?.entry { return action }

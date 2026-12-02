@@ -24,7 +24,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Shared Rust core · BY
 | Feature | Default shortcut | What it does |
 | --- | --- | --- |
 | Translate selection | ⌃⌃ | Select text; the translation appears in a panel next to the pointer |
-| Replace in Text Field | ⌥⌥ | Replaces the text in the current field with its translation |
+| Lightning Replace | ⌥⌥ | Replaces the text in the current field with its translation |
 | Text Translation | Double-tap ⌃ with no selection | Opens a small window: type, translate, then copy or paste back |
 | Screenshot translation | ⌥⌘O | Select a screen region; Apple Vision recognizes it on your Mac, then it is translated |
 | Dictate | Hold Fn | Speak, and clean text is written into the field you were typing in |
