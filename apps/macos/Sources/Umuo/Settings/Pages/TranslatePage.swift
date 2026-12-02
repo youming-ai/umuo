@@ -124,7 +124,7 @@ struct HotkeyRecorderButton: View {
                 .accessibilityLabel(t("prefs.hotkey.clear", ["name": title]))
                 if recording || HotkeyCenter.isCleared(value) { clear.hidden() } else { clear }
             }
-            // 录制中的完整说明放在按钮下：120pt 的按钮放不下整句（四种语言都会被截断）。
+            // 录制中的完整说明放在按钮下：120pt 的按钮放不下整句（各界面语言都会被截断）。
             // 冲突提示用多色警告符号表达状态，文字保持次要色，浅色模式下橙色小字对比度不够
             if recording {
                 Group {

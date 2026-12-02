@@ -6,7 +6,7 @@
 
 macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共有コア · BYOK のみ · MIT ライセンス
 
-[简体中文](../../README.md) · [English](README.en.md) · [繁體中文](README.zh-TW.md) · **日本語** · [한국어](README.ko.md)
+[简体中文](../../README.md) · [English](README.en.md) · [繁體中文](README.zh-TW.md) · **日本語** · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Tiếng Việt](README.vi.md)
 
 [公式サイト](https://umuo.app) · [ダウンロード（Apple Silicon）](https://umuo.app/download/macos) · [すべてのバージョン](https://github.com/youming-ai/umuo/releases) · [コントリビューションガイド](../../CONTRIBUTING.md)
 

@@ -1054,17 +1054,17 @@ struct VoiceRulesTests {
         await #expect(throws: VoiceFault.self) { _ = try await first.value }
     }
 
-    @Test func 每种错误与下载失败都有四语言文案() {
+    @Test func 每种错误与下载失败都有各界面语言文案() {
         let catalog = StringCatalog.main
         let kinds: [VoiceErrorKind] = [.micPermissionDenied, .noInputDevice, .recording, .tooShort, .noSpeech,
                                        .modelUnavailable, .transcription, .postProcess]
         for kind in kinds {
-            #expect(catalog.entries[VoiceOverlayView.messageKey(kind)]?.values.count == 4, "\(kind)")
+            #expect(catalog.entries[VoiceOverlayView.messageKey(kind)]?.values.count == AppLocale.allCases.count, "\(kind)")
         }
-        #expect(catalog.entries["voice.micUsage"]?.values.count == 4)
+        #expect(catalog.entries["voice.micUsage"]?.values.count == AppLocale.allCases.count)
         for key in ["voice.retry", "voice.truncated", "voice.preparingEngine", "voice.translating", "voice.escCancelHint",
                     "prefs.voice.tidy", "prefs.voice.translate", "prefs.hotkey.comboOnly", "history.sceneVoice"] {
-            #expect(catalog.entries[key]?.values.count == 4, "\(key)")
+            #expect(catalog.entries[key]?.values.count == AppLocale.allCases.count, "\(key)")
         }
         #expect(VoiceOverlayView.elapsed(from: Date(timeIntervalSince1970: 0), to: Date(timeIntervalSince1970: 75))
             == "1:15")

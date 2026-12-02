@@ -32,7 +32,7 @@ struct AppShellTests {
     @Test func 内核未就绪的提示按界面语言取() {
         let model = AppModel(arguments: [], bundleIdentifier: nil)
         #expect(model.engineStatus == model.t("app.engineStarting"))
-        #expect(StringCatalog.main.entries["app.engineStarting"]?.values.count == 4)
+        #expect(StringCatalog.main.entries["app.engineStarting"]?.values.count == AppLocale.allCases.count)
     }
 
     @Test func 测试进程里的AppModel不注册快捷键() {

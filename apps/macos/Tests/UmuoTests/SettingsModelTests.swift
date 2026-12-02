@@ -729,7 +729,8 @@ struct SettingsPaneLocalizationTests {
         _ = await failed.result
         await eventually { controller.tabViewItems.first?.label == model.t(SettingsTab.general.titleKey) }
         checkLabels(controller, window: window, model: model)
-        #expect(model.values.string("locale") == AppLocale.ja.rawValue)
+        // 保存失败回滚到循环里最后成功切换的那种语言
+        #expect(model.values.string("locale") == AppLocale.allCases.last?.rawValue)
         #expect(model.tab == .engine)
     }
 

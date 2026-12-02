@@ -202,14 +202,14 @@ if [ "$quick" = 0 ]; then
   plutil -insert SUAutomaticallyUpdate -bool NO "$app/Contents/Info.plist"
   plutil -insert SUEnableSystemProfiling -bool NO "$app/Contents/Info.plist"
 fi
-# 麦克风用途说明（系统授权框上显示）：四种语言都取自文案表的 voice.micUsage，不在 Info.plist 与 .strings 里各抄一份。
+# 麦克风用途说明（系统授权框上显示）：各界面语言都取自文案表的 voice.micUsage，不在 Info.plist 与 .strings 里各抄一份。
 # Info.plist 里放源语言（简体中文），其余语言按 CFBundleLocalizations 放进 <语言>.lproj/InfoPlist.strings（plist 格式）。
 strings_catalog="$here/Sources/Umuo/Resources/Strings/Localizable.xcstrings"
 mic_usage() {
   plutil -extract "strings.voice\.micUsage.localizations.$1.stringUnit.value" raw -o - "$strings_catalog"
 }
 plutil -replace NSMicrophoneUsageDescription -string "$(mic_usage zh-Hans)" "$app/Contents/Info.plist"
-for lang in zh-Hans zh-Hant en ja; do
+for lang in zh-Hans zh-Hant en ja ko fr de es vi; do
   usage="$(mic_usage "$lang")" || fail "文案表里没有 $lang 的 voice.micUsage"
   mkdir -p "$app/Contents/Resources/$lang.lproj"
   infoplist_strings="$app/Contents/Resources/$lang.lproj/InfoPlist.strings"
@@ -271,7 +271,7 @@ stray_rpaths=$(otool -l "$app/Contents/MacOS/$exe_name" | sed -n 's/^ *path \(.*
   grep -v -e '^@' -e '^/usr/lib/swift$' || true)
 [ -z "$stray_rpaths" ] || fail "主程序残留指向构建机的绝对 rpath：$stray_rpaths"
 [ -n "$(plist_get NSMicrophoneUsageDescription | grep -v '<缺>')" ] || fail "Info.plist 缺麦克风用途说明"
-for lang in zh-Hans zh-Hant en ja; do
+for lang in zh-Hans zh-Hant en ja ko fr de es vi; do
   [ -f "$app/Contents/Resources/$lang.lproj/InfoPlist.strings" ] || fail "$lang.lproj/InfoPlist.strings 缺了"
 done
 for f in LICENSE LICENSE.ggml LICENSE.silero_vad LICENSE.miniz; do

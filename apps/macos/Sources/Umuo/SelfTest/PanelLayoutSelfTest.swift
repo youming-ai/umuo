@@ -82,7 +82,7 @@ struct PanelLayoutSelfTest: App {
                 if !fits { print("✗ ComposeWindow.controls: \(locale.rawValue) / \(identifier) / \(String(describing: frame))") }
             }
         }
-        print("\(controlsFit ? "✓" : "✗") ComposeWindow.noticeLayout: 四语言长提交提示下，最小窗口的关闭、翻译与提交按钮均在窗口内")
+        print("\(controlsFit ? "✓" : "✗") ComposeWindow.noticeLayout: 各界面语言长提交提示下，最小窗口的关闭、翻译与提交按钮均在窗口内")
         // 长提示必须留在滚动内容里，最小划词窗口也始终能关闭、复制。
         var panelControlsFit = true
         window.setContentSize(PanelRules.minSize)
@@ -105,7 +105,7 @@ struct PanelLayoutSelfTest: App {
                                           identifiers: ["panel.pin", "panel.copy", "panel.actions"]) && panelControlsFit
             session.copiedRequestId = nil
         }
-        print("\(panelControlsFit ? "✓" : "✗") PanelWindow.noticeLayout: 四语言长提示不挤出最小窗口的钉住与复制操作")
+        print("\(panelControlsFit ? "✓" : "✗") PanelWindow.noticeLayout: 各界面语言长提示不挤出最小窗口的钉住与复制操作")
         window.setContentSize(NSSize(width: PanelRules.initialSize.width, height: 440))
         session.apply(.start(PanelStart(requestId: 3, text: "OCR source.", provider: "openai",
                                         model: "test", targetLang: "zh-CN", wordMode: false, mode: .ocr)))
@@ -172,7 +172,7 @@ struct PanelLayoutSelfTest: App {
             voiceControlsFit = checkControls(in: voiceWindow, probe: voiceProbe, identifiers: ["voice.close", "voice.cancelDownload"])
                 && voiceControlsFit
         }
-        print("\(voiceControlsFit ? "✓" : "✗") VoicePanel.layout: 四语言录音、处理、下载、长结果与失败状态的操作均在窗口内")
+        print("\(voiceControlsFit ? "✓" : "✗") VoicePanel.layout: 各界面语言录音、处理、下载、长结果与失败状态的操作均在窗口内")
 
         exit(stable && resizeStable && fillsWindow && composeStable
              && controlsFit && panelControlsFit && ocrEditorFits && voiceControlsFit ? 0 : 1)

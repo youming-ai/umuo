@@ -6,6 +6,11 @@ enum AppLocale: String, CaseIterable, Sendable {
     case zhTW = "zh-TW"
     case en
     case ja
+    case ko
+    case fr
+    case de
+    case es
+    case vi
 
     /// 源语言：所有 key 在这里定义，其它语言由它回落。
     static let source = AppLocale.zhCN
@@ -15,8 +20,7 @@ enum AppLocale: String, CaseIterable, Sendable {
         switch self {
         case .zhCN: "zh-Hans"
         case .zhTW: "zh-Hant"
-        case .en: "en"
-        case .ja: "ja"
+        default: rawValue
         }
     }
 
@@ -42,10 +46,11 @@ enum AppLocale: String, CaseIterable, Sendable {
                 let traditional = tag.contains("hant") || tag.contains("-tw") || tag.contains("-hk") || tag.contains("-mo")
                 return traditional ? .zhTW : .zhCN
             }
-            if tag.hasPrefix("ja") { return .ja }
-            if tag.hasPrefix("en") { return .en }
+            // 其余界面语言按主语言子标签认（ko-KR、fr-CA、de-AT、es-419、vi-VN 都对得上）
+            let primary = String(tag.prefix { $0 != "-" && $0 != "_" })
+            if primary != "zh", let matched = AppLocale(rawValue: primary) { return matched }
         }
-        // 系统语言不在四种界面语言里（韩语、法语等）：英文比源语言简体中文更可能读得懂。文案表缺词仍回落源语言。
+        // 系统语言不在界面语言里（泰语、俄语等）：英文比源语言简体中文更可能读得懂。文案表缺词仍回落源语言。
         return .en
     }
 }
