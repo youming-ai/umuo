@@ -104,9 +104,10 @@ struct OnboardingView: View {
     }
 
     private var welcome: some View {
+        let composeField = HotkeyCenter.isCleared(model.values.string("composeHotkey")) ? "selectionHotkey" : "composeHotkey"
         let items: [(String, String, String)] = [
             (t("onboarding.read"), keys("selectionHotkey"), t("onboarding.readDesc")),
-            (t("onboarding.write"), keys("composeHotkey", "silentReplaceHotkey"), t("onboarding.writeDesc")),
+            (t("onboarding.write"), keys(composeField, "silentReplaceHotkey"), t("onboarding.writeDesc")),
             (t("onboarding.see"), keys("ocrHotkey"), t("onboarding.seeDesc")),
             (t("onboarding.speak"), keys(HotkeyCenter.voiceField, HotkeyCenter.voiceTranslateField),
              t("onboarding.speakDesc")),

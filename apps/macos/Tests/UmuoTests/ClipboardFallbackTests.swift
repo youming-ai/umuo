@@ -149,6 +149,16 @@ struct ClipboardFallbackTests {
         #expect(board.string(forType: .string) == nil)
     }
 
+    @Test func 无文本时也核对来源并恢复剪贴板() {
+        let board = FakePasteboard("旧内容")
+        let fallback = ClipboardFallback(pasteboard: board, copy: {}, beginWatching: { CopyWatch() }, wait: { _ in })
+        let changed = SelectionError.other(UserText("error.selectionChanged"))
+        #expect(throws: changed) {
+            try fallback.read { () throws(SelectionError) in throw changed }
+        }
+        #expect(board.string(forType: .string) == "旧内容")
+    }
+
     @Test func 超时后不再观察和覆盖后来的复制() {
         let board = FakePasteboard("旧内容")
         let watch = CopyWatch()

@@ -3589,25 +3589,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按住说话，松开后整理成文字写进输入框，或直接译成目标语言"
+            "value": "说话后将原语言文字或译文写入输入框"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "按住說話，放開後整理成文字寫進輸入框，或直接譯成目標語言"
+            "value": "說話後將原語言文字或譯文寫入輸入框"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hold to talk; on release it’s tidied into text in the input field, or translated into your target language"
+            "value": "Speak to enter text in the original or target language"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "押している間に話し、離すと整えた文字を入力欄に書き込みます。訳文の言語に翻訳することもできます"
+            "value": "話した内容を元の言語または翻訳先の言語で入力します"
           }
         }
       }
@@ -8922,25 +8922,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连按快捷键没能启用：需要在「系统设置 → 隐私与安全性 → 输入监控」里允许 umuo，再到设置的权限页重新检查。"
+            "value": "快捷键未能启用。请在「系统设置 → 隐私与安全性 → 输入监控」里允许 umuo，再到设置的权限页重新检查。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "連按快速鍵沒能啟用：需要在「系統設定 → 隱私權與安全性 → 輸入監控」裡允許 umuo，再到設定的權限頁重新檢查。"
+            "value": "快速鍵未能啟用。請在「系統設定 → 隱私權與安全性 → 輸入監控」裡允許 umuo，再到設定的權限頁重新檢查。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Double-tap shortcuts couldn’t start: allow umuo under System Settings → Privacy & Security → Input Monitoring, then recheck on the Permissions page."
+            "value": "Allow umuo under System Settings → Privacy & Security → Input Monitoring, then recheck on the Permissions page."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "連打ショートカットを有効にできませんでした。「システム設定 → プライバシーとセキュリティ → 入力監視」で umuo を許可し、設定の「権限」ページで再確認してください。"
+            "value": "「システム設定 → プライバシーとセキュリティ → 入力監視」で umuo を許可し、設定の「権限」ページで再確認してください。"
           }
         }
       }
@@ -9125,25 +9125,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连按修饰键的快捷键（如 ⌃⌃ 划词）需要这项权限。授权后回到这里即可生效，不用重启。"
+            "value": "连按修饰键及 Fn、右 Command 语音快捷键需要这项权限。授权后回到这里即可生效，不用重启。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "連按修飾鍵的快速鍵（如 ⌃⌃ 劃詞）需要這項權限。授權後回到這裡即可生效，不用重新啟動。"
+            "value": "連按修飾鍵及 Fn、右 Command 語音快速鍵需要這項權限。授權後回到這裡即可生效，無需重新啟動。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Needed for double-tap modifier shortcuts (such as ⌃⌃ for selection translation). Takes effect when you come back here — no restart needed."
+            "value": "Needed for double-tap shortcuts and the Fn and right Command voice shortcuts. Takes effect when you return here."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "修飾キーの連打ショートカット（⌃⌃ で選択翻訳など）に必要です。許可した後ここに戻ると有効になり、再起動は不要です。"
+            "value": "修飾キーの連打と、Fn や右 Command を使う音声ショートカットに必要です。許可した後ここに戻ると有効になります。"
           }
         }
       }
@@ -9793,25 +9793,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开居中的撰写窗：上面用母语写，下面实时出译文。"
+            "value": "为撰写窗设置一个独立快捷键。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "打開置中的撰寫視窗：上面用母語寫，下面即時出譯文。"
+            "value": "為撰寫視窗設定獨立的快速鍵。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens a centered window: write in your language on top, see the translation below as you type."
+            "value": "Set a dedicated shortcut for the compose window."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "中央に作成ウィンドウを開きます。上に母語で書くと、下に訳文がリアルタイムで表示されます。"
+            "value": "作成ウィンドウ専用のショートカットを設定します。"
           }
         }
       }
@@ -10228,25 +10228,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选中文字后按下，译文出现在光标旁的浮窗里；选一个单词时显示词卡。"
+            "value": "选中文字时显示译文或词卡。没有选区时打开撰写窗。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "選取文字後按下，譯文出現在游標旁的浮窗裡；選一個單字時顯示詞卡。"
+            "value": "選取文字時顯示譯文或詞卡。沒有選取範圍時開啟撰寫視窗。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shows the translation in a popup next to the cursor. Selecting a single word shows a word card."
+            "value": "Shows a translation or word card for selected text. With no selection, opens the compose window."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "選択した文字の訳をカーソル横のポップアップに表示します。単語を選ぶと単語カードになります。"
+            "value": "選択した文字の訳文や単語カードを表示します。選択がない場合は作成ウィンドウを開きます。"
           }
         }
       }
@@ -10512,6 +10512,35 @@
         }
       }
     },
+    "prefs.voice.tidyToggleHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按一次开始录音，再按一次，把说的话整理成同语言文字。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按一次開始錄音，再按一次，把說的話整理成同語言文字。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press once to record. Press again to tidy your speech into text in the same language."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度押すと録音を開始し、もう一度押すと同じ言語のテキストに整えます。"
+          }
+        }
+      }
+    },
     "prefs.voice.translate": {
       "extractionState": "manual",
       "localizations": {
@@ -10653,6 +10682,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "未接続のデバイス（システム既定を使用）"
+          }
+        }
+      }
+    },
+    "prefs.voice.translateToggleHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按一次开始录音，再按一次，将语音翻译成目标语言。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按一次開始錄音，再按一次，將語音翻譯成目標語言。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press once to record. Press again to translate your speech into the target language."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度押すと録音を開始し、もう一度押すと翻訳先の言語に翻訳します。"
           }
         }
       }
@@ -11967,6 +12025,36 @@
         }
       }
     },
+    "voice.model.readyToggle": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型已就绪。按一下 %1$@ 开始说话，再按一下结束。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型已就緒。按一下 %1$@ 開始說話，再按一下結束。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The model is ready. Press %1$@ to start speaking and press it again to finish."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルの準備ができました。%1$@ で録音を開始し、もう一度押すと終了します。"
+          }
+        }
+      },
+      "comment": "placeholders: hotkey"
+    },
     "voice.model.retry": {
       "extractionState": "manual",
       "localizations": {
@@ -12195,6 +12283,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ を離すと終了、Esc でキャンセル"
+          }
+        }
+      },
+      "comment": "placeholders: hotkey"
+    },
+    "voice.recordingToggleHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再按一次 %1$@ 结束，Esc 取消"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再按一次 %1$@ 結束，Esc 取消"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press %1$@ again to finish or Esc to cancel"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ をもう一度押すと終了、Esc でキャンセル"
           }
         }
       },

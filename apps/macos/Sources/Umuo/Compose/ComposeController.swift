@@ -38,6 +38,15 @@ final class ComposeController: ComposeBackend {
         present { frontmost in ComposeRules.owner(frontmost, own: PanelController.ownToken) }
     }
 
+    /// 无选区时沿用本次取词的来源，避免异步唤出期间切换前台后粘到别的应用。
+    func showFromSelectionShortcut(owner: String) {
+        if window.isKeyWindow, owner == PanelController.ownToken { return }
+        openGeneration += 1
+        session.owner = ComposeRules.owner(owner, own: PanelController.ownToken)
+        session.notice = nil
+        show()
+    }
+
     /// 浮窗的「在撰写窗打开」：要的是**显示**而不是切换（撰写窗已经开着时，切换会把它收起来——正好相反）。
     /// 粘贴目标按这一次的来源重新算，不保留旧值。
     func open(_ prefill: ComposePrefill) {

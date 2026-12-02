@@ -233,7 +233,7 @@ struct VoiceOverlayView: View {
                     }
                 }
                 // 录音由语音键触发，正常总有键名；万一没有也不留空，只提示 Esc 取消录音
-                Text(model.hotkeyLabel.map { t("voice.recordingHint", ["hotkey": $0]) } ?? t("voice.escCancelHint"))
+                Text(model.hotkeyLabel.map { t(model.usesToggle ? "voice.recordingToggleHint" : "voice.recordingHint", ["hotkey": $0]) } ?? t("voice.escCancelHint"))
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             .font(.callout)
@@ -452,7 +452,7 @@ private struct VoiceModelSection: View {
             ProgressView().progressViewStyle(.linear)
             Text(t("voice.model.verifying")).font(.callout).foregroundStyle(.secondary)
         case .ready:
-            Text(model.hotkeyLabel.map { t("voice.model.ready", ["hotkey": $0]) } ?? t("voice.model.readyNoHotkey"))
+            Text(model.hotkeyLabel.map { t(model.usesToggle ? "voice.model.readyToggle" : "voice.model.ready", ["hotkey": $0]) } ?? t("voice.model.readyNoHotkey"))
                 .fixedSize(horizontal: false, vertical: true)
         case let .failed(failure):
             Text(t(Self.failureKey(failure))).fixedSize(horizontal: false, vertical: true)

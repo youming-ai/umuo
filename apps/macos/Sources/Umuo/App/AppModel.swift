@@ -10,9 +10,12 @@ import UmuoCore
 @MainActor @Observable
 final class AppModel {
     let frontmost = FrontmostApp()
-    /// 全局组合键与连按（连按的 `DoubleTapRouter` 在它里面）。只有 `registersHotkeys` 为真才真的注册。
+    /// 全局组合键与连按（连按的 `ModifierShortcutRouter` 在它里面）。只有 `registersHotkeys` 为真才真的注册。
     /// 按下后交给 `perform`；lazy 是为了在闭包里引用 self。
-    @ObservationIgnored private(set) lazy var hotkeys = HotkeyCenter { [unowned self] action in self.perform(action) }
+    @ObservationIgnored private(set) lazy var hotkeys = HotkeyCenter { [unowned self] action in
+        if action == .selection { self.panel?.triggerSelection(openComposeWhenEmpty: true) }
+        else { self.perform(action) }
+    }
     /// 见 `HotkeyPolicy`：开发构建默认不注册，免得与正式安装版同开时抢同一组快捷键。
     let registersHotkeys: Bool
     /// Engine 打开之后注册全局快捷键（只有 `registersHotkeys` 为真才真的注册）。
@@ -149,9 +152,10 @@ final class AppModel {
         controller.postProcessor = EngineVoicePostProcessor(engine: { [weak self] in self?.engine },
                                                             unavailable: { [weak self] in self?.engineStatus ?? "" })
         controller.deliverer = FocusedFieldDelivery()
-        controller.overlay.hotkeyLabels = HotkeyCenter.voiceLabels([:])
+        controller.overlay.setHotkeys([:])
         controller.overlay.onOpenMicSettings = { NSWorkspace.shared.open(MicrophoneAccess.settingsURL) }
         hotkeys.voice = (press: { controller.press($0) }, release: { controller.release($0) },
+                         toggle: { controller.toggle($0) }, cancel: { controller.cancelIfHolding($0) },
                          interrupt: { controller.cancelIfHolding() })
         voice = controller
     }
@@ -165,7 +169,7 @@ final class AppModel {
             if let settingsJson {
                 applyLocale(settingsJson)
                 voiceInputDevice = Self.voiceInputDevice(settingsJson: settingsJson)
-                voice?.overlay.hotkeyLabels = HotkeyCenter.voiceLabels(HotkeyCenter.values(settingsJson: settingsJson))
+                voice?.overlay.setHotkeys(HotkeyCenter.values(settingsJson: settingsJson))
                 registerHotkeys(HotkeyCenter.values(settingsJson: settingsJson))
             }
             settingsWindow?.engineReady()
@@ -206,7 +210,7 @@ final class AppModel {
         voiceInputDevice = Self.voiceInputDevice(settingsJson: settingsJson)
         ThemeChoice.apply(settingsJson: settingsJson)
         if hotkeysChanged {
-            voice?.overlay.hotkeyLabels = HotkeyCenter.voiceLabels(HotkeyCenter.values(settingsJson: settingsJson))
+            voice?.overlay.setHotkeys(HotkeyCenter.values(settingsJson: settingsJson))
         }
         guard hotkeysChanged, registersHotkeys else { return }
         hotkeys.reregister(HotkeyCenter.values(settingsJson: settingsJson))

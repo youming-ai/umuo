@@ -290,12 +290,12 @@ struct VoiceControllerTests {
         let overlay = Rig().controller.overlay
         #expect(overlay.task == .tidy)
         overlay.hotkeyLabels = HotkeyCenter.voiceLabels([HotkeyCenter.voiceField: "", HotkeyCenter.voiceTranslateField: "Ctrl+Cmd+V"])
-        // 清空了整理键、按翻译键触发下载：`task` 还是默认的整理，就绪提示要说还能用的翻译键
+        // 当前任务没有快捷键时，提示另一个仍可用的快捷键。
         #expect(overlay.hotkeyLabel == "⌃⌘V")
         overlay.hotkeyLabels = HotkeyCenter.voiceLabels([HotkeyCenter.voiceField: "", HotkeyCenter.voiceTranslateField: " "])
         #expect(overlay.hotkeyLabel == nil)
-        overlay.hotkeyLabels = HotkeyCenter.voiceLabels([:])
-        #expect(overlay.hotkeyLabel == "⌥⌘V")
+        overlay.setHotkeys([:])
+        #expect(overlay.hotkeyLabel == "Fn")
     }
 
     @Test func 按住说话松开后转写并显示结果_音频随即删除() async {
@@ -320,12 +320,15 @@ struct VoiceControllerTests {
 
     @Test func 首次使用没有模型_只显示下载入口不开麦() async {
         let rig = Rig(modelReady: false)
-        rig.controller.press()
+        rig.controller.overlay.setHotkeys([:])
+        rig.controller.toggle(.translate)
         await settle()
         #expect(rig.phase == .needsModel)
+        #expect(rig.controller.overlay.hotkeyLabel == "R⌘")
+        #expect(rig.controller.overlay.usesToggle)
         #expect(rig.recorder.recording == nil)
         #expect(rig.presenter.visible)
-        rig.controller.release(.tidy)
+        rig.controller.release(.translate)
         #expect(rig.phase == .needsModel)
         rig.controller.cancel()
         #expect(!rig.presenter.visible)
@@ -909,51 +912,76 @@ struct VoiceRulesTests {
         #expect(!flag.shouldAbort)
     }
 
-    @Test func 语音键默认值合法且不与现有默认键位冲突() {
-        let defaults = HotkeyCenter.table.map { (label: $0.field, value: $0.fallback) }
-            + [("selection", "Ctrl Ctrl"), ("silentReplace", "Alt Alt"),
-               ("compare", "Alt+P"), ("ocrSilent", "Alt+Shift+O"), ("speak", "Alt+R")]
-        for row in HotkeyCenter.voiceTable {
-            guard case .combo = HotkeyCombo.parse(row.fallback) else {
-                Issue.record("\(row.fallback) 解析不出组合键")
-                continue
-            }
-            let others = defaults + HotkeyCenter.voiceTable.filter { $0.field != row.field }
-                .map { (label: $0.field, value: $0.fallback) }
-            #expect(HotkeyConflict.check(row.fallback, others: others) == nil, "\(row.field)")
-        }
-        #expect(HotkeyFormat.parts(HotkeyCenter.voiceCombo).joined() == "⌥⌘V")
-        #expect(HotkeyFormat.parts(HotkeyCenter.voiceTranslateCombo).joined() == "⌃⌘V")
-        #expect(HotkeyCenter.voiceTable.map(\.task) == [.tidy, .translate])
+    @Test func 默认语音手势与旧组合键均可显示() {
+        #expect(HotkeyCenter.voiceLabels([:]) == [.tidy: "Fn", .translate: "R⌘"])
+        #expect(HotkeyCenter.voiceLabels([
+            HotkeyCenter.voiceField: "Alt+Cmd+V",
+            HotkeyCenter.voiceTranslateField: "Ctrl+Cmd+V"
+        ]) == [.tidy: "⌥⌘V", .translate: "⌃⌘V"])
+        #expect(HotkeyConflict.check("Fn", others: []) == nil)
+        #expect(HotkeyConflict.check("RightCmd", others: [(label: "划词", value: "Cmd Cmd")])?.kind == .duplicate)
+        #expect(HotkeyConflict.check("RightCmd RightCmd", others: [(label: "语音", value: "RightCmd")])?.kind == .duplicate)
     }
 
     @Test func 语音键_读设置_连按不注册_非法值回落() {
         let values = HotkeyCenter.values(settingsJson: #"{"voiceHotkey":"Ctrl+Alt+Space","voiceTranslateHotkey":"Ctrl Ctrl","theme":"dark"}"#)
         #expect(values[HotkeyCenter.voiceField] == "Ctrl+Alt+Space")
         #expect(values["theme"] == nil)
-        // 连按照常分流出来，由 `registerVoice` 标成失败（按住说话不能用连按）；浮层也就没有这个键可提示
-        #expect(HotkeyCenter.plan("Ctrl Ctrl", fallback: HotkeyCenter.voiceTranslateCombo) == .doubleTap(DoubleTap(kind: .ctrl, side: nil)))
-        #expect(HotkeyCenter.plan("Ctrl+Foo", fallback: HotkeyCenter.voiceCombo)
-            == HotkeyCombo.parse(HotkeyCenter.voiceCombo).map(HotkeyCenter.Plan.combo))
         let labels = HotkeyCenter.voiceLabels(values)
-        #expect(labels[.tidy] == "⌃⌥Space" || labels[.tidy]?.hasPrefix("⌃⌥") == true)
+        #expect(labels[.tidy] == "⌃⌥Space")
         #expect(labels[.translate] == nil)
-        #expect(HotkeyCenter.voiceLabels([:])[.translate] == "⌃⌘V")
-        #expect(HotkeyCenter.voiceLabels([HotkeyCenter.voiceField: "Ctrl+Foo"])[.tidy] == "⌥⌘V", "非法值显示实际注册的默认键")
-        // 注册时整体修剪过（`HotkeyCenter.plan`），提示也得认：单键带首尾空白时不能误显示成默认键。
-        #expect(HotkeyCenter.plan(" F5 ", fallback: HotkeyCenter.voiceCombo) == HotkeyCombo.parse("F5").map(HotkeyCenter.Plan.combo))
-        #expect(HotkeyCenter.voiceLabels([HotkeyCenter.voiceField: " F5 "])[.tidy] != "⌥⌘V", "带空白的单键显示它自己")
+        #expect(HotkeyCenter.voiceLabels([HotkeyCenter.voiceField: "Ctrl+Foo"])[.tidy] == "⌥⌘V")
+        #expect(HotkeyCenter.voiceLabels([HotkeyCenter.voiceField: " F5 "])[.tidy] == "F5")
     }
 
-    @Test func 语音键_清空了不注册也没有提示_缺字段仍用默认键() {
+    @Test func 语音键清空后没有提示() {
         for blank in ["", "  ", "\t"] {
-            #expect(HotkeyCenter.plan(blank, fallback: HotkeyCenter.voiceCombo) == nil, "\(blank.debugDescription)")
+            #expect(HotkeyCenter.voiceLabels([HotkeyCenter.voiceField: blank])[.tidy] == nil)
         }
-        #expect(HotkeyCenter.plan(nil, fallback: HotkeyCenter.voiceCombo) == HotkeyCombo.parse(HotkeyCenter.voiceCombo).map(HotkeyCenter.Plan.combo))
         let values = HotkeyCenter.values(settingsJson: #"{"voiceHotkey":"","voiceTranslateHotkey":"Ctrl+Alt+T"}"#)
         let labels = HotkeyCenter.voiceLabels(values)
-        #expect(labels[.tidy] == nil, "清空了不回落成默认键 ⌥⌘V")
+        #expect(labels[.tidy] == nil)
         #expect(labels[.translate] == "⌃⌥T")
+    }
+
+    @Test func 单独使用右Command才触发语音切换() {
+        var detector = VoiceModifier.Detector()
+        let down = VoiceModifier.Input.flagsChanged(code: 0x36, flags: 0x0010_0010)
+        let up = VoiceModifier.Input.flagsChanged(code: 0x36, flags: 0)
+        #expect(detector.feed(down) == nil)
+        #expect(detector.feed(up)?.1 == .toggle)
+        #expect(detector.feed(down) == nil)
+        #expect(detector.feed(.other) == nil)
+        #expect(detector.feed(up) == nil)
+        #expect(detector.feed(.flagsChanged(code: 0x36, flags: 0x0010_0018)) == nil)
+        #expect(detector.feed(up) == nil)
+    }
+
+    @Test func Fn松开结束_组合键或监听中断取消() {
+        var detector = VoiceModifier.Detector()
+        let down = VoiceModifier.Input.flagsChanged(code: 0x3F, flags: 0x0080_0000)
+        let up = VoiceModifier.Input.flagsChanged(code: 0x3F, flags: 0)
+        #expect(detector.feed(down)?.1 == .hold)
+        #expect(detector.feed(up)?.1 == .release)
+        for interruption in [VoiceModifier.Input.other, .reset] {
+            #expect(detector.feed(down)?.1 == .hold)
+            #expect(detector.feed(interruption)?.1 == .cancel)
+            #expect(detector.feed(up) == nil)
+        }
+    }
+
+    @Test @MainActor func 两次点按只结束同一个语音任务() async {
+        let rig = Rig()
+        rig.controller.toggle(.translate)
+        await until { rig.recorder.recording != nil }
+        let session = rig.session
+        #expect(rig.recorder.recording == session)
+        rig.controller.toggle(.tidy)
+        #expect(rig.recorder.recording == session)
+        rig.controller.toggle(.translate)
+        await until { !rig.busy }
+        #expect(rig.recorder.recording == nil)
+        #expect(rig.transcriber.called(session))
     }
 
     @Test func 后处理结果换型_失败带说明() throws {

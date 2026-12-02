@@ -107,7 +107,7 @@ enum HotkeySelfTest {
         check("ModifierTap.reconcile", ok, "左右按设备位分；丢失的松开按完整 flags 补发；fn / Caps Lock 不参与")
     }
 
-    /// 经 FFI 喂 Rust 的判定器（`hotkey.rs` 的序列），再经 `DoubleTapRouter` 找绑定。
+    /// 经 FFI 喂 Rust 的判定器（`hotkey.rs` 的序列），再经 `ModifierShortcutRouter` 找绑定。
     static func detector(_ check: (String, Bool, String) -> Void) {
         let lctrl = ModKey(kind: .ctrl, side: .left), rctrl = ModKey(kind: .ctrl, side: .right)
         let lalt = ModKey(kind: .alt, side: .left)
@@ -125,7 +125,7 @@ enum HotkeySelfTest {
             && run(tap(lctrl, 0) + tap(rctrl, 150)).isEmpty
         check("DoubleTapDetector", ok, "两下触发、三下只触发一次；按太久、中间有别的键、太慢、组合、左接右都不算")
 
-        let router = DoubleTapRouter()
+        let router = ModifierShortcutRouter()
         router.replaceBindings([
             .init(tap: DoubleTap(kind: .ctrl, side: .right), field: "selectionHotkey", action: .selection),
             .init(tap: DoubleTap(kind: .alt, side: nil), field: "silentReplaceHotkey", action: .silentReplace),
@@ -134,7 +134,7 @@ enum HotkeySelfTest {
         for (input, at) in tap(lctrl, 0) + tap(lctrl, 200) + tap(lalt, 1000) + tap(lalt, 1200) + tap(rctrl, 2000) + tap(rctrl, 2200) {
             if let action = router.route(input, nowMs: at) { routed.append(action) }
         }
-        check("DoubleTapRouter", routed == [.silentReplace, .selection] && !router.started,
+        check("ModifierShortcutRouter", routed == [.silentReplace, .selection] && !router.started,
               "左 ⌃⌃ 不触发「右⌃⌃」绑定；⌥⌥ 与右 ⌃⌃ 各自命中；没启动监听")
     }
 

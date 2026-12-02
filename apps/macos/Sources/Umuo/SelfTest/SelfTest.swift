@@ -43,7 +43,8 @@ enum SelfTest {
               "单词 → true，整句 → false")
 
         let providers = providerCatalog()
-        let expectedIds = ["anthropic", "openai", "gemini", "deepseek", "openrouter", "ollama", "ollama-cloud", "custom"]
+        let expectedIds = ["anthropic", "openai", "gemini", "deepseek", "openrouter", "groq", "xai",
+                           "ollama", "ollama-cloud", "custom"]
         check("providerCatalog", providers.map(\.id) == expectedIds,
               "\(providers.count) 家：\(providers.map(\.id).joined(separator: ", "))")
 

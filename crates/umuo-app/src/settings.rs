@@ -95,7 +95,7 @@ pub struct Settings {
     pub selection_hotkey: String,
     /// 输入框原地替换（静默翻译）的全局快捷键，默认 ⌥⌥（连按两下 ⌥）。
     pub silent_replace_hotkey: String,
-    /// 撰写窗的全局快捷键，默认 ⌥⌘A。
+    /// 撰写窗的独立全局快捷键，默认留空。划词快捷键在无选区时仍可打开撰写窗。
     pub compose_hotkey: String,
     /// 旧对比快捷键，仅保留读写兼容，不再注册。
     pub compare_hotkey: String,
@@ -105,11 +105,9 @@ pub struct Settings {
     pub ocr_silent_hotkey: String,
     /// 旧独立朗读快捷键，仅保留读写兼容，不再注册；结果朗读仍可用。
     pub speak_hotkey: String,
-    /// 语音输入「按住说话」（同语言整理）的全局快捷键，默认 ⌥⌘V（PRD §5.11）。
-    /// 按住说话要按下与松开两个事件，只接受组合键，不接受连按两下修饰键。
-    /// 旧配置里没有这一项时取默认值；未知字段的保留规则不变。
+    /// 语音输入的全局快捷键，默认按住 Fn 说话。空字符串表示关闭，保留已有组合键。
     pub voice_hotkey: String,
-    /// 语音翻译「按住说话」（翻译到目标语言）的全局快捷键，默认 ⌃⌘V。规则同 [`Self::voice_hotkey`]。
+    /// 语音翻译的全局快捷键，默认用右 ⌘ 点按开始 / 结束。已有组合键仍按住录音。
     pub voice_translate_hotkey: String,
     /// 语音录音用的麦克风：CoreAudio 设备 UID，空 = 跟随系统默认输入。
     /// 选中的设备不在时（耳机没连）宿主退回系统默认，不报错。
@@ -213,13 +211,13 @@ impl Default for Settings {
             style_id: umuo_core::prompt::DEFAULT_STYLE_ID.to_string(),
             selection_hotkey: "Ctrl Ctrl".to_string(),
             silent_replace_hotkey: "Alt Alt".to_string(),
-            compose_hotkey: "Alt+Cmd+A".to_string(),
+            compose_hotkey: String::new(),
             compare_hotkey: "Alt+P".to_string(),
             ocr_hotkey: "Alt+Cmd+O".to_string(),
             ocr_silent_hotkey: "Alt+Shift+O".to_string(),
             speak_hotkey: "Alt+R".to_string(),
-            voice_hotkey: "Alt+Cmd+V".to_string(),
-            voice_translate_hotkey: "Ctrl+Cmd+V".to_string(),
+            voice_hotkey: "Fn".to_string(),
+            voice_translate_hotkey: "RightCmd".to_string(),
             voice_input_device: String::new(),
             custom_base_url: String::new(),
             custom_anonymous_base_url: None,
@@ -640,19 +638,18 @@ mod tests {
         let settings = Settings::default();
         assert_eq!(settings.target_lang, "zh-CN");
         assert_eq!(settings.secondary_target_lang, "en");
-        // 2026-10-08 起新装默认对齐 Trancy Air（⌃⌃ / ⌥⌥ / ⌥⌘A / ⌥⌘O；⌥P 属已退役的对照窗），不再沿用 luca-translate 的 ⌥ 系；
-        // 老用户的设置文件里已经写着各自的键位，不受影响。
+        // 默认 ⌃⌃ 根据选区划词或打开撰写窗，⌥⌥ 原地替换，⌥⌘O 截图。
         assert_eq!(settings.selection_hotkey, "Ctrl Ctrl");
         assert_eq!(settings.silent_replace_hotkey, "Alt Alt");
-        assert_eq!(settings.compose_hotkey, "Alt+Cmd+A");
+        assert_eq!(settings.compose_hotkey, "");
         assert_eq!(settings.compare_hotkey, "Alt+P");
         assert_eq!(settings.ocr_hotkey, "Alt+Cmd+O");
         assert_eq!(settings.ocr_silent_hotkey, "Alt+Shift+O");
         // PRD §7.2 的默认值：⌥R 朗读选中文本。
         assert_eq!(settings.speak_hotkey, "Alt+R");
-        // PRD §5.11：按住说话，整理与翻译各一个键。
-        assert_eq!(settings.voice_hotkey, "Alt+Cmd+V");
-        assert_eq!(settings.voice_translate_hotkey, "Ctrl+Cmd+V");
+        // PRD §5.11：Fn 按住转写，右 ⌘ 点按开始或结束翻译。
+        assert_eq!(settings.voice_hotkey, "Fn");
+        assert_eq!(settings.voice_translate_hotkey, "RightCmd");
         // PRD §8：默认跟随系统语言，而不是写死简体中文。
         assert_eq!(settings.locale, "system");
         assert!(settings.custom_base_url.is_empty(), "默认没有自定义端点");
@@ -676,9 +673,13 @@ mod tests {
 
     #[test]
     fn active_hotkeys_are_different_out_of_the_box() {
-        // 只检查当前会注册的六项，退役字段不再占用键位。
+        // 留空的独立撰写键和退役字段不占键位。
         let settings = Settings::default();
-        let all = settings.hotkeys();
+        let all: Vec<_> = settings
+            .hotkeys()
+            .into_iter()
+            .filter(|key| !key.is_empty())
+            .collect();
         let unique: std::collections::HashSet<_> = all.iter().collect();
         assert_eq!(unique.len(), all.len(), "默认快捷键不能重复：{all:?}");
     }
