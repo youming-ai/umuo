@@ -6,7 +6,7 @@
  * 类型不完整时 `tsc --noEmit` 会直接报错。
  */
 
-export type Locale = 'zh-cn' | 'zh-tw' | 'en' | 'ja' | 'ko'
+export type Locale = 'zh-cn' | 'zh-tw' | 'en' | 'ja' | 'ko' | 'fr' | 'de' | 'es' | 'vi'
 
 /** 首屏演示的四种模式：划词 / 闪电替换 / 截图 / 语音 */
 export type DemoModeId = 'read' | 'write' | 'ocr' | 'speak'

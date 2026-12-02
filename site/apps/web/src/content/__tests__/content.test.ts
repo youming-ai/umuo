@@ -87,7 +87,7 @@ describe('官网内容完整性', () => {
       )
       .map(([path]) => path)
     expect(copied, 'ja 里有与中文版一模一样的句子').toEqual([])
-    for (const locale of ['en', 'ko'] as const) {
+    for (const locale of ['en', 'ko', 'fr', 'de', 'es', 'vi'] as const) {
       // 首屏演示的原文 / 译文本来就是中日文的例句，不算漏翻
       const withHan = leaves(locale)
         .filter(([path, value]) => han.test(value) && !path.startsWith('.hero.demo.modes'))
@@ -125,7 +125,7 @@ describe('官网内容完整性', () => {
     expect(HTML_LANG['zh-tw']).toBe('zh-Hant')
   })
 
-  it('五种语言都不再有收费、许可证激活与试用的表述', () => {
+  it('各语言都不再有收费、许可证激活与试用的表述', () => {
     // umuo 改为免费开源：买断价、设备数、试用、退款、许可证密钥、支付处理方都不能留在任何文案里。
     // 条款与隐私页已删除，这里扫描的是剩余的全部文案（collectStrings 遍历整份内容）。
     // MIT「许可证」本身要保留，所以词表只列收费时代特有的说法。
@@ -190,7 +190,7 @@ describe('官网内容完整性', () => {
     }
   })
 
-  it('五种语言的语音演示显示正式快捷键', () => {
+  it('各语言的语音演示显示正式快捷键', () => {
     for (const locale of LOCALES) {
       const voice = getContent(locale).hero.demo.modes.find((mode) => mode.id === 'speak')
       expect(voice?.keys, locale).toEqual(['⌃', '⌘', 'V'])

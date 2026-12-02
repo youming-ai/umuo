@@ -134,7 +134,7 @@ describe('首页一屏', () => {
     expect(pressed()).toContain('闪电替换')
   })
 
-  it('Footer 向上展开五种语言，切换后关闭菜单', () => {
+  it('Footer 向上展开九种语言，切换后关闭菜单', () => {
     expect(host.querySelector('footer ul')).toBeNull()
     click('footer button[aria-expanded]')
     const options = host.querySelectorAll('footer ul a')
@@ -144,6 +144,10 @@ describe('首页一屏', () => {
       '繁體中文',
       '日本語',
       '한국어',
+      'Français',
+      'Deutsch',
+      'Español',
+      'Tiếng Việt',
     ])
     expect(host.querySelector('footer ul')?.className).toContain('bottom-full')
     click('footer a[href="/ko"]')

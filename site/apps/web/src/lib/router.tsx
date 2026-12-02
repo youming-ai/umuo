@@ -92,7 +92,7 @@ export function LocaleLink({ locale, children, className, current, onNavigate }:
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return
     event.preventDefault()
-    // 换文案与收起菜单放进同一次过渡：五种语言的行长不同，整页短淡化比硬切稳
+    // 换文案与收起菜单放进同一次过渡：各语言的行长不同，整页短淡化比硬切稳
     withViewTransition(() => {
       switchLocale(locale)
       onNavigate?.()

@@ -46,13 +46,17 @@ describe('按访客挑语言', () => {
     expect(pickLocale(request('/', { cookie: 'umuo-lang=xx', 'accept-language': 'ko-KR' }))).toBe(
       'ko',
     )
-    expect(pickLocale(request('/', { 'accept-language': 'fr;q=1, en-US;q=0.8, ja;q=0.9' }))).toBe(
+    expect(pickLocale(request('/', { 'accept-language': 'it;q=1, en-US;q=0.8, ja;q=0.9' }))).toBe(
       'ja',
     )
+    expect(pickLocale(request('/', { 'accept-language': 'fr-CA,fr;q=0.9,en;q=0.8' }))).toBe('fr')
+    expect(pickLocale(request('/', { 'accept-language': 'de-AT' }))).toBe('de')
+    expect(pickLocale(request('/', { 'accept-language': 'es-419,es;q=0.9' }))).toBe('es')
+    expect(pickLocale(request('/', { 'accept-language': 'vi-VN,vi;q=0.9' }))).toBe('vi')
     expect(pickLocale(request('/', { 'accept-language': 'zh-TW' }))).toBe('zh-tw')
     expect(pickLocale(request('/', { 'accept-language': 'zh-Hant-HK' }))).toBe('zh-tw')
     expect(pickLocale(request('/', { 'accept-language': 'zh-CN,zh;q=0.9' }))).toBe('zh-cn')
-    expect(pickLocale(request('/', { 'accept-language': 'de, fr' }))).toBe('zh-cn')
+    expect(pickLocale(request('/', { 'accept-language': 'it, pt-BR' }))).toBe('zh-cn')
     expect(pickLocale(request('/'))).toBe('zh-cn')
   })
 })

@@ -40,6 +40,10 @@ const NOT_FOUND_TEXT: Record<Locale, string> = {
   en: 'This page does not exist.',
   ja: 'ページが見つかりません。',
   ko: '페이지를 찾을 수 없습니다.',
+  fr: 'Cette page n’existe pas.',
+  de: 'Diese Seite gibt es nicht.',
+  es: 'Esta página no existe.',
+  vi: 'Trang này không tồn tại.',
 }
 
 /**

@@ -9,7 +9,7 @@ import type { Env } from './env'
  *
  * 语言清单与默认语言与 apps/web/src/config.ts 的 LOCALES、DEFAULT_LOCALE 保持一致（locale.test.ts 会比对）。
  */
-export const LOCALES = ['en', 'zh-cn', 'zh-tw', 'ja', 'ko'] as const
+export const LOCALES = ['en', 'zh-cn', 'zh-tw', 'ja', 'ko', 'fr', 'de', 'es', 'vi'] as const
 export type Locale = (typeof LOCALES)[number]
 export const DEFAULT_LOCALE: Locale = 'zh-cn'
 
@@ -20,6 +20,10 @@ export const HTML_LANG: Record<Locale, string> = {
   'zh-tw': 'zh-Hant',
   ja: 'ja',
   ko: 'ko',
+  fr: 'fr',
+  de: 'de',
+  es: 'es',
+  vi: 'vi',
 }
 
 /** 与 apps/web/src/lib/router.tsx 的 LOCALE_COOKIE 一致 */
