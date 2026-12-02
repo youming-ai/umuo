@@ -39,7 +39,7 @@ Vite + Void 负责开发和构建。Worker 没有任何 secret 或变量。
 - **产品范围**：文字翻译、OCR 截图翻译、语音输入后润色/翻译，完全免费、纯 BYOK。修改产品页面前读根目录 `docs/PRD.md` 与 `docs/PRD-CONFORMANCE.md`；只宣称已发布能力。账号、订阅、付费版、官方额度与 AI 网关退出范围，不继续宣传为即将推出。
 - **免费与开源**：umuo 免费，没有付费版、内购、试用期、许可证或激活；模型调用费用只在用户与供应商之间。整个仓库（含官网）按 MIT 许可证开源，源码地址是 `apps/web/src/config.ts` 的 `SOURCE_URL`（github.com/youming-ai/umuo，2026-11-02 公开）。同文件的 `SOURCE_PUBLIC` 已打开：页眉右侧有 GitHub 源码链接，下载区卖点里的「开源」和下载后的 Releases 退路也链到仓库；首页下载旁不放说明句。仓库若再改为私有，须先把它改回 false（关闭时页面上不出现任何仓库链接）。「umuo」名称与水獭图标不随 MIT 授权。
 - **不再有条款与隐私页**：官网只有首页，五语言的条款 / 隐私文案、`LegalPage` 与 `config.ts` 的 `LEGAL_*`、`CONTACT_EMAIL` 已一并删除；要恢复须重新评估法律文本与联系方式，不要从历史里原样搬回。
-- **地址不带语言前缀**：只有 `umuo.app/`。Worker（`worker/src/locale.ts`）按 cookie `umuo-lang` → `Accept-Language` → 简体中文挑一份 `dist/<locale>/index.html` 返回；页面上切换语言只写 cookie、就地换内容；`/en/` 这类旧地址 301 回 `/`。
+- **语言地址**：`umuo.app/` 按访客自动挑语言，Worker（`worker/src/locale.ts`）按 cookie `umuo-lang` → `Accept-Language` → 简体中文挑一份 `dist/<locale>/index.html` 返回；`/en`、`/ja` 这类地址固定那一种语言、不写 cookie，`/en/`、`/en/<任意>` 301 到 `/en`。canonical 是 `/<locale>`，hreflang 列出各语言并以 `/` 作 x-default。页面上切换语言写 cookie、就地换内容，在 `/<locale>` 上同时把地址换成新语言。
 
 ## 视觉方向：「对照本」
 

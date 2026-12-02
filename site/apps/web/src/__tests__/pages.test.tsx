@@ -146,7 +146,7 @@ describe('首页一屏', () => {
       '한국어',
     ])
     expect(host.querySelector('footer ul')?.className).toContain('bottom-full')
-    click('footer a[href="/ko/"]')
+    click('footer a[href="/ko"]')
     // 就地切换：地址不变，语言记进 cookie 给 Worker 下次用
     expect(window.location.pathname).toBe('/')
     expect(document.documentElement.dataset.locale).toBe('ko')
@@ -260,7 +260,7 @@ describe('手机端：文字、下载与演示排成一列', () => {
     expect(css).toMatch(/\.site-footer \.lang-menu\s*\{[^}]*grid-template-columns: repeat\(2,/)
     expect(host.querySelector('footer select')).toBeNull()
     click('footer button[aria-expanded]')
-    click('footer a[href="/ja/"]')
+    click('footer a[href="/ja"]')
     expect(document.cookie).toContain('umuo-lang=ja')
     expect(document.documentElement.dataset.locale).toBe('ja')
     expect(host.querySelector('footer ul')).toBeNull()

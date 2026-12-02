@@ -68,7 +68,7 @@ describe('五种语言的预渲染均可 hydrate', () => {
       }
       expect(errors).toEqual([])
       expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-        'https://umuo.app/',
+        `https://umuo.app/${locale}`,
       )
       expect(document.querySelector('meta[name="twitter:card"]')?.getAttribute('content')).toBe(
         'summary',

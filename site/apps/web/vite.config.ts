@@ -24,6 +24,9 @@ function seoHead(locale: Locale): string {
     '<!-- seo:start -->',
     `<title>${escapeHtml(head.title)}</title>`,
     `<link rel="canonical" href="${head.canonical}" />`,
+    ...head.alternates.map(
+      ([hreflang, href]) => `<link rel="alternate" hreflang="${hreflang}" href="${href}" />`,
+    ),
     ...meta,
     '<!-- seo:end -->',
   ].join('\n    ')
@@ -32,7 +35,7 @@ function seoHead(locale: Locale): string {
 /**
  * 多语言静态产物：dist/zh-cn/index.html、dist/en/index.html …
  *
- * 这些是**内部文件**：访客的地址永远是 `/`，由 Worker 按 cookie / 浏览器语言挑一份返回
+ * 访客打开 `/` 时由 Worker 按 cookie / 浏览器语言挑一份返回，打开 `/<locale>` 时直接给那一份
  * （见 worker/src/locale.ts）。每份的 `<html>` 带 `lang` 与 `data-locale`，客户端靠后者
  * 知道当前语言；head 也按语言写好，爬虫和禁用 JS 的访客拿到的就是对应语言。
  *

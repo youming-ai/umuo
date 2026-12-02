@@ -44,7 +44,7 @@ umuo 免费、按 MIT 许可证开源，模型调用费用直接付给用户自�
 - 用户在 Safari、备忘录、Preview、VS Code、聊天与邮件等真实应用里工作，umuo 通过全局快捷键介入。
 - 默认快捷键（可在设置修改）：划词翻译 `⌃⌃`、输入翻译 `⌥⌘A`、输入框原地替换 `⌥⌥`、截图翻译 `⌥⌘O`、语音整理按住 `⌥⌘V`、语音翻译按住 `⌃⌘V`。
 - 首次使用：选供应商、填 Key、选模型、验证连接；系统权限按使用场景申请。
-- 官网形态：只有首页一屏，不再提供条款与隐私页（`/pricing`、`/terms`、`/privacy` 已删除，旧地址返回 404）；地址不带语言前缀，按 cookie / Accept-Language 返回对应语言。
+- 官网形态：只有首页一屏，不再提供条款与隐私页（`/pricing`、`/terms`、`/privacy` 已删除，旧地址返回 404）；`/` 按 cookie / 浏览器语言自动返回对应语言，`/en`、`/ja` 这类地址固定一种语言，便于分享与收录。
 - 下载走 Worker `/download/macos`，跳到 GitHub Releases 标为 Latest 的正式版。官网按钮标注「预览版」，当前安装包未经 Apple 公证。
 
 ## Capabilities and Constraints

@@ -71,18 +71,31 @@ describe('首页地址', () => {
     expect(response.headers.get('content-language')).toBe('en')
   })
 
-  it('带语言前缀的旧地址记住语言后 301 回 /，查询参数保留', async () => {
-    for (const path of ['/ko/', '/ko', '/en/faq/']) {
-      const response = await dispatch(request(path), fakeEnv())
-      expect(response.status, path).toBe(301)
-      expect(response.headers.get('location')).toBe('https://umuo.app/')
-      expect(response.headers.get('set-cookie')).toContain(`umuo-lang=${path.split('/')[1]}`)
-    }
-    const tagged = await dispatch(request('/ja/?utm_source=x'), fakeEnv())
-    expect(tagged.headers.get('location')).toBe('https://umuo.app/?utm_source=x')
+  it('/<locale> 固定那种语言：不看 cookie 与浏览器语言，也不写 cookie', async () => {
+    const requested: string[] = []
+    const response = await dispatch(
+      request('/ko', { cookie: 'umuo-lang=ja', 'accept-language': 'en' }),
+      fakeEnv(requested),
+    )
+    expect(response.status).toBe(200)
+    expect(requested).toEqual(['/ko/'])
+    expect(response.headers.get('content-language')).toBe('ko')
+    expect(response.headers.get('vary')).toBeNull()
+    expect(response.headers.get('set-cookie')).toBeNull()
   })
 
-  it('已删除的 /terms、/privacy 旧地址返回 404；带语言前缀的照通用规则 301 回 /', async () => {
+  it('/<locale>/ 与 /<locale>/<任意> 301 到 /<locale>，查询参数保留、不写 cookie', async () => {
+    for (const path of ['/ko/', '/en/faq/', '/en/index.html']) {
+      const response = await dispatch(request(path), fakeEnv())
+      expect(response.status, path).toBe(301)
+      expect(response.headers.get('location'), path).toBe(`https://umuo.app/${path.split('/')[1]}`)
+      expect(response.headers.get('set-cookie'), path).toBeNull()
+    }
+    const tagged = await dispatch(request('/ja/?utm_source=x'), fakeEnv())
+    expect(tagged.headers.get('location')).toBe('https://umuo.app/ja?utm_source=x')
+  })
+
+  it('已删除的 /terms、/privacy 旧地址返回 404；带语言前缀的照通用规则 301 到那种语言', async () => {
     for (const path of ['/terms', '/terms/', '/privacy', '/privacy/']) {
       const response = await dispatch(
         request(path, { cookie: 'umuo-lang=ja', accept: 'text/html' }),
@@ -97,8 +110,7 @@ describe('首页地址', () => {
     for (const path of ['/zh-cn/terms', '/en/privacy/']) {
       const response = await dispatch(request(path), fakeEnv())
       expect(response.status, path).toBe(301)
-      expect(response.headers.get('location'), path).toBe('https://umuo.app/')
-      expect(response.headers.get('set-cookie'), path).toContain(`umuo-lang=${path.split('/')[1]}`)
+      expect(response.headers.get('location'), path).toBe(`https://umuo.app/${path.split('/')[1]}`)
     }
   })
 

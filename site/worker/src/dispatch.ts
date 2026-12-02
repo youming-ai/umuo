@@ -1,6 +1,14 @@
 import type { Env } from './env'
 import { json } from './http'
-import { HTML_LANG, handlePage, type Locale, localeRedirect, pickLocale } from './locale'
+import {
+  HTML_LANG,
+  handleLocalePage,
+  handlePage,
+  type Locale,
+  localeRedirect,
+  pathLocale,
+  pickLocale,
+} from './locale'
 import { handleMacosDownload, handleMacosUpdateFile } from './releases'
 
 /**
@@ -115,6 +123,8 @@ async function assetOrNotFound(request: Request, env: Env, pathname: string): Pr
 async function route(request: Request, env: Env): Promise<Response> {
   const { pathname } = new URL(request.url)
   if (pathname === '/') return handlePage(request, env)
+  const locale = pathLocale(pathname)
+  if (locale) return handleLocalePage(locale, request, env)
   const redirect = localeRedirect(pathname, request.url)
   if (redirect) return redirect
   // 部署后不要账号就能用的探针：`curl -s https://umuo.app/api/health`

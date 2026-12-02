@@ -1,11 +1,11 @@
 import type { Env } from './env'
 
 /**
- * 官网不在地址里放语言：访客永远看到 `/`。
+ * 官网的地址：`/` 按访客自动挑语言，`/en`、`/ja` 这类带语言的地址固定给那一种语言（可分享、可被收录）。
  *
- * 构建产物里每种语言有一份预渲染的 `/<locale>/index.html`（内部文件）。访问 `/` 时这里挑一份返回：
- * 先看访客上次选的语言（cookie），再看浏览器语言，最后是简体中文。直接返回对应语言的 HTML，
- * 不会先闪一下别的语言。旧的 `/en/` 这类地址记住语言后 301 回 `/`。
+ * 构建产物里每种语言有一份预渲染的 `/<locale>/index.html`。访问 `/` 时这里挑一份返回：
+ * 先看访客在页面上手动选过的语言（cookie），再看浏览器语言，最后是简体中文。直接返回对应语言的 HTML，
+ * 不会先闪一下别的语言。`/<locale>` 只给那一种语言、不写 cookie：别人分享来的链接不改访客自己的默认语言。
  *
  * 语言清单与默认语言与 apps/web/src/config.ts 的 LOCALES、DEFAULT_LOCALE 保持一致（locale.test.ts 会比对）。
  */
@@ -24,8 +24,6 @@ export const HTML_LANG: Record<Locale, string> = {
 
 /** 与 apps/web/src/lib/router.tsx 的 LOCALE_COOKIE 一致 */
 export const LOCALE_COOKIE = 'umuo-lang'
-
-const ONE_YEAR = 60 * 60 * 24 * 365
 
 function isLocale(value: string | undefined): value is Locale {
   return (LOCALES as readonly string[]).includes(value ?? '')
@@ -95,56 +93,76 @@ async function localePage(locale: Locale, request: Request, env: Env): Promise<R
   }
 }
 
+function methodNotAllowed(): Response {
+  return new Response(null, {
+    status: 405,
+    headers: { allow: 'GET, HEAD', 'cache-control': 'no-store' },
+  })
+}
+
+function unavailable(request: Request): Response {
+  return new Response(request.method === 'HEAD' ? null : 'Service temporarily unavailable', {
+    status: 503,
+    headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
+  })
+}
+
+function pageResponse(request: Request, asset: Response, locale: Locale): Response {
+  const response = new Response(request.method === 'HEAD' ? null : asset.body, asset)
+  response.headers.set('cache-control', 'no-cache')
+  response.headers.set('content-language', locale)
+  return response
+}
+
 /** `/`：返回挑中语言的预渲染页面；那份取不到时退回简体中文，再不行才报错。首页只认 GET / HEAD */
 export async function handlePage(request: Request, env: Env): Promise<Response> {
-  if (request.method !== 'GET' && request.method !== 'HEAD') {
-    return new Response(null, {
-      status: 405,
-      headers: { allow: 'GET, HEAD', 'cache-control': 'no-store' },
-    })
-  }
+  if (request.method !== 'GET' && request.method !== 'HEAD') return methodNotAllowed()
   let locale = pickLocale(request)
   let asset = await localePage(locale, request, env)
   if (!asset && locale !== DEFAULT_LOCALE) {
     locale = DEFAULT_LOCALE
     asset = await localePage(locale, request, env)
   }
-  if (!asset) {
-    return new Response(request.method === 'HEAD' ? null : 'Service temporarily unavailable', {
-      status: 503,
-      headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
-    })
-  }
-  const response = new Response(request.method === 'HEAD' ? null : asset.body, asset)
+  if (!asset) return unavailable(request)
+  const response = pageResponse(request, asset, locale)
   // 同一个地址按访客返回不同语言：缓存必须按这两个请求头区分，且每次回源确认
   response.headers.set('vary', 'Cookie, Accept-Language')
-  response.headers.set('cache-control', 'no-cache')
-  response.headers.set('content-language', locale)
   return response
 }
 
+/** `/<locale>` 这一种语言的首页：地址本身就定了语言，不看 cookie 与浏览器语言，也不写 cookie */
+export async function handleLocalePage(
+  locale: Locale,
+  request: Request,
+  env: Env,
+): Promise<Response> {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return methodNotAllowed()
+  const asset = await localePage(locale, request, env)
+  return asset ? pageResponse(request, asset, locale) : unavailable(request)
+}
+
+/** 地址正好是 `/<locale>` 时返回那种语言，否则 null */
+export function pathLocale(pathname: string): Locale | null {
+  const segment = pathname.slice(1)
+  return isLocale(segment) ? segment : null
+}
+
 /**
- * 首页的别名地址：`/index.html` 301 回 `/`（只留一个首页地址）；
- * `/en/`、`/ja`、`/en/terms` 这类带语言前缀的旧地址记住语言后一律 301 回 `/`。查询参数（如 utm）原样保留。
+ * 首页的别名地址，每种语言只留一个地址：`/index.html` 301 回 `/`；
+ * `/en/`、`/en/index.html`、`/en/terms` 这类 301 回 `/en`。查询参数（如 utm）原样保留，不写 cookie。
  */
 export function localeRedirect(pathname: string, url: string): Response | null {
   const target = new URL(url)
-  target.pathname = '/'
   target.hash = ''
   if (pathname === '/index.html') {
-    return new Response(null, {
-      status: 301,
-      headers: { location: target.toString(), 'cache-control': 'no-store' },
-    })
+    target.pathname = '/'
+  } else {
+    const [segment] = pathname.split('/').filter(Boolean)
+    if (!isLocale(segment) || pathname === `/${segment}`) return null
+    target.pathname = `/${segment}`
   }
-  const [segment] = pathname.split('/').filter(Boolean)
-  if (!isLocale(segment)) return null
   return new Response(null, {
     status: 301,
-    headers: {
-      location: target.toString(),
-      'set-cookie': `${LOCALE_COOKIE}=${segment}; Path=/; Max-Age=${ONE_YEAR}; SameSite=Lax`,
-      'cache-control': 'no-store',
-    },
+    headers: { location: target.toString(), 'cache-control': 'no-store' },
   })
 }

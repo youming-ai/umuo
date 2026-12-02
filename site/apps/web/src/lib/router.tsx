@@ -4,9 +4,9 @@ import type { Locale } from '../content/types'
 import { withViewTransition } from './transition'
 
 /**
- * 极简「路由」：站点只有首页，地址永远是 `/`，语言不进 URL，于是只剩「当前是哪种语言」。
- * 当前语言写在 `<html data-locale>` 上——预渲染时写好，Worker 按 cookie / 浏览器语言挑对应的那份；
- * 切换语言时写 cookie 并就地换内容，下次访问 Worker 就会直接给这种语言。
+ * 极简「路由」：站点只有首页，地址是 `/`（按访客自动挑语言）或 `/<locale>`（固定一种语言），
+ * 于是只剩「当前是哪种语言」。当前语言写在 `<html data-locale>` 上——预渲染时写好，Worker 挑对应的那份；
+ * 切换语言时写 cookie 并就地换内容（在 `/<locale>` 上同时把地址换成新语言），下次访问 `/` 就直接给这种语言。
  */
 
 function isLocale(value: string | undefined): value is Locale {
@@ -28,11 +28,18 @@ function documentLocale(): Locale | null {
   return isLocale(value) ? value : null
 }
 
-/** 就地切换语言：记进 cookie（一年），更新 <html data-locale>，地址不变 */
+/** 就地切换语言：记进 cookie（一年），更新 <html data-locale>；在 `/<locale>` 上把地址换成新语言，在 `/` 上不变 */
 export function switchLocale(locale: Locale) {
   // biome-ignore lint/suspicious/noDocumentCookie: Worker 只能读 cookie，localStorage 它看不到
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`
   document.documentElement.dataset.locale = locale
+  if (localeFromPath(window.location.pathname)) {
+    window.history.replaceState(
+      null,
+      '',
+      `/${locale}${window.location.search}${window.location.hash}`,
+    )
+  }
   window.dispatchEvent(new Event('umuo:locale'))
 }
 
@@ -78,8 +85,7 @@ interface LocaleLinkProps {
 }
 
 /**
- * 语言切换链接。点击时就地切换（地址不变、停在原位）；
- * `href` 指向 `/<locale>/`，给中键 / 禁用 JS 的情况兜底——Worker 会记住语言再跳回 `/`。
+ * 语言切换链接。点击时就地切换（停在原位）；`href` 指向 `/<locale>`，中键新开、禁用 JS 时直接打开那种语言。
  */
 export function LocaleLink({ locale, children, className, current, onNavigate }: LocaleLinkProps) {
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -95,7 +101,7 @@ export function LocaleLink({ locale, children, className, current, onNavigate }:
 
   return (
     <a
-      href={`/${locale}/`}
+      href={`/${locale}`}
       lang={locale}
       className={className}
       aria-current={current ? 'true' : undefined}
