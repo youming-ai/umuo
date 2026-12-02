@@ -250,3 +250,24 @@ struct PanelRulesTests {
         #expect(PanelController.ownToken == String(ProcessInfo.processInfo.processIdentifier))
     }
 }
+
+@Suite("语音胶囊")
+struct VoiceCapsuleTests {
+    @Test func 电平按分贝映射到零到一() {
+        #expect(VoiceLevel.normalized(rms: 0) == 0)
+        #expect(VoiceLevel.normalized(rms: 1) == 1)
+        // -50 dB 及更小算安静
+        #expect(VoiceLevel.normalized(rms: 0.001) == 0)
+        // -20 dB 落在中段偏上
+        #expect(abs(VoiceLevel.normalized(rms: 0.1) - 0.6) < 0.001)
+    }
+
+    @Test func 录音与处理中是胶囊_结果与出错展开成卡片() {
+        #expect(VoicePanelController.isCapsule(.recording, preparingEngine: false))
+        #expect(VoicePanelController.isCapsule(.transcribing, preparingEngine: false))
+        // 首次加载引擎要说明为什么慢，用卡片
+        #expect(!VoicePanelController.isCapsule(.transcribing, preparingEngine: true))
+        #expect(!VoicePanelController.isCapsule(.needsModel, preparingEngine: false))
+        #expect(!VoicePanelController.isCapsule(.done(text: "a", transcript: "a", truncated: false), preparingEngine: false))
+    }
+}

@@ -139,10 +139,13 @@ struct PanelLayoutSelfTest: App {
                 voice.phase = phase
                 await settle()
                 // 与正式浮层同一个定高函数（`VoicePanelController.fit`）
-                let fitted = VoicePanelController.fittedHeight(voiceHosting)
-                voiceWindow.setContentSize(NSSize(width: VoicePanelController.width, height: fitted))
+                // 录音与处理中是胶囊：固定尺寸，只核验胶囊本身在窗口内
+                let capsule = VoicePanelController.isCapsule(phase, preparingEngine: false)
+                let fitted = capsule ? VoicePanelController.capsuleSize.height : VoicePanelController.fittedHeight(voiceHosting)
+                voiceWindow.setContentSize(NSSize(width: capsule ? VoicePanelController.capsuleSize.width : VoicePanelController.width,
+                                                  height: fitted))
                 await settle()
-                var identifiers = ["voice.close"]
+                var identifiers = [capsule ? "voice.capsule" : "voice.close"]
                 switch phase {
                 case .done, .undelivered, .failed: identifiers.append("voice.copy")
                 default: break

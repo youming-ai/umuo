@@ -71,6 +71,7 @@ final class SystemVoiceRecorder: VoiceRecording {
         guard granted else { throw VoiceFault(kind: .micPermissionDenied, detail: "麦克风权限未授予") }
         if let active { teardown(active) }
 
+        VoiceLevel.shared.reset()
         let engine = AVAudioEngine()
         let writer = Writer(output: output)
         let device = inputDevice()
@@ -136,7 +137,10 @@ final class SystemVoiceRecorder: VoiceRecording {
             throw VoiceFault(kind: .recording, detail: "无法把 \(format) 转成 16 kHz 单声道")
         }
         writer.use(converter)
-        input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in writer.consume(buffer) }
+        input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
+            writer.consume(buffer)
+            VoiceLevel.shared.push(buffer)
+        }
         engine.prepare()
         do {
             try engine.start()
@@ -169,6 +173,7 @@ final class SystemVoiceRecorder: VoiceRecording {
         recording.engine.inputNode.removeTap(onBus: 0)
         recording.engine.stop()
         recording.writer.finish()
+        VoiceLevel.shared.reset()
         if active?.session == recording.session { active = nil }
     }
 

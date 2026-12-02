@@ -89,7 +89,11 @@ private enum PreviewWindows {
         )
         voice.isReleasedWhenClosed = false
         voiceModel.onCancel = { [weak voice] in voice?.orderOut(nil) }
-        voice.setContentSize(NSSize(width: VoicePanelController.width, height: VoicePanelController.fittedHeight(voiceHosting)))
+        if VoicePanelController.isCapsule(voiceModel.phase, preparingEngine: false) {
+            voice.setContentSize(VoicePanelController.capsuleSize)
+        } else {
+            voice.setContentSize(NSSize(width: VoicePanelController.width, height: VoicePanelController.fittedHeight(voiceHosting)))
+        }
 
         let model = SettingsModel(backend: backend)
         await model.load()

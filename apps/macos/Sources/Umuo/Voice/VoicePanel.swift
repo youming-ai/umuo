@@ -2,7 +2,8 @@ import AppKit
 import SwiftUI
 import UmuoCore
 
-/// 语音浮层：屏幕下方居中的非激活面板，显示录音中 / 转写中 / 完成 / 错误，以及首次使用时的模型下载。
+/// 语音浮层：屏幕下方居中的非激活面板。录音与处理中是一颗小胶囊（实时波形 / 加载点），
+/// 完成、没能输入、出错与首次下载模型时展开成卡片。
 ///
 /// 与翻译浮窗同一套系统外壳（`FloatingPanelChrome`，macOS 26 为 Liquid Glass），不自造配色与字号。
 /// 非激活：按住说话时焦点留在用户正在打字的应用里，完整结果交付到那里（交付成功即收起）。
@@ -11,6 +12,17 @@ import UmuoCore
 @MainActor
 final class VoicePanelController: VoiceOverlayPresenting {
     static let width: CGFloat = 360
+    /// 录音与处理中的胶囊尺寸：只放波形或加载点，悬停时露出取消。
+    nonisolated static let capsuleSize = CGSize(width: 148, height: 40)
+
+    /// 这一阶段是不是胶囊：录音、转写、整理、写入中。首次加载引擎要说明「约需 45 秒」，仍用卡片。
+    nonisolated static func isCapsule(_ phase: VoicePhase, preparingEngine: Bool) -> Bool {
+        switch phase {
+        case .starting, .recording, .postProcessing, .delivering: true
+        case .transcribing: !preparingEngine
+        default: false
+        }
+    }
     /// 离屏幕可见区域底边的距离（在程序坞之上）。
     static let bottomInset: CGFloat = 96
 
@@ -91,15 +103,20 @@ final class VoicePanelController: VoiceOverlayPresenting {
     }
 
     private func fit(reposition: Bool) {
-        let height = Self.fittedHeight(hosting)
+        let capsule = Self.isCapsule(model.phase, preparingEngine: model.preparingEngine)
+        let width = capsule ? Self.capsuleSize.width : Self.width
+        let height = capsule ? Self.capsuleSize.height : Self.fittedHeight(hosting)
         var frame = panel.frame
         if reposition {
             let mouse = NSEvent.mouseLocation
             let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
             let visible = screen?.visibleFrame ?? .zero
-            frame.origin = CGPoint(x: visible.midX - Self.width / 2, y: visible.minY + Self.bottomInset)
+            frame.origin = CGPoint(x: visible.midX - width / 2, y: visible.minY + Self.bottomInset)
+        } else {
+            // 胶囊与卡片互换时保持水平居中、底边不动
+            frame.origin.x = frame.midX - width / 2
         }
-        frame.size = CGSize(width: Self.width, height: height)
+        frame.size = CGSize(width: width, height: height)
         panel.setFrame(frame, display: true)
     }
 
@@ -122,14 +139,13 @@ struct VoiceOverlayView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            header
-            VStack(alignment: .leading, spacing: 12) { content }
-                .frame(maxWidth: .infinity, alignment: .leading)
+        Group {
+            if VoicePanelController.isCapsule(model.phase, preparingEngine: model.preparingEngine) {
+                capsule
+            } else {
+                card
+            }
         }
-        .padding(16)
-        .frame(width: VoicePanelController.width, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .contain)
         // 浮层不抢焦点：录音、处理、完成、失败各播报一次，读屏用户才知道进行到哪一步
         .onChange(of: title) { _, title in
@@ -138,6 +154,45 @@ struct VoiceOverlayView: View {
             let reason = announcedReason.map { "\(title)。\($0)" } ?? title
             AccessibilityNotification.Announcement(reason).post()
         }
+    }
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            header
+            VStack(alignment: .leading, spacing: 12) { content }
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(16)
+        .frame(width: VoicePanelController.width, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// 录音与处理中的胶囊：录音时是随音量起伏的波形，之后是三个起伏的点；悬停时右侧露出取消（Esc 同样取消）。
+    private var capsule: some View {
+        ZStack {
+            if isListening {
+                VoiceWaveform(reduceMotion: reduceMotion)
+            } else {
+                ProcessingDots(reduceMotion: reduceMotion)
+            }
+        }
+        .frame(width: VoicePanelController.capsuleSize.width, height: VoicePanelController.capsuleSize.height)
+        .overlay(alignment: .trailing) {
+            if model.capsuleHovered {
+                Button { model.onCancel?() } label: {
+                    Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.hierarchical)
+                }
+                .buttonStyle(.borderless).foregroundStyle(.secondary)
+                .help(t("voice.close"))
+                .padding(.trailing, 8)
+            }
+        }
+        .contentShape(Rectangle())
+        .onHover { model.capsuleHovered = $0 }
+        .floatingControl("voice.capsule")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityAction(named: t("voice.close")) { model.onCancel?() }
     }
 
     private var header: some View {
@@ -239,6 +294,14 @@ struct VoiceOverlayView: View {
 
     private var isRecording: Bool {
         if case .recording = model.phase { true } else { false }
+    }
+
+    /// 麦克风开着（含刚按下、还在开麦）：胶囊画波形。
+    private var isListening: Bool {
+        switch model.phase {
+        case .starting, .recording: true
+        default: false
+        }
     }
 
     private var isProcessing: Bool {
@@ -408,5 +471,45 @@ private struct VoiceModelSection: View {
         case .checksum: "voice.model.error.checksum"
         case .disk: "voice.model.error.disk"
         }
+    }
+}
+
+/// 录音波形：每帧读最近的电平（`VoiceLevel`），一格一根竖条，新的在右。减少动态效果时降到每秒几帧。
+struct VoiceWaveform: View {
+    let reduceMotion: Bool
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 30)) { _ in
+            let levels = VoiceLevel.shared.recent()
+            HStack(spacing: 3) {
+                ForEach(levels.indices, id: \.self) { index in
+                    Capsule().fill(.primary)
+                        .frame(width: 3, height: 3 + CGFloat(levels[index]) * 20)
+                }
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: levels)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// 处理中的三个点：依次轻微放大、变亮。减少动态效果时静止。
+struct ProcessingDots: View {
+    let reduceMotion: Bool
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
+            let phase = context.date.timeIntervalSinceReferenceDate * 2.4
+            HStack(spacing: 6) {
+                ForEach(0 ..< 3, id: \.self) { index in
+                    let wave = reduceMotion ? 0.5 : (sin(phase - Double(index) * 0.9) + 1) / 2
+                    Circle().fill(.primary)
+                        .frame(width: 6, height: 6)
+                        .scaleEffect(0.8 + 0.4 * wave)
+                        .opacity(0.35 + 0.65 * wave)
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
