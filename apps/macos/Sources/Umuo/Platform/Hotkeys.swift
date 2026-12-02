@@ -128,8 +128,7 @@ final class HotkeyCenter {
     /// 语音快捷键的按下与松开都带任务，供 `VoiceController` 核对录音属于哪个键。没接上就不注册语音键。
     /// `interrupt`：组合键要被注销时调用——按住期间注销，松开事件就再也收不到了，由它取消还按着的那次录音。
     var voice: (press: @MainActor (VoiceTask) -> Void, release: @MainActor (VoiceTask) -> Void,
-                toggle: @MainActor (VoiceTask) -> Void, cancel: @MainActor (VoiceTask) -> Void,
-                interrupt: @MainActor () -> Void)?
+                cancel: @MainActor (VoiceTask) -> Void, interrupt: @MainActor () -> Void)?
 
     init(perform: @escaping @MainActor (HotkeyAction) -> Void) {
         self.perform = perform
@@ -270,8 +269,6 @@ final class HotkeyCenter {
             guard activeFnTask == task else { return }
             activeFnTask = nil
             if action == .release { voice.release(task) } else { voice.cancel(task) }
-        case .toggle:
-            voice.toggle(task)
         }
     }
 

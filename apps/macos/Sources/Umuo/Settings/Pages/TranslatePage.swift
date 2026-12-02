@@ -24,10 +24,10 @@ struct TranslatePage: View {
 
             // 语音的两个快捷键：整理与翻译各一个，按下时就定了这一句做什么（PRD §5.11）
             PrefGroup(title: t("prefs.voice.group")) {
-                HotkeyRow(model: model, field: HotkeyCenter.voiceField, description: voiceHint(HotkeyCenter.voiceField, hold: t("prefs.voice.tidyHint"), toggle: t("prefs.voice.tidyToggleHint")),
+                HotkeyRow(model: model, field: HotkeyCenter.voiceField, description: t("prefs.voice.tidyHint"),
                           title: t("prefs.voice.tidy"))
                 HotkeyRow(model: model, field: HotkeyCenter.voiceTranslateField,
-                          description: voiceHint(HotkeyCenter.voiceTranslateField, hold: t("prefs.voice.translateHint"), toggle: t("prefs.voice.translateToggleHint")), title: t("prefs.voice.translate"))
+                          description: t("prefs.voice.translateHint"), title: t("prefs.voice.translate"))
                 PrefRow(title: t("prefs.voice.microphone"), description: t("prefs.voice.microphoneHint")) {
                     PrefPicker(label: t("prefs.voice.microphone"), value: s.string("voiceInputDevice"),
                                options: microphoneOptions) {
@@ -45,10 +45,6 @@ struct TranslatePage: View {
 
             LanguageRules(model: model)
         }
-    }
-
-    private func voiceHint(_ field: String, hold: String, toggle: String) -> String {
-        VoiceModifier(value: s.string(field)) == .rightCommand ? toggle : hold
     }
 
     /// 「跟随系统」+ 当前连着的麦克风；选过但现在没连的那个也列出来，免得选择框显示空白。

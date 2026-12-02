@@ -67,18 +67,9 @@ final class VoiceOverlayModel {
     var t = Translate(locale: .zhCN)
     /// 两个语音键的显示名（「⌥⌘V」），提示文案里用；不注册的键不在里面（`HotkeyCenter.voiceLabels`）。
     var hotkeyLabels: [VoiceTask: String] = [:]
-    private var toggleTasks: Set<VoiceTask> = []
 
     func setHotkeys(_ values: [String: String]) {
         hotkeyLabels = HotkeyCenter.voiceLabels(values)
-        toggleTasks = Set(HotkeyCenter.voiceTable.compactMap { row in
-            VoiceModifier(value: values[row.field] ?? row.defaultKey.rawValue) == .rightCommand ? row.task : nil
-        })
-    }
-
-    var usesToggle: Bool {
-        if hotkeyLabels[task] != nil { return toggleTasks.contains(task) }
-        return HotkeyCenter.voiceTable.first { hotkeyLabels[$0.task] != nil }.map { toggleTasks.contains($0.task) } ?? false
     }
     /// 当前会话做的是整理还是翻译（按下的是哪个键）。
     var task: VoiceTask = .tidy
@@ -158,14 +149,6 @@ final class VoiceController {
         guard overlay.task == task else { return }
         feed(.release)
     }
-    /// 单按右 ⌘ 开始，同一个语音任务再按一次结束。
-    func toggle(_ task: VoiceTask) {
-        switch overlay.phase {
-        case .starting, .recording: release(task)
-        default: press(task)
-        }
-    }
-
     /// Esc 或浮层的关闭按钮。
     func cancel() { feed(.cancel) }
     /// 语音键要被注销（录快捷键、改快捷键设置）：还按着的话松开事件再也收不到，录音会一直录到上限再自动交付。

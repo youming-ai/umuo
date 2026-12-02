@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// macOS 语音手势。配置继续存字符串，已保存的普通组合键仍由 Carbon 处理。
+/// macOS 语音手势：单独按住 Fn 或右 ⌘ 说话，松开结束（与 Trancy Air 一致）。配置继续存字符串，已保存的普通组合键仍由 Carbon 处理。
 enum VoiceModifier: String, CaseIterable, Sendable {
     case function = "Fn"
     case rightCommand = "RightCmd"
@@ -47,10 +47,9 @@ enum VoiceModifier: String, CaseIterable, Sendable {
         case hold
         case release
         case cancel
-        case toggle
     }
 
-    /// 只把单独使用的修饰键识别成语音手势；遇到组合键就放弃本次手势。
+    /// 只把单独使用的修饰键识别成语音手势：按下即 hold、松开即 release；中途按了别的键（⌘C 这类组合键）就 cancel。
     struct Detector {
         private var candidate: VoiceModifier?
 
@@ -60,18 +59,18 @@ enum VoiceModifier: String, CaseIterable, Sendable {
                 if let key = candidate {
                     candidate = nil
                     if code == key.keyCode, flags & key.downMask == 0, VoiceModifier.isAlone(key, flags: flags) {
-                        return (key, key == .function ? .release : .toggle)
+                        return (key, .release)
                     }
-                    return key == .function ? (key, .cancel) : nil
+                    return (key, .cancel)
                 }
                 guard let key = VoiceModifier.allCases.first(where: { $0.keyCode == code }),
                       flags & key.downMask != 0, VoiceModifier.isAlone(key, flags: flags)
                 else { return nil }
                 candidate = key
-                return key == .function ? (key, .hold) : nil
+                return (key, .hold)
             case .other, .reset:
                 defer { candidate = nil }
-                return candidate == .function ? (.function, .cancel) : nil
+                return candidate.map { ($0, .cancel) }
             }
         }
     }

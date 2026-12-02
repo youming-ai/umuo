@@ -66,7 +66,7 @@ export const fr: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Touchez ⌘ droite, parlez, touchez à nouveau pour traduire ; maintenez Fn pour reformuler dans la même langue',
+          hint: 'Maintenez ⌘ droite et parlez, relâchez pour traduire ; maintenez Fn pour reformuler dans la même langue',
           name: 'Voix',
           keys: ['⌘ droite'],
           before: 'Euh, en fait, on peut déplacer la réunion à vendredi',

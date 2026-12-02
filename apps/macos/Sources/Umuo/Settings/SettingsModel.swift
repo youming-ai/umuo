@@ -522,7 +522,7 @@ final class HotkeyEditor {
         guard let field = recording else { return false }
         if Self.voiceFields.contains(field),
            let (key, action) = voiceGesture.feed(.flagsChanged(code: keyCode, flags: flags)),
-           action == .toggle || action == .release {
+           action == .release {
             save(key.rawValue)
             return true
         }
