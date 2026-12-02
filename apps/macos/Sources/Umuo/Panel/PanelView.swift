@@ -65,7 +65,8 @@ struct PanelView: View {
 
     private var actionBar: some View {
         HStack(spacing: 0) {
-            if state.status == .streaming {
+            // 主译文完成后附加译文可能还在流：一起算「还在翻」
+            if state.status == .streaming || (state.status == .done && state.extras.contains { !$0.finished }) {
                 ProgressView().controlSize(.mini).accessibilityLabel(t("panel.translating"))
                     .padding(.leading, 8)
             }
@@ -144,20 +145,49 @@ struct PanelView: View {
         .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 16)
     }
 
+    /// 主译文；多目标语言时下面依次是附加译文，每段上方一个小小的语言名（只有一种语言时不标）。
     @ViewBuilder private var translationBlock: some View {
-        if state.status == .streaming, state.translation.isEmpty, state.card == nil {
-            Text(t("panel.translating")).font(.body).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 4) {
+            if !state.extras.isEmpty, !state.targetLang.isEmpty { languageTag(state.targetLang) }
+            if state.status == .streaming, state.translation.isEmpty, state.card == nil {
+                Text(t("panel.translating")).font(.body).foregroundStyle(.secondary)
+            }
+            if let card = state.card {
+                WordCardView(card: card, t: t) { session.speak(card.word) }
+            } else if !state.translation.isEmpty {
+                translationText(state.translation)
+            }
+            if let error = session.errorText { errorBlock(error) }
         }
-        if let card = state.card {
-            WordCardView(card: card, t: t) { session.speak(card.word) }
-        } else if !state.translation.isEmpty {
-            Text(state.translation)
-                .font(.body.weight(.semibold)).foregroundStyle(.primary)
-                .lineSpacing(5)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
+        ForEach(state.extras.indices, id: \.self) { index in
+            extraBlock(state.extras[index])
         }
-        if let error = session.errorText { errorBlock(error) }
+    }
+
+    private func extraBlock(_ extra: PanelExtra) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            languageTag(extra.targetLang)
+            if extra.text.isEmpty, !extra.finished {
+                Text(t("panel.translating")).font(.body).foregroundStyle(.secondary)
+            }
+            if !extra.text.isEmpty { translationText(extra.text) }
+            if let error = extra.error { ErrorLine(message: error) }
+            if let warning = extra.warning { NoticeLine(text: warning, systemImage: "exclamationmark.triangle.fill") }
+        }
+        .padding(.top, 6)
+    }
+
+    private func languageTag(_ language: String) -> some View {
+        Text(Languages.label(language)).font(.caption).foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func translationText(_ text: String) -> some View {
+        Text(text)
+            .font(.body.weight(.semibold)).foregroundStyle(.primary)
+            .lineSpacing(5)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// 只读原文：次要色，默认三行，放不下时给「展开原文 / 收起原文」。

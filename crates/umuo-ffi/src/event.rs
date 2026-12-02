@@ -55,6 +55,15 @@ pub enum TranslateEvent {
         permission: Option<String>,
         source: Option<String>,
     },
+    /// 多目标语言的附加译文（按 `index` 区分；首个事件宣告语言，之后是增量，`finished` 收尾）。
+    Extra {
+        index: u32,
+        target_lang: String,
+        text: String,
+        finished: bool,
+        warning: Option<String>,
+        error: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
@@ -196,6 +205,21 @@ impl From<app::TranslateEvent> for TranslateEvent {
                 needs_permission,
                 permission: permission.map(str::to_string),
                 source,
+            },
+            app::TranslateEvent::Extra(app::ExtraPayload {
+                index,
+                target_lang,
+                text,
+                finished,
+                warning,
+                error,
+            }) => Self::Extra {
+                index,
+                target_lang,
+                text,
+                finished,
+                warning,
+                error,
             },
         }
     }

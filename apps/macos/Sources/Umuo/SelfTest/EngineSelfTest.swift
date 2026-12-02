@@ -31,6 +31,7 @@ enum EngineSelfTest {
                 case .card: "card"
                 case .done: "done"
                 case .error: "error"
+                case .extra: "extra"
                 }
             }
         }

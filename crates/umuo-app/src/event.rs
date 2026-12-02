@@ -31,6 +31,8 @@ pub enum TranslateEvent {
     Card(CardPayload),
     Done(DonePayload),
     Error(ErrorPayload),
+    /// 多目标语言的附加译文：主译文之外每种语言一段，按 `index` 区分，各自流式、各自收尾。
+    Extra(ExtraPayload),
 }
 
 impl TranslateEvent {
@@ -42,6 +44,7 @@ impl TranslateEvent {
             Self::Card(_) => "translate://card",
             Self::Done(_) => "translate://done",
             Self::Error(_) => "translate://error",
+            Self::Extra(_) => "translate://extra",
         }
     }
 }
@@ -61,7 +64,7 @@ macro_rules! into_event {
     };
 }
 into_event!(TranslateEvent: StartPayload => Start, DeltaPayload => Delta, CardPayload => Card,
-    DonePayload => Done, ErrorPayload => Error);
+    DonePayload => Done, ErrorPayload => Error, ExtraPayload => Extra);
 
 // ---------------------------------------------------------------- 翻译事件载荷
 
@@ -119,6 +122,19 @@ pub struct CardPayload {
     pub word: String,
     pub phonetic: Option<String>,
     pub senses: Vec<CardSense>,
+}
+
+/// 一段附加译文的一次更新。第一次（`text` 为空、未收尾）宣告这一段与它的语言；之后 `text` 是增量；
+/// `finished` 时这一段结束，`error` 有值就是失败（主译文不受影响）。
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExtraPayload {
+    pub index: u32,
+    pub target_lang: String,
+    pub text: String,
+    pub finished: bool,
+    pub warning: Option<String>,
+    pub error: Option<String>,
 }
 
 #[derive(Clone, Serialize)]

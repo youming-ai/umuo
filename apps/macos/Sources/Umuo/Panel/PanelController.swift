@@ -446,7 +446,8 @@ final class PanelController: PanelBackend {
 }
 
 /// 一次浮窗翻译的 sink：在 Rust 工作线程上只 `yield`，不碰主线程。
-/// 结束事件（Done / Error）之后收尾这个流；流被提前终止（消费方没了）时取消这次请求。
+/// 主译文结束（Done / Error）且每段已宣告的附加译文都收尾之后才关这个流：关流会取消这次请求，
+/// 主译文先完成时附加译文还在流。主译文出错直接关（附加译文随之取消）。流被提前终止（消费方没了）时同样取消。
 final class PanelStreamSink: TranslateSink, @unchecked Sendable {
     struct Item: Sendable {
         let route: Route
@@ -456,6 +457,8 @@ final class PanelStreamSink: TranslateSink, @unchecked Sendable {
     private let continuation: AsyncStream<Item>.Continuation
     /// 句柄在 `Engine.translate` 返回之后才有；那之前流就结束了的话，拿到句柄当场取消。
     private let handle = OSAllocatedUnfairLock<(handle: RequestHandle?, terminated: Bool)>(initialState: (nil, false))
+    /// 主译文是否已完成、还有哪几段附加译文没收尾。
+    private let progress = OSAllocatedUnfairLock<(mainDone: Bool, openExtras: Set<UInt32>)>(initialState: (false, []))
 
     init(_ continuation: AsyncStream<Item>.Continuation) {
         self.continuation = continuation
@@ -482,9 +485,16 @@ final class PanelStreamSink: TranslateSink, @unchecked Sendable {
 
     func onEvent(route: Route, event: TranslateEvent) {
         continuation.yield(Item(route: route, event: event))
-        switch event {
-        case .done, .error: continuation.finish()
-        case .start, .delta, .card: break
+        let ended = progress.withLock { state -> Bool in
+            switch event {
+            case .error: return true
+            case .done: state.mainDone = true
+            case let .extra(index, _, _, finished, _, _):
+                if finished { state.openExtras.remove(index) } else { state.openExtras.insert(index) }
+            case .start, .delta, .card: return false
+            }
+            return state.mainDone && state.openExtras.isEmpty
         }
+        if ended { continuation.finish() }
     }
 }

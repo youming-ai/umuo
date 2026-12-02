@@ -445,6 +445,7 @@ mod tests {
             TranslateEvent::Card { .. } => "card",
             TranslateEvent::Done { .. } => "done",
             TranslateEvent::Error { .. } => "error",
+            TranslateEvent::Extra { .. } => "extra",
         }
     }
 

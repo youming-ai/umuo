@@ -137,7 +137,7 @@ final class ComposeSession {
         switch action {
         case .done, .error:
             settle()
-        case .start, .delta, .card, .reset:
+        case .start, .delta, .card, .extra, .reset:
             break
         }
     }
