@@ -1,0 +1,27 @@
+# 跨平台迁移期的 Rust + Rune 客户端原型（docs/CROSS-PLATFORM.md）。
+# 自成 workspace、不进根 workspace：根 Cargo.toml / Cargo.lock 在发版触发路径里，
+# 这里的改动可以持续合入 main 而不给用户推版本。
+[workspace]
+resolver = "2"
+
+[package]
+name = "umuo-desktop"
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[[bin]]
+# 与现正式包的可执行文件名一致（docs/CROSS-PLATFORM.md §6）
+name = "umuo"
+path = "src/main.rs"
+
+[dependencies]
+umuo-app = { path = "../../crates/umuo-app" }
+
+# Cargo 只认 workspace 根上的 profile：与根 Cargo.toml 保持一致，阶段 0 测的体积与内存才能和现版本比
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = "s"
