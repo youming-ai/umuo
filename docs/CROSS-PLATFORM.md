@@ -157,7 +157,7 @@ Linux 应用 id 另定（不以 `.desktop` 结尾，如 `app.umuo`），`.deskto
 
 #### 阶段 -1 记录
 
-- **工具链（第 3 条，2026-12-03，PM1-03）**：结论是 Rune 在 1.98.1 上能编译，**不需要 PM1-07**（根工具链不升级，也不加 `apps/desktop/rust-toolchain.toml`）。
+- **工具链（第 3 条，2026-12-03，PM1-03）**：结论是 Rune 在 1.98.1 上能编译，**不需要 PM1-07**（根工具链不升级，也不加 `apps/desktop/rust-toolchain.toml`）。PM1-07 据此关闭、视为满足；依赖它的 P2-20 中「`apps/desktop/rust-toolchain.toml` 不存在」一项天然成立。
   - Rune rev：`898ec9fc29f2e716d1c9b1e2895f47967afa2b3a`，提交日期 2026-12-02T02:22:22Z。Rune 的默认分支是 `dev`，`main` 与它指向同一提交。这个 rev 是同时包含两项修复的最早提交：一项是 #3207「panel_bridge 转发 `convertRectToScreen:`，修正输入法候选窗位置」，即该 rev 本身；另一项是 #3191「`KeyPolicy::None` 浮层里的光标闪烁」，提交 `bf6616fc3af4`（经 compare 核对，该 rev 领先它 10 个提交）。只用于本次核实，正式钉哪个 rev 由阶段 0 决定。
   - `[patch.crates-io]` 共 9 条：winit、sctk-adwaita、parley_engine、wgpu-hal、naga、accesskit_windows、accesskit_macos、accesskit_atspi_common、accesskit_unix。清单按该 rev 根 `Cargo.toml` 照抄，与 README「Depending on Rune」一致；全部指向同一 URL 与 rev。
   - Rune 自己的 `rust-toolchain.toml` 钉 1.99.1，workspace 用 edition 2024。`crates/` 下的 Rune crate 都没有声明 `rust-version`。`vendor/` 下 9 个补丁 crate 中有 8 个声明了 `rust-version`，最高是 1.88，都低于 1.98.1。
