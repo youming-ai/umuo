@@ -8,7 +8,7 @@
 #   1. 启动后静置 12 秒的 phys_footprint（footprint -p，与活动监视器一致）
 #   2. 静置后空闲 CPU：ps -o %cpu= 每秒采一次、共 5 次的均值与最大值
 #   3. .dmg 字节数（没给 .dmg 就标「未提供」）
-#   4. 冷启动到撰写窗出现：从 open 起计时，每 100ms 合成一次撰写窗快捷键，直到出现属于该进程的新窗口；5 次取中位数
+#   4. 冷启动到撰写窗出现：从 open 起计时，每 100ms 合成一次撰写窗快捷键、每 10ms 查一次窗口，直到出现属于该进程的新窗口；5 次取中位数
 #
 # 前提：没有任何别的 umuo 实例在跑（有就报错退出，脚本不会替你关）；终端有「辅助功能」授权（合成按键要用）；
 # 被测包的撰写窗快捷键已设为 --hotkey 的值（默认空，不注册）；已走完新手引导（启动时弹出的窗口会被当成撰写窗）。
@@ -187,7 +187,8 @@ case "pid":
     }
     fail("open 之后 \(args[3]) 秒内没找到进程")
 case "cold":
-    // cold <app> <hotkey> <timeout 秒>：open 起计时，每 100ms 发一次快捷键，直到该进程出现窗口；打印「毫秒 pid」
+    // cold <app> <hotkey> <timeout 秒>：open 起计时，每 10ms 查一次窗口、每 100ms 发一次快捷键，直到该进程出现窗口；打印「毫秒 pid」
+    // 撰写键是切换键：窗口一出现就要在下一个按键把它收起前记下，所以查窗口比发键密得多
     guard let (key, flags) = parseHotkey(args[3]) else { fail("无法解析快捷键 \(args[3])") }
     let timeout = Double(args[4])!
     let open = Process()
@@ -196,6 +197,7 @@ case "cold":
     let start = DispatchTime.now()
     try! open.run()
     var pid: pid_t?
+    var lastPost = -Double.infinity
     while true {
         let elapsed = Double(DispatchTime.now().uptimeNanoseconds - start.uptimeNanoseconds) / 1e9
         if pid == nil { pid = launchedPID(appPath: args[2]) }
@@ -205,13 +207,16 @@ case "cold":
                 exit(0)
             }
             // 进程出现前不发键：那时按键只会落到前台应用
-            postHotkey(key, flags)
+            if elapsed - lastPost >= 0.1 {
+                postHotkey(key, flags)
+                lastPost = elapsed
+            }
         }
         if elapsed > timeout {
             if let pid { print("0 \(pid)") }
             fail("\(Int(timeout)) 秒内撰写窗没出现：确认被测包的撰写窗快捷键已设为 \(args[3])、已走完新手引导", 2)
         }
-        spin(0.1)
+        spin(0.01)
     }
 default:
     fail("用法：helper ax | parse <键位> | pid <app> <秒> | cold <app> <键位> <秒>")
