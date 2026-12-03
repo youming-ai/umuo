@@ -155,6 +155,23 @@ Linux 应用 id 另定（不以 `.desktop` 结尾，如 `app.umuo`），`.deskto
 5. **升级基线**：补做现 SwiftUI 版的 Sparkle N → N+1 真机验收，作为升级演练的对照。
 6. **设备**：维护者需要 Windows 真机或虚拟机与 Omarchy 真机，作为阶段 3、4 的前置条件。
 
+#### 阶段 -1 记录
+
+- **工具链（第 3 条，2026-12-03，PM1-03）**：结论是 Rune 在 1.98.1 上能编译，**不需要 PM1-07**（根工具链不升级，也不加 `apps/desktop/rust-toolchain.toml`）。
+  - Rune rev：`898ec9fc29f2e716d1c9b1e2895f47967afa2b3a`，提交日期 2026-12-02T02:22:22Z。Rune 的默认分支是 `dev`，`main` 与它指向同一提交。这个 rev 是同时包含两项修复的最早提交：一项是 #3207「panel_bridge 转发 `convertRectToScreen:`，修正输入法候选窗位置」，即该 rev 本身；另一项是 #3191「`KeyPolicy::None` 浮层里的光标闪烁」，提交 `bf6616fc3af4`（经 compare 核对，该 rev 领先它 10 个提交）。只用于本次核实，正式钉哪个 rev 由阶段 0 决定。
+  - `[patch.crates-io]` 共 9 条：winit、sctk-adwaita、parley_engine、wgpu-hal、naga、accesskit_windows、accesskit_macos、accesskit_atspi_common、accesskit_unix。清单按该 rev 根 `Cargo.toml` 照抄，与 README「Depending on Rune」一致；全部指向同一 URL 与 rev。
+  - Rune 自己的 `rust-toolchain.toml` 钉 1.99.1，workspace 用 edition 2024。`crates/` 下的 Rune crate 都没有声明 `rust-version`。`vendor/` 下 9 个补丁 crate 中有 8 个声明了 `rust-version`，最高是 1.88，都低于 1.98.1。
+  - `cargo check --manifest-path apps/desktop/Cargo.toml` 的结果如下。`main.rs` 引用了 `rune::El`，日志里有 `Compiling rune`；四种组合都没有 `Patch ... was not used` 警告。
+
+    | | 1.98.1 | 1.99.1 |
+    |---|---|---|
+    | macOS（本机 aarch64） | 通过，46s | 通过，23s |
+    | macOS（CI macos-15） | 通过，1m41s | 通过，1m07s |
+    | Windows（CI windows-latest，msvc） | 通过，2m48s | 通过，1m52s |
+
+  - Windows 与 macos-15 的结果来自 spike 分支 `desktop-rune-spike` 上的 draft PR #82（run 47132324670），PR 已关闭，分支保留。Rune 依赖本身不合入，钉 rev 与补齐 patch 是阶段 0 的事。
+  - 只验证了 `cargo check`，没有跑 clippy、test 或 release 构建。升级根工具链仍可作为独立决定，但不再是阶段 0 的前置。
+
 ### 阶段 0 原型（唯一能无损回到方案 A 的节点）
 
 在 `apps/desktop` 跑通托盘 → 全局快捷键 → 读选区 → `umuo-app` 流式翻译 → 非激活浮窗显示。Windows 原型必须实现与 macOS 相同的 platform trait，在阶段 1 之前用两个实现检验 trait 设计。
