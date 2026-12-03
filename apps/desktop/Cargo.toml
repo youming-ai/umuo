@@ -18,6 +18,20 @@ path = "src/main.rs"
 
 [dependencies]
 umuo-app = { path = "../../crates/umuo-app" }
+# PM1-03 spike（不合入）：dev 上 2026-12-02 含面板输入法候选窗与非激活光标修复的 rev
+rune = { git = "https://github.com/anomalyco/rune", rev = "898ec9fc29f2e716d1c9b1e2895f47967afa2b3a" }
+
+# Rune README「Depending on Rune」：git 依赖不继承 [patch]，按该 rev 根 Cargo.toml 的清单逐条照抄
+[patch.crates-io]
+winit = { git = "https://github.com/anomalyco/rune", rev = "898ec9fc29f2e716d1c9b1e2895f47967afa2b3a" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "898ec9fc29f2e716d1c9b1e2895f47967afa2b3a" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "898ec9fc29f2e716d1c9b1e2895f47967afa2b3a" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "898ec9fc29f2e716d1c9b1e2895f47967afa2b3a" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "898ec9fc29f2e716d1c9b1e2895f47967afa2b3a" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "898ec9fc29f2e716d1c9b1e2895f47967afa2b3a" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "898ec9fc29f2e716d1c9b1e2895f47967afa2b3a" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "898ec9fc29f2e716d1c9b1e2895f47967afa2b3a" }
+accesskit_unix = { git = "https://github.com/anomalyco/rune", rev = "898ec9fc29f2e716d1c9b1e2895f47967afa2b3a" }
 
 # Cargo 只认 workspace 根上的 profile：与根 Cargo.toml 保持一致，阶段 0 测的体积与内存才能和现版本比
 [profile.release]

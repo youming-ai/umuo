@@ -4,6 +4,8 @@
 use std::path::Path;
 
 fn main() {
+    // PM1-03 spike：引用一个 Rune 类型，保证 rune 真的被编译进来
+    let _ = std::mem::size_of::<rune::El>();
     let home = std::env::var_os("HOME").unwrap_or_default();
     println!(
         "{}",
