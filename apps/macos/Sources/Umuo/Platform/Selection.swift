@@ -10,7 +10,7 @@ struct FocusText: Equatable {
     let source: FocusSource
     var writeTarget: String? = nil
     var owner: String? = nil
-    /// 原文在屏幕上的外框（AX 坐标），浮窗贴着它放；取不到（⌘C 降级、应用不支持）时为 nil，浮窗退回鼠标旁。
+    /// 原文在屏幕上的外框（AX 坐标），浮窗贴着它放；应用不提供坐标时退回鼠标旁。
     var bounds: CGRect? = nil
 }
 
@@ -60,7 +60,7 @@ enum Selection {
         {
             let confirmed = probe.focusStillMatches(target, requiresRange: true)
             return FocusText(text: text, source: .selection, writeTarget: confirmed ? target : nil, owner: owner,
-                             bounds: element.flatMap(AX.selectionBounds))
+                             bounds: element.flatMap { AX.selectionBounds($0, matching: text) })
         }
         // 无法证明选区身份时仍可翻译，但该结果没有写回目标。
         guard let pid = pid_t(owner) else { throw refuse("前台标识不是 pid：\(owner)", key: selectionChanged) }
@@ -73,7 +73,15 @@ enum Selection {
                 }
                 if AX.isSecureInput(AX.focusedElement()) { throw .other(UserText("error.secureInput")) }
             }
-            return FocusText(text: text, source: .selection, owner: owner)
+            let bounds: CGRect? = if let element, currentOwner() == owner,
+                                     let current = AX.focusedElement(), CFEqual(current, element),
+                                     !AX.isSecureInput(current)
+            {
+                AX.selectionBounds(current, matching: text)
+            } else {
+                nil
+            }
+            return FocusText(text: text, source: .selection, owner: owner, bounds: bounds)
         } catch .noSelection {
             throw .emptyPanelSelection(owner: owner)
         }
@@ -104,7 +112,7 @@ enum Selection {
                 throw refuse("读完选区后焦点控件或选区位置变了 [前台=\(describe(owner))]", key: "error.selectionChanged")
             }
             return FocusText(text: text, source: .selection, writeTarget: target, owner: owner,
-                             bounds: element.flatMap(AX.selectionBounds))
+                             bounds: element.flatMap { AX.selectionBounds($0, matching: text) })
         }
 
         // 没选中就是「把整个输入框翻一遍」。**先确认整框可写再读**：终端的 AXValue 是整段滚动缓冲区，

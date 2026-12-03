@@ -15,16 +15,40 @@ enum AX {
         return (value as! AXUIElement)
     }
 
-    /// 选区在屏幕上的外框（AX 坐标：原点在主屏左上）。应用不支持按范围取外框（Electron、部分网页视图）时为 nil。
-    static func selectionBounds(_ element: AXUIElement) -> CGRect? {
-        guard var range = selectedRange(element), range.length > 0,
-              let parameter = AXValueCreate(.cfRange, &range) else { return nil }
+    /// 选区在屏幕上的外框（AX 坐标：原点在主屏左上）。网页正文可能只提供文本标记范围。
+    static func selectionBounds(_ element: AXUIElement, matching text: String) -> CGRect? {
+        if var range = selectedRange(element), range.length > 0,
+           let parameter = AXValueCreate(.cfRange, &range),
+           let rect = bounds(element, kAXBoundsForRangeParameterizedAttribute, parameter: parameter)
+        {
+            return rect
+        }
+
+        var marker: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, "AXSelectedTextMarkerRange" as CFString, &marker) == .success,
+              let marker else { return nil }
+
+        // 网页可能仍保留上一次选择。只有标记范围的文字与本次取词相符，才用它定位。
+        var value: CFTypeRef?
+        guard AXUIElementCopyParameterizedAttributeValue(
+            element, "AXStringForTextMarkerRange" as CFString, marker, &value
+        ) == .success, let value, CFGetTypeID(value) == CFStringGetTypeID() else { return nil }
+        let whitespace = CharacterSet.whitespacesAndNewlines
+        let selected = (value as! CFString) as String
+        guard selected.trimmingCharacters(in: whitespace) == text.trimmingCharacters(in: whitespace)
+        else { return nil }
+        return bounds(element, "AXBoundsForTextMarkerRange", parameter: marker)
+    }
+
+    private static func bounds(_ element: AXUIElement, _ attribute: String, parameter: CFTypeRef) -> CGRect? {
         var value: CFTypeRef?
         var rect = CGRect.zero
         guard AXUIElementCopyParameterizedAttributeValue(
-            element, kAXBoundsForRangeParameterizedAttribute as CFString, parameter, &value
+            element, attribute as CFString, parameter, &value
         ) == .success, let value, CFGetTypeID(value) == AXValueGetTypeID(),
-            AXValueGetValue(value as! AXValue, .cgRect, &rect) else { return nil }
+            AXValueGetValue(value as! AXValue, .cgRect, &rect),
+            rect.origin.x.isFinite, rect.origin.y.isFinite,
+            rect.width.isFinite, rect.height.isFinite, !rect.isEmpty else { return nil }
         return rect
     }
 
