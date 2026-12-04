@@ -19,7 +19,7 @@ final class QuickPanelController: NSObject, QuickBackend, NSPopoverDelegate {
         popover.behavior = .transient
         popover.animates = false
         popover.contentSize = Self.size
-        popover.contentViewController = NSHostingController(rootView: QuickView(model: model))
+        popover.contentViewController = NSHostingController(rootView: QuickView(model: model).coffeeTint())
         popover.delegate = self
         return popover
     }()

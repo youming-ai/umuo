@@ -4,8 +4,6 @@ import SwiftUI
 
 /// 设置详情：系统分组表单与固定标题，导航由左侧边栏负责。状态全在 `SettingsModel` 里。
 struct SettingsPane: View {
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
     @Bindable var model: SettingsModel
     let tab: SettingsTab
     var updater: AppUpdater? = nil
@@ -34,7 +32,7 @@ struct SettingsPane: View {
                     }
                 }
                 .formStyle(.grouped)
-                .tint(CoffeeColor.buttonTint(in: scheme, contrast: contrast))
+                .coffeeTint()
             } else {
                 loading
             }
@@ -160,7 +158,7 @@ private struct SettingsSidebar: View {
                 }
             }
             .listStyle(.sidebar)
-            .tint(CoffeeColor.buttonTint(in: scheme, contrast: contrast))
+            .coffeeTint()
         }
     }
 }

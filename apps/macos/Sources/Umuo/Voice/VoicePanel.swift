@@ -199,7 +199,7 @@ struct VoiceOverlayView: View {
         HStack(spacing: 10) {
             Image(systemName: symbol)
                 .font(.title3)
-                .foregroundStyle(isRecording ? Color.accentColor : Color.primary)
+                .foregroundStyle(isRecording ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 .frame(width: 36, height: 36)
                 .background(.fill.tertiary, in: Circle())
                 .symbolEffect(.pulse, isActive: isRecording && !reduceMotion)

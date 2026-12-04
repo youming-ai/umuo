@@ -52,6 +52,9 @@ pub fn parse_selection_blacklist(text: &str) -> Vec<String> {
     out
 }
 
+/// 当前快捷键默认值的版本，见 [`Settings::hotkey_defaults_version`]。
+pub const HOTKEY_DEFAULTS_VERSION: u32 = 1;
+
 /// 默认界面缩放：1.0（跟随系统）。
 fn default_ui_scale() -> f64 {
     1.0
@@ -193,9 +196,10 @@ pub struct Settings {
     pub history_enabled: bool,
     /// 历史保留天数（PRD §5.9，默认 90）。**0 = 不自动清理**。
     pub history_retention_days: u32,
-    /// 旧版快捷键是否已迁移。旧文件没有这个键，读出 `false`，由 [`Self::load`] 迁移一次后置为 `true`。
+    /// 快捷键默认值的版本。旧文件没有这个键，读出 0；低于 [`HOTKEY_DEFAULTS_VERSION`] 时
+    /// 由 [`Self::load`] 把会注册的快捷键全部换成当前默认值，只跑一次。
     #[serde(default)]
-    pub hotkey_defaults_v2: bool,
+    pub hotkey_defaults_version: u32,
     /// 本版本不认识的字段，见 [`umuo_core::UnknownFields`]。
     #[serde(flatten)]
     pub extra: umuo_core::UnknownFields,
@@ -242,7 +246,7 @@ impl Default for Settings {
             compare_providers: Vec::new(),
             history_enabled: true,
             history_retention_days: 90,
-            hotkey_defaults_v2: true,
+            hotkey_defaults_version: HOTKEY_DEFAULTS_VERSION,
             extra: umuo_core::UnknownFields::new(),
         }
     }
@@ -265,21 +269,24 @@ impl Settings {
         if dropped && crate::persist::copy_aside(&Self::path_in(dir)).is_ok() {
             let _ = settings.save(dir);
         }
-        if !settings.hotkey_defaults_v2 {
-            settings.migrate_legacy_hotkeys();
+        if settings.hotkey_defaults_version < HOTKEY_DEFAULTS_VERSION {
+            settings.reset_hotkeys_to_defaults();
             let _ = settings.save(dir);
         }
         settings
     }
 
-    /// 旧版撰写键默认留空，靠「划词键无选区时打开撰写窗」进入；这条兜底已删除，
-    /// 所以老用户留空的撰写键补成新默认 ⌥A（键位已被占用就不补）。只跑一次：之后用户再清空也不会被补回。
-    fn migrate_legacy_hotkeys(&mut self) {
-        const COMPOSE: &str = "Alt+A";
-        if self.compose_hotkey.is_empty() && !self.hotkeys().contains(&COMPOSE) {
-            self.compose_hotkey = COMPOSE.to_string();
-        }
-        self.hotkey_defaults_v2 = true;
+    /// 2026-12-04 重设默认键位后，老用户一次性换成新默认（⌥D、⇧⇧、⌥A、⌥S、Fn），
+    /// 自定义过的也一样；之后用户再改不会被覆盖。v0.2.59 写过的旧标记一并去掉。
+    fn reset_hotkeys_to_defaults(&mut self) {
+        let defaults = Self::default();
+        self.selection_hotkey = defaults.selection_hotkey;
+        self.silent_replace_hotkey = defaults.silent_replace_hotkey;
+        self.compose_hotkey = defaults.compose_hotkey;
+        self.ocr_hotkey = defaults.ocr_hotkey;
+        self.voice_hotkey = defaults.voice_hotkey;
+        self.extra.remove("hotkeyDefaultsV2");
+        self.hotkey_defaults_version = HOTKEY_DEFAULTS_VERSION;
     }
 
     /// 从 JSON 对象做字段级容错的反序列化，返回设置与「是否丢弃了字段」。
@@ -900,29 +907,27 @@ mod tests {
     }
 
     #[test]
-    fn legacy_empty_compose_hotkey_migrates_once() {
-        let dir = temp_dir("legacy-compose-hotkey");
-        let raw = r#"{"selectionHotkey":"Ctrl Ctrl","composeHotkey":"","onboardingDone":true}"#;
+    fn legacy_hotkeys_reset_to_new_defaults_once() {
+        let dir = temp_dir("legacy-hotkeys");
+        let raw = r#"{"selectionHotkey":"Ctrl Ctrl","silentReplaceHotkey":"Alt Alt","composeHotkey":"Alt+Cmd+A",
+            "ocrHotkey":"Alt+Cmd+O","voiceHotkey":"Alt+Cmd+V","hotkeyDefaultsV2":true,"onboardingDone":true}"#;
         fs::write(Settings::path_in(&dir), raw).unwrap();
 
         let loaded = Settings::load(&dir);
-        assert_eq!(loaded.compose_hotkey, "Alt+A", "旧版留空的撰写键补成新默认");
-        assert_eq!(loaded.selection_hotkey, "Ctrl Ctrl", "其他已保存的键位不动");
-        assert!(loaded.hotkey_defaults_v2);
+        let defaults = Settings::default();
+        assert_eq!(loaded.hotkeys(), defaults.hotkeys(), "旧键位全部换成新默认");
+        assert!(loaded.onboarding_done, "其他设置不动");
+        assert!(!loaded.extra.contains_key("hotkeyDefaultsV2"), "旧标记去掉");
+        assert_eq!(loaded.hotkey_defaults_version, HOTKEY_DEFAULTS_VERSION);
 
-        // 迁移后用户再清空，不会被补回。
-        let mut cleared = loaded;
-        cleared.compose_hotkey.clear();
-        cleared.save(&dir).unwrap();
-        assert_eq!(Settings::load(&dir).compose_hotkey, "");
-    }
-
-    #[test]
-    fn legacy_migration_skips_an_occupied_key() {
-        let dir = temp_dir("legacy-compose-occupied");
-        let raw = r#"{"ocrHotkey":"Alt+A","composeHotkey":""}"#;
-        fs::write(Settings::path_in(&dir), raw).unwrap();
-        assert_eq!(Settings::load(&dir).compose_hotkey, "");
+        // 迁移后用户再改，不会被覆盖。
+        let mut custom = loaded;
+        custom.selection_hotkey = "Ctrl Ctrl".to_string();
+        custom.compose_hotkey.clear();
+        custom.save(&dir).unwrap();
+        let reloaded = Settings::load(&dir);
+        assert_eq!(reloaded.selection_hotkey, "Ctrl Ctrl");
+        assert_eq!(reloaded.compose_hotkey, "");
     }
 
     #[test]
@@ -930,7 +935,7 @@ mod tests {
         // 手改成字符串、或新旧版本交替使用时字段类型变了：只有那一项回落默认值，
         // 供应商、引导状态、快捷键等其余设置不能跟着整份丢掉。
         let dir = temp_dir("wrong-type-field");
-        let raw = r#"{"providerId":"deepseek","onboardingDone":true,"composeHotkey":"Alt+Shift+A",
+        let raw = r#"{"providerId":"deepseek","onboardingDone":true,"composeHotkey":"Alt+Shift+A","hotkeyDefaultsVersion":1,
             "historyRetentionDays":"30","historyEnabled":"no","appTargetLangs":{"Mail":"ja"},
             "futureField":{"x":1}}"#;
         fs::write(Settings::path_in(&dir), raw).unwrap();

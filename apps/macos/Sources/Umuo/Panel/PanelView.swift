@@ -87,7 +87,7 @@ struct PanelView: View {
             }
             PanelButton(session.pinned ? t("panel.pinned") : t("panel.pin"),
                         systemImage: session.pinned ? "pin.fill" : "pin",
-                        tint: session.pinned ? .accentColor : nil) { session.togglePin() }
+                        prominent: session.pinned) { session.togglePin() }
                 .help(t("panel.pinHint"))
                 .floatingControl("panel.pin")
         }
@@ -292,25 +292,23 @@ struct PanelButton: View {
     let title: String
     var systemImage: String?
     var iconOnly = true
-    var tint: Color?
     var bordered = false
     var prominent = false
     let action: () -> Void
 
-    init(_ title: String, systemImage: String? = nil, iconOnly: Bool = true, tint: Color? = nil, bordered: Bool = false,
+    init(_ title: String, systemImage: String? = nil, iconOnly: Bool = true, bordered: Bool = false,
          prominent: Bool = false, action: @escaping () -> Void)
     {
         self.title = title
         self.systemImage = systemImage
         self.iconOnly = iconOnly
-        self.tint = tint
         self.bordered = bordered
         self.prominent = prominent
         self.action = action
     }
 
     var body: some View {
-        let buttonTint = tint ?? CoffeeColor.buttonTint(in: scheme, contrast: contrast, prominent: prominent)
+        let buttonTint = CoffeeColor.buttonTint(in: scheme, contrast: contrast, prominent: prominent)
         let button = Button(action: action) {
             if let systemImage, iconOnly {
                 Label(title, systemImage: systemImage).labelStyle(.iconOnly)

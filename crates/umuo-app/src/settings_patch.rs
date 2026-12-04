@@ -527,7 +527,10 @@ mod tests {
             "voiceHotkey": "Alt+Cmd+V",
             "voiceTranslateHotkey": "Ctrl+Cmd+V",
         });
-        let core = open_in("existing-shortcuts", &shortcuts);
+        // 已迁移过的配置：自定义键位保存别的设置时原样保留。
+        let mut initial = shortcuts.clone();
+        initial["hotkeyDefaultsVersion"] = json!(crate::settings::HOTKEY_DEFAULTS_VERSION);
+        let core = open_in("existing-shortcuts", &initial);
         let (_, effects) = core
             .apply_settings_patch(json!({ "theme": "dark" }))
             .unwrap();
