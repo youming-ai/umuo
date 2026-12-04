@@ -4,10 +4,13 @@ import UmuoCore
 /// 输入翻译：单行语言工具栏、输入区、译文区与提交栏。
 /// 内容调度与提交守卫仍由 `ComposeSession` 负责。
 struct ComposeView: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
     @Bindable var session: ComposeSession
 
     private var t: Translate { session.t }
     private var state: PanelState { session.state }
+    private var secondaryText: Color { CoffeeColor.secondaryText(in: scheme, contrast: contrast) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -69,6 +72,7 @@ struct ComposeView: View {
         TextEditor(text: $session.input)
             .font(.body).foregroundStyle(Color.primary)
             .scrollContentBackground(.hidden)
+            .scrollIndicators(session.input.isEmpty ? .hidden : .automatic)
             .autocorrectionDisabled()
             .accessibilityLabel(t("compose.placeholder"))
             .padding(.horizontal, 12).padding(.bottom, 12)
@@ -76,7 +80,7 @@ struct ComposeView: View {
             .overlay(alignment: .topLeading) {
                 if session.input.isEmpty {
                     Text(t("compose.placeholder"))
-                        .font(.body).foregroundStyle(Color.secondary)
+                        .font(.body).foregroundStyle(secondaryText)
                         .padding(.horizontal, 17).padding(.top, 0)
                         .allowsHitTesting(false)
                 }
@@ -98,15 +102,15 @@ struct ComposeView: View {
                     ProgressView().controlSize(.mini).accessibilityLabel(t("compose.translating"))
                 }
                 if !state.provider.isEmpty {
-                    Text(state.provider).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(state.provider).font(.caption).foregroundStyle(secondaryText).lineLimit(1)
                         .help(state.statusLine(t))
                 }
             }
             if state.status == .idle {
-                Text(t("compose.emptyResult")).font(.callout).foregroundStyle(.secondary)
+                Text(t("compose.emptyResult")).font(.callout).foregroundStyle(secondaryText)
             }
             if state.status == .streaming, state.translation.isEmpty {
-                Text(t("compose.translating")).font(.body).foregroundStyle(Color.secondary)
+                Text(t("compose.translating")).font(.body).foregroundStyle(secondaryText)
             }
             // 撰写窗里打一个单词也会出词卡——它和划词走的是同一条判定规则
             if let card = state.card {
@@ -139,7 +143,7 @@ struct ComposeView: View {
 
     // MARK: - 底部：复制 / 复制并粘贴 + 提示
 
-    /// 「复制」是 ⌘↩ 对应的默认操作，用系统的强调按钮；⌘↩ 由窗口的按键监听处理（输入法组字时不误触），这里不再挂快捷键。
+    /// 未完成时突出「翻译」，完成后突出「复制」。⌘↩ 由窗口的按键监听处理，避免输入法组字时误触。
     private var footer: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
@@ -165,7 +169,7 @@ struct ComposeView: View {
         Toggle(t("compose.autoTranslate"), isOn: $session.autoTranslate)
             .toggleStyle(.checkbox).font(.callout).fixedSize()
         if !session.autoTranslate {
-            PanelButton(t("compose.translate"), bordered: true) { session.translateNow() }
+            PanelButton(t("compose.translate"), bordered: true, prominent: !session.settled) { session.translateNow() }
                 .accessibilityIdentifier("compose.translate")
                 .floatingControl("compose.translate")
                 .disabled(session.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -180,7 +184,8 @@ struct ComposeView: View {
                 .floatingControl("compose.copyPaste")
                 .disabled(!session.canPaste)
                 .help("\(t("compose.copyPaste")) (⌘⇧↵)")
-            PanelButton(t("compose.copy"), systemImage: "doc.on.doc", iconOnly: false, prominent: true) { session.commit(paste: false) }
+            PanelButton(t("compose.copy"), systemImage: "doc.on.doc", iconOnly: false, bordered: true,
+                        prominent: session.settled) { session.commit(paste: false) }
                 .accessibilityIdentifier("compose.copy")
                 .floatingControl("compose.copy")
                 .disabled(!session.settled)

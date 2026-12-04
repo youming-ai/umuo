@@ -23,12 +23,11 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Gemeinsamer Rust-Kern 
 
 | Funktion | Standardkürzel | Beschreibung |
 | --- | --- | --- |
-| Übersetzung der Markierung | ⌃⌃ | Text markieren; die Übersetzung erscheint in einem Fenster neben dem Mauszeiger |
-| Blitz-Ersetzen | ⌥⌥ | Ersetzt den Text im Eingabefeld direkt durch die Übersetzung |
-| Eingabefenster | ⌃⌃ ohne Markierung | Öffnet ein kleines Fenster: eintippen, übersetzen, dann kopieren oder zurück einfügen |
-| Screenshot-Übersetzung | ⌥⌘O | Bildschirmbereich aufziehen; Apple Vision erkennt den Text auf deinem Mac, dann wird übersetzt |
-| Spracheingabe | Fn halten | Sprechen; daraus wird sauberer Text, der ins Eingabefeld geschrieben wird |
-| Sprachübersetzung | Rechte ⌘ halten | Sprechen; die Übersetzung in die Zielsprache wird ins Eingabefeld geschrieben |
+| Übersetzung der Markierung | ⌥D | Text markieren; die Übersetzung erscheint in einem Fenster neben dem Mauszeiger |
+| Blitz-Ersetzen | ⇧⇧ | Ersetzt den Text im Eingabefeld direkt durch die Übersetzung |
+| Eingabefenster | ⌥A | Öffnet ein kleines Fenster: eintippen, übersetzen, dann kopieren oder zurück einfügen |
+| Screenshot-Übersetzung | ⌥S | Bildschirmbereich aufziehen; Apple Vision erkennt den Text auf deinem Mac, dann wird übersetzt |
+| Spracheingabe | Fn halten | Sprechen; die Übersetzung in die Zielsprache wird ins Eingabefeld geschrieben |
 
 Alle Tastenkürzel lassen sich in den Einstellungen ändern. umuo ist kostenlos; es nutzt deinen eigenen API-Schlüssel, und kostenpflichtige Anbieter rechnen direkt mit dir ab.
 
@@ -43,8 +42,8 @@ Nach jedem Update fragt macOS einmal, ob die neue Version deinen gespeicherten S
 ## Erste Schritte
 
 1. Öffne umuo, wähle unter Einstellungen › Engines einen Anbieter und speichere deinen API-Schlüssel. Für ein lokales Modell gibst du Endpunkt und Modellnamen ein.
-2. Erteile die Berechtigungen wie angeleitet: **Bedienungshilfen** (Text lesen und zurückschreiben) und **Eingabeüberwachung** (⌃⌃, ⌥⌥ sowie die Sprachkürzel Fn und rechte ⌘). Die Screenshot-Übersetzung braucht zusätzlich **Bildschirmaufnahme**, die Spracheingabe das **Mikrofon**.
-3. Markiere in einer beliebigen App Text und drück zweimal Control (⌃⌃).
+2. Erteile die Berechtigungen wie angeleitet: **Bedienungshilfen** (Text lesen und zurückschreiben) und **Eingabeüberwachung** (zweimal Shift drücken, Fn halten). Die Screenshot-Übersetzung braucht zusätzlich **Bildschirmaufnahme**, die Spracheingabe das **Mikrofon**.
+3. Markiere in einer beliebigen App Text und drück Option+D (⌥D).
 
 Bei der ersten Spracheingabe lädt umuo ein Transkriptionsmodell von etwa 560 MB von Hugging Face; die Transkription läuft danach auf deinem Mac.
 
@@ -53,7 +52,7 @@ Ist [PopClip](https://www.popclip.app/) (2024.12+) installiert, führe `open scr
 ## Datenschutz
 
 - API-Schlüssel liegen nur im Schlüsselbund des Systems. Anfragen gehen direkt von deinem Mac an den Endpunkt, den du eingerichtet hast; die Server von umuo sehen weder deine Inhalte noch deinen Schlüssel.
-- Sprachaufnahmen werden auf deinem Mac transkribiert und sofort danach gelöscht; das Audio wird nie hochgeladen. Aufbereitung und Übersetzung nutzen das von dir eingerichtete Textmodell – bei einem Cloud-Modell geht der transkribierte Text an diesen Anbieter.
+- Sprachaufnahmen werden auf deinem Mac transkribiert und sofort danach gelöscht; das Audio wird nie hochgeladen. Die Übersetzung nutzt das von dir eingerichtete Textmodell – bei einem Cloud-Modell geht der transkribierte Text an diesen Anbieter.
 - Der Übersetzungsverlauf bleibt auf deinem Mac; du kannst ihn durchsuchen, Einträge löschen, eine Aufbewahrungsdauer festlegen oder ihn ganz abschalten.
 - Inhaltstelemetrie ist standardmäßig aus.
 

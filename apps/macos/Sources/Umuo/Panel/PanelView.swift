@@ -286,6 +286,9 @@ struct ErrorLine: View {
 /// 浮窗里的按钮：使用系统按钮样式与控件尺寸。给了 `systemImage` 就只显示图标（文字作为悬停提示与读屏标签），
 /// 否则是文字按钮（出错块里的「重试」等用带边框款）。`tint` 只给「已钉住」这类状态着色。
 struct PanelButton: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
     let title: String
     var systemImage: String?
     var iconOnly = true
@@ -307,6 +310,7 @@ struct PanelButton: View {
     }
 
     var body: some View {
+        let buttonTint = tint ?? CoffeeColor.buttonTint(in: scheme, contrast: contrast, prominent: prominent)
         let button = Button(action: action) {
             if let systemImage, iconOnly {
                 Label(title, systemImage: systemImage).labelStyle(.iconOnly)
@@ -317,24 +321,27 @@ struct PanelButton: View {
                 Text(title).lineLimit(1)
             }
         }
-        .controlSize(.regular).tint(tint)
+        .controlSize(.regular).tint(buttonTint)
         .help(systemImage == nil ? "" : title)
         if prominent {
             button.buttonStyle(.borderedProminent)
         } else if bordered {
             button.buttonStyle(.bordered)
         } else {
-            button.buttonStyle(.borderless).foregroundStyle(tint ?? .secondary)
+            button.buttonStyle(.borderless).foregroundStyle(buttonTint ?? .secondary)
         }
     }
 }
 
 /// 原文与译文的分区标题：使用系统文字层级，供两个翻译窗口共用。
 struct TranslationSectionTitle: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
     let title: String
 
     var body: some View {
-        Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+        Text(title).font(.caption.weight(.medium))
+            .foregroundStyle(CoffeeColor.secondaryText(in: scheme, contrast: contrast))
             .lineLimit(1)
             .accessibilityAddTraits(.isHeader)
     }

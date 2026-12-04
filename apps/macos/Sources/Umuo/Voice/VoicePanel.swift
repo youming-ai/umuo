@@ -5,7 +5,7 @@ import UmuoCore
 /// 语音浮层：屏幕下方居中的非激活面板。录音与处理中是一颗小胶囊（实时波形 / 加载点），
 /// 完成、没能输入、出错与首次下载模型时展开成卡片。
 ///
-/// 与翻译浮窗同一套系统外壳（`FloatingPanelChrome`，macOS 26 为 Liquid Glass），不自造配色与字号。
+/// 与翻译浮窗共用系统外壳（`FloatingPanelChrome`，macOS 26 为 Liquid Glass）和咖啡色外观。
 /// 非激活：按住说话时焦点留在用户正在打字的应用里，完整结果交付到那里（交付成功即收起）。
 /// Esc 与翻译浮窗共用 `EscapeRouter`：可见期间认领系统级 Esc（面板不是 key，收不到 keyDown），收起即交还；
 /// 两边同时可见时 Esc 给最近弹出的那一个。
@@ -15,7 +15,7 @@ final class VoicePanelController: VoiceOverlayPresenting {
     /// 录音与处理中的胶囊尺寸：只放波形或加载点，悬停时露出取消。
     nonisolated static let capsuleSize = CGSize(width: 148, height: 40)
 
-    /// 这一阶段是不是胶囊：录音、转写、整理、写入中。首次加载引擎要说明「约需 45 秒」，仍用卡片。
+    /// 这一阶段是不是胶囊：录音、转写、翻译、写入中。首次加载引擎要说明「约需 45 秒」，仍用卡片。
     nonisolated static func isCapsule(_ phase: VoicePhase, preparingEngine: Bool) -> Bool {
         switch phase {
         case .starting, .recording, .postProcessing, .delivering: true
@@ -335,7 +335,7 @@ struct VoiceOverlayView: View {
             if case .downloading = modelState { t("voice.model.downloading") } else { t("voice.model.title") }
         case .starting, .recording: t("voice.recording")
         case .transcribing: t("voice.transcribing")
-        case .postProcessing: t(model.task == .translate ? "voice.translating" : "voice.postProcessing")
+        case .postProcessing: t("voice.translating")
         case .done: t("voice.done")
         case .delivering: t("voice.delivering")
         case .undelivered: t("voice.undelivered")

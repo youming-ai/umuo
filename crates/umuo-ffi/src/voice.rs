@@ -1,4 +1,4 @@
-//! 语音后处理（`umuo_app::voice`）的导出：同语言整理 / 翻译到目标语言。只做换型，规则与测试在 `umuo-app`。
+//! 语音后处理（`umuo_app::voice`）的导出：翻译到目标语言。只做换型，规则与测试在 `umuo-app`。
 //!
 //! 与文字翻译同一套异步约定（见 [`crate::engine`] 文件头）：**同步启动、立即返回句柄**，
 //! 结果经 [`VoiceSink`] 推回，取消走 [`RequestHandle::cancel`]。不做成 `async fn`：UniFFI 的 Swift
@@ -15,38 +15,10 @@ use umuo_app::voice as app;
 use crate::engine::{Engine, RequestHandle};
 use crate::event::{lost_error_details, RequestErrorDetails};
 
-/// 整理还是翻译，见 `umuo_core::voice::VoiceTask`。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum VoiceTask {
-    /// 同语言整理：去口头语、去重复、补标点、处理明确的自我纠正。
-    Tidy,
-    /// 翻译至目标语言。
-    Translate,
-}
-
-impl From<VoiceTask> for app::VoiceTask {
-    fn from(task: VoiceTask) -> Self {
-        match task {
-            VoiceTask::Tidy => Self::Tidy,
-            VoiceTask::Translate => Self::Translate,
-        }
-    }
-}
-
-impl From<app::VoiceTask> for VoiceTask {
-    fn from(task: app::VoiceTask) -> Self {
-        match task {
-            app::VoiceTask::Tidy => Self::Tidy,
-            app::VoiceTask::Translate => Self::Translate,
-        }
-    }
-}
-
 /// 一次语音后处理的输入，见 `umuo_app::voice::VoiceRequest`。
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct VoicePostRequest {
     pub transcript: String,
-    pub task: VoiceTask,
     pub source_lang: Option<String>,
     pub target_lang: Option<String>,
 }
@@ -55,13 +27,11 @@ impl From<VoicePostRequest> for app::VoiceRequest {
     fn from(request: VoicePostRequest) -> Self {
         let VoicePostRequest {
             transcript,
-            task,
             source_lang,
             target_lang,
         } = request;
         Self {
             transcript,
-            task: task.into(),
             source_lang,
             target_lang,
         }
@@ -71,11 +41,10 @@ impl From<VoicePostRequest> for app::VoiceRequest {
 /// 一次成功的语音后处理，见 `umuo_app::voice::VoiceOutput`。
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct VoicePostOutput {
-    pub task: VoiceTask,
     pub text: String,
     pub transcript: String,
     pub source_lang: Option<String>,
-    pub output_lang: Option<String>,
+    pub output_lang: String,
     pub provider: String,
     pub provider_id: String,
     pub model: String,
@@ -88,7 +57,6 @@ pub struct VoicePostOutput {
 impl From<app::VoiceOutput> for VoicePostOutput {
     fn from(output: app::VoiceOutput) -> Self {
         let app::VoiceOutput {
-            task,
             text,
             transcript,
             source_lang,
@@ -102,7 +70,6 @@ impl From<app::VoiceOutput> for VoicePostOutput {
             truncated,
         } = output;
         Self {
-            task: task.into(),
             text,
             transcript,
             source_lang,
@@ -183,7 +150,7 @@ pub trait VoiceSink: Send + Sync {
 
 #[uniffi::export]
 impl Engine {
-    /// 开始一次语音后处理（整理或翻译），立即返回。`session` 是语音会话号，原样带回 sink 与句柄 id。
+    /// 开始一次语音后处理（翻译），立即返回。`session` 是语音会话号，原样带回 sink 与句柄 id。
     ///
     /// 成功且完整的结果按历史规则记一条（场景 `voice`，尊重「关闭记录」与隐私模式），截断与失败不记。
     pub fn start_voice(

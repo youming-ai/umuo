@@ -5,7 +5,7 @@ export const ko: SiteContent = {
   seo: {
     title: 'umuo: 보고 쓰고 말하는 모든 순간의 Mac AI 번역',
     description:
-      'umuo는 macOS용 AI 번역 앱입니다. ⌃⌃ 선택 영역 번역, 선택 없이 ⌃⌃ 입력 번역, ⌥⌥ 입력란 제자리 교체, ⌥⌘O 스크린샷 번역. 내 API 키(GPT, Claude, Gemini 등)나 로컬 모델을 연결해 쓰며, 완전 무료이며 구독이나 계정도 필요 없습니다. 음성 입력도 지원합니다.',
+      'umuo는 macOS용 AI 번역 앱입니다. ⌥D 선택 영역 번역, ⌥A 입력 번역, ⇧⇧ 입력란 제자리 교체, ⌥S 스크린샷 번역. 내 API 키(GPT, Claude, Gemini 등)나 로컬 모델을 연결해 쓰며, 완전 무료이며 구독이나 계정도 필요 없습니다. Fn을 누른 채 말하고 떼면 번역이 입력됩니다.',
     ogLocale: 'ko_KR',
   },
   nav: {
@@ -32,9 +32,9 @@ export const ko: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '⌥를 두 번 누르면 제자리에서 바뀌는 걸 다시 볼 수 있어요',
+          hint: '⇧를 두 번 누르면 제자리에서 바뀌는 걸 다시 볼 수 있어요',
           name: '번개 교체',
-          keys: ['⌥', '⌥'],
+          keys: ['⇧', '⇧'],
           before: '책임은 못 져도 설거지는 할게요.',
           beforeLang: 'ko',
           after: 'I won’t take the blame, but I’ll do the dishes.',
@@ -43,9 +43,9 @@ export const ko: SiteContent = {
         },
         {
           id: 'read',
-          hint: '⌃를 두 번 눌러 선택 번역을 다시 보세요',
+          hint: '⌥D를 눌러 선택 번역을 다시 보세요',
           name: '선택 번역',
-          keys: ['⌃', '⌃'],
+          keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
           beforeLang: 'en',
           after: '이 회의 할 시간에 샌드위치나 먹을걸.',
@@ -53,9 +53,9 @@ export const ko: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: '스크린샷은 Mac에서 ⌥⌘O를 눌러 원하는 곳만 쓱 드래그하면 돼요',
+          hint: '스크린샷은 Mac에서 ⌥S를 눌러 원하는 곳만 쓱 드래그하면 돼요',
           name: '스크린샷 번역',
-          keys: ['⌥', '⌘', 'O'],
+          keys: ['⌥', 'S'],
           before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
           beforeLang: 'en',
           after: '자정 이후에는 프린터에게 먹이를 주지 마세요.',
@@ -63,9 +63,9 @@ export const ko: SiteContent = {
         },
         {
           id: 'speak',
-          hint: '오른쪽 ⌘를 누른 채 말하고 떼면 바로 번역, 같은 언어로 깔끔히 다듬을 땐 Fn을 누른 채 말하기',
+          hint: 'Fn을 누른 채 말하고 떼면 목표 언어로 번역해 써넣어요',
           name: '음성 입력',
-          keys: ['오른쪽 ⌘'],
+          keys: ['Fn'],
           before: '음, 일단 커피부터 마시고, 그다음 계획 있는 척하자.',
           beforeLang: 'ko',
           after: 'Coffee first. Pretend to have a plan later.',

@@ -72,8 +72,8 @@ function HeroDemo({ demo }: { demo: SiteContent['hero']['demo'] }) {
       setModeId(id)
       setRun((value) => value + 1)
     }
-    // ⌥⌘O 与语音键（Fn、右 ⌘）浏览器与系统都可能占用，截图与语音模式只能点按钮切换。
-    // 与客户端同一套规则：连按两下 ⌃ 是划词、连按两下 ⌥ 是闪电替换——每一下 ≤250ms、
+    // ⌥S 与语音键 Fn 浏览器与系统都可能占用，截图与语音模式只能点按钮切换。
+    // 与客户端同一套规则：⌥D 是划词；连按两下 ⇧ 是闪电替换——每一下 ≤250ms、
     // 两下间隔 ≤350ms、同一个物理键、中间没按别的键；按住超过 250ms 不算连按。
     let press: { code: string; at: number } | null = null
     let lastTap: { code: string; at: number } | null = null
@@ -83,7 +83,11 @@ function HeroDemo({ demo }: { demo: SiteContent['hero']['demo'] }) {
         return
       if (event.repeat) return
       const held = [event.ctrlKey, event.altKey, event.shiftKey, event.metaKey].filter(Boolean)
-      if (/^(Control|Alt)(Left|Right)$/.test(event.code) && held.length === 1) {
+      if (event.code === 'KeyD' && event.altKey && held.length === 1) {
+        press = null
+        lastTap = null
+        choose('read')
+      } else if (/^Shift(Left|Right)$/.test(event.code) && held.length === 1) {
         if (lastTap && lastTap.code !== event.code) lastTap = null
         press = { code: event.code, at: performance.now() }
       } else {
@@ -103,7 +107,7 @@ function HeroDemo({ demo }: { demo: SiteContent['hero']['demo'] }) {
         lastTap = null
       } else if (lastTap?.code === event.code && current.at - lastTap.at <= 350) {
         lastTap = null
-        choose(event.code.startsWith('Control') ? 'read' : 'write')
+        choose('write')
       } else {
         lastTap = { code: event.code, at: now }
       }

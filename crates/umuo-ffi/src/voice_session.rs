@@ -7,8 +7,6 @@ use std::sync::Mutex;
 
 use umuo_app::voice_session::{self as core, model};
 
-use crate::voice::VoiceTask;
-
 /// 出错的类别，见 `umuo_app::voice_session::ErrorKind`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum VoiceErrorKind {
@@ -186,7 +184,6 @@ impl From<&core::Phase> for VoicePhase {
 pub enum VoiceInput {
     Press {
         model_ready: bool,
-        task: VoiceTask,
     },
     Release,
     Cancel,
@@ -236,10 +233,7 @@ pub enum VoiceInput {
 impl From<VoiceInput> for core::Input {
     fn from(input: VoiceInput) -> Self {
         match input {
-            VoiceInput::Press { model_ready, task } => Self::Press {
-                model_ready,
-                task: task.into(),
-            },
+            VoiceInput::Press { model_ready } => Self::Press { model_ready },
             VoiceInput::Release => Self::Release,
             VoiceInput::Cancel => Self::Cancel,
             VoiceInput::RecordingStarted { session } => Self::RecordingStarted { session },
@@ -297,39 +291,16 @@ impl From<VoiceInput> for core::Input {
 /// 要宿主去做的事，见 `umuo_app::voice_session::Effect`。
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum VoiceEffect {
-    StartRecording {
-        session: u64,
-    },
-    StopRecording {
-        session: u64,
-    },
-    DiscardRecording {
-        session: u64,
-    },
-    Transcribe {
-        session: u64,
-    },
-    CancelTranscription {
-        session: u64,
-    },
-    PostProcess {
-        session: u64,
-        text: String,
-        task: VoiceTask,
-    },
-    CancelPostProcess {
-        session: u64,
-    },
-    CleanupAudio {
-        session: u64,
-    },
-    Deliver {
-        session: u64,
-        text: String,
-    },
-    CancelDelivery {
-        session: u64,
-    },
+    StartRecording { session: u64 },
+    StopRecording { session: u64 },
+    DiscardRecording { session: u64 },
+    Transcribe { session: u64 },
+    CancelTranscription { session: u64 },
+    PostProcess { session: u64, text: String },
+    CancelPostProcess { session: u64 },
+    CleanupAudio { session: u64 },
+    Deliver { session: u64, text: String },
+    CancelDelivery { session: u64 },
 }
 
 impl From<core::Effect> for VoiceEffect {
@@ -340,15 +311,7 @@ impl From<core::Effect> for VoiceEffect {
             core::Effect::DiscardRecording { session } => Self::DiscardRecording { session },
             core::Effect::Transcribe { session } => Self::Transcribe { session },
             core::Effect::CancelTranscription { session } => Self::CancelTranscription { session },
-            core::Effect::PostProcess {
-                session,
-                text,
-                task,
-            } => Self::PostProcess {
-                session,
-                text,
-                task: task.into(),
-            },
+            core::Effect::PostProcess { session, text } => Self::PostProcess { session, text },
             core::Effect::CancelPostProcess { session } => Self::CancelPostProcess { session },
             core::Effect::CleanupAudio { session } => Self::CleanupAudio { session },
             core::Effect::Deliver { session, text } => Self::Deliver { session, text },
@@ -471,10 +434,7 @@ mod tests {
     #[test]
     fn a_full_session_round_trips_through_the_export() {
         let voice = VoiceSession::new();
-        let step = voice.handle(VoiceInput::Press {
-            model_ready: true,
-            task: VoiceTask::Tidy,
-        });
+        let step = voice.handle(VoiceInput::Press { model_ready: true });
         assert_eq!(step.effects, [VoiceEffect::StartRecording { session: 1 }]);
         assert_eq!(step.phase, VoicePhase::Starting);
         assert!(step.visible);
@@ -506,10 +466,7 @@ mod tests {
     fn failures_and_post_processing_keep_their_payloads() {
         let voice = VoiceSession::new();
         voice.set_post_process(true);
-        voice.handle(VoiceInput::Press {
-            model_ready: true,
-            task: VoiceTask::Translate,
-        });
+        voice.handle(VoiceInput::Press { model_ready: true });
         voice.handle(VoiceInput::RecordingStarted { session: 1 });
         voice.handle(VoiceInput::Release);
         voice.handle(VoiceInput::Recorded {
@@ -525,7 +482,6 @@ mod tests {
             VoiceEffect::PostProcess {
                 session: 1,
                 text: "原文".into(),
-                task: VoiceTask::Translate,
             }
         );
         let step = voice.handle(VoiceInput::PostProcessFailed {
@@ -548,7 +504,6 @@ mod tests {
             [VoiceEffect::PostProcess {
                 session: 1,
                 text: "原文".into(),
-                task: VoiceTask::Translate,
             }]
         );
         let step = voice.handle(VoiceInput::PostProcessed {
@@ -571,10 +526,7 @@ mod tests {
     fn delivery_round_trips_through_the_export() {
         let voice = VoiceSession::new();
         voice.set_deliver(true);
-        voice.handle(VoiceInput::Press {
-            model_ready: true,
-            task: VoiceTask::Tidy,
-        });
+        voice.handle(VoiceInput::Press { model_ready: true });
         voice.handle(VoiceInput::RecordingStarted { session: 1 });
         voice.handle(VoiceInput::Release);
         voice.handle(VoiceInput::Recorded {

@@ -497,7 +497,7 @@ mod tests {
     }
 
     #[test]
-    fn voice_hotkeys_default_for_old_configs_and_trigger_reregistration() {
+    fn only_the_active_voice_hotkey_triggers_reregistration() {
         // 旧配置没有语音键：读出默认值，未知字段照旧保留。
         let core = open_in("voice-keys", &json!({ "futureField": 1 }));
         let (settings, effects) = core
@@ -505,14 +505,15 @@ mod tests {
             .unwrap();
         assert!(!effects.hotkeys);
         assert_eq!(settings.voice_hotkey, "Fn");
-        assert_eq!(settings.voice_translate_hotkey, "RightCmd");
-        for (field, value) in [
-            ("voiceHotkey", "Ctrl+Alt+Space"),
-            ("voiceTranslateHotkey", "Ctrl+Alt+T"),
-        ] {
-            let (_, effects) = core.apply_settings_patch(json!({ field: value })).unwrap();
-            assert!(effects.hotkeys, "{field} 改了要重注册");
-        }
+        assert!(settings.voice_translate_hotkey.is_empty());
+        let (_, effects) = core
+            .apply_settings_patch(json!({ "voiceHotkey": "Ctrl+Alt+Space" }))
+            .unwrap();
+        assert!(effects.hotkeys);
+        let (_, effects) = core
+            .apply_settings_patch(json!({ "voiceTranslateHotkey": "Ctrl+Alt+T" }))
+            .unwrap();
+        assert!(!effects.hotkeys, "旧语音翻译键不影响当前注册");
         let saved: serde_json::Value = serde_json::from_slice(&file_bytes(&core)).unwrap();
         assert_eq!(saved["voiceHotkey"], "Ctrl+Alt+Space");
         assert_eq!(saved["voiceTranslateHotkey"], "Ctrl+Alt+T");
@@ -555,7 +556,7 @@ mod tests {
         let reloaded = Settings::load(&core.config_dir);
         assert_eq!(reloaded.compose_hotkey, "");
         assert_eq!(reloaded.voice_hotkey, "");
-        assert_eq!(reloaded.ocr_hotkey, "Alt+Cmd+O", "没动的键仍是默认值");
+        assert_eq!(reloaded.ocr_hotkey, "Alt+S", "没动的键仍是默认值");
     }
 
     #[test]
@@ -615,7 +616,7 @@ mod tests {
             "compareHotkey": "Alt+Cmd+P", "ocrSilentHotkey": "Alt+Cmd+S", "speakHotkey": "Alt+Cmd+R"
         })).unwrap();
         assert!(!effects.hotkeys, "退役键位不触发宿主重注册");
-        assert_eq!(settings.hotkeys().len(), 6);
+        assert_eq!(settings.hotkeys().len(), 5);
         let (_, effects) = core
             .apply_settings_patch(json!({ "ocrHotkey": "Alt+P", "theme": "dark" }))
             .unwrap();

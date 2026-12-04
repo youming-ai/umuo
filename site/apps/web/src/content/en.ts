@@ -8,7 +8,7 @@ export const en: SiteContent = {
   seo: {
     title: 'umuo: Translate what you see, write, and say on Mac',
     description:
-      'umuo translates in any app on your Mac: ⌃⌃ for selected text, ⌃⌃ with nothing selected to type and translate, ⌥⌥ to replace what you typed in place, ⌥⌘O for screenshots. Use your own API key (GPT, Claude, Gemini, and more) or a local model—free, with no subscription or account. Voice input included.',
+      'umuo translates in any app on your Mac: ⌥D for selected text, ⌥A to type and translate, ⇧⇧ to replace what you typed in place, ⌥S for screenshots. Use your own API key (GPT, Claude, Gemini, and more) or a local model—free, with no subscription or account. Hold Fn to speak and let go to type the translation.',
     ogLocale: 'en_US',
   },
   nav: {
@@ -35,9 +35,9 @@ export const en: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Tap ⌥ twice to watch it swap in place again',
+          hint: 'Tap ⇧ twice to watch it swap in place again',
           name: 'Lightning Replace',
-          keys: ['⌥', '⌥'],
+          keys: ['⇧', '⇧'],
           before: 'I won’t take the blame, but I’ll do the dishes.',
           beforeLang: 'en',
           after: '这锅我不背，但碗我可以洗。',
@@ -46,9 +46,9 @@ export const en: SiteContent = {
         },
         {
           id: 'read',
-          hint: 'Tap ⌃ twice to replay the popup',
+          hint: 'Press ⌥D to replay the popup',
           name: 'Selection',
-          keys: ['⌃', '⌃'],
+          keys: ['⌥', 'D'],
           before: '这场会不如换成一个三明治。',
           beforeLang: 'zh-Hans',
           after: 'This meeting could’ve been a sandwich.',
@@ -56,9 +56,9 @@ export const en: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'Screenshots happen on your Mac—press ⌥⌘O and drag over anything',
+          hint: 'Screenshots happen on your Mac—press ⌥S and drag over anything',
           name: 'Screenshot',
-          keys: ['⌥', '⌘', 'O'],
+          keys: ['⌥', 'S'],
           before: '午前0時を過ぎたら、プリンターに餌を与えないでください。',
           beforeLang: 'ja',
           after: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
@@ -66,9 +66,9 @@ export const en: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Hold right ⌘ and speak, let go to translate; hold Fn to clean up rambling in the same language',
+          hint: 'Hold Fn and speak; let go and the translation is typed in',
           name: 'Voice',
-          keys: ['Right ⌘'],
+          keys: ['Fn'],
           before: 'Um, so, coffee first. Then pretend I have a plan.',
           beforeLang: 'en',
           after: '先喝杯咖啡，再假装有计划。',

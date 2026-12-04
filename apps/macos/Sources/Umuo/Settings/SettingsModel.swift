@@ -397,8 +397,8 @@ final class EngineEditor {
 
 // MARK: - 快捷键：每行的冲突检查与录键
 
-/// 四个翻译入口与两个语音键的快捷键（翻译页）。录键期间暂停所有全局快捷键——否则录 ⌥D 的那一下会顺手触发一次划词翻译；
-/// 同一时刻只有一行在录（`recording`），开始录另一行就先停掉这一行。六个键互相做冲突检查。
+/// 四个文字和截图入口与一个语音键的快捷键（翻译页）。录键期间暂停所有全局快捷键——否则录 ⌥D 的那一下会顺手触发一次划词翻译；
+/// 同一时刻只有一行在录（`recording`），开始录另一行就先停掉这一行。五个键互相做冲突检查。
 @MainActor @Observable
 final class HotkeyEditor {
     /// 设置字段名 → 文案键（功能名）。顺序即冲突检查里「别的功能」的顺序。
@@ -407,12 +407,8 @@ final class HotkeyEditor {
         ("silentReplaceHotkey", "prefs.translate.silent"),
         ("composeHotkey", "prefs.translate.compose"),
         ("ocrHotkey", "prefs.translate.ocr"),
-        (HotkeyCenter.voiceField, "prefs.voice.tidy"),
-        (HotkeyCenter.voiceTranslateField, "prefs.voice.translate"),
+        (HotkeyCenter.voiceField, "prefs.voice.translate"),
     ]
-
-    /// 语音行支持普通组合键和专用修饰键手势。
-    static let voiceFields: Set<String> = Set(HotkeyCenter.voiceTable.map(\.field))
 
     static func isDoubleTap(_ value: String) -> Bool {
         if case .doubleTap = parseHotkey(value: value) { true } else { false }
@@ -449,7 +445,7 @@ final class HotkeyEditor {
         let t = model.t
         if let error = errors[field] { return error }
         let value = model.values.string(field)
-        if Self.voiceFields.contains(field), Self.isDoubleTap(value) { return t("prefs.hotkey.comboOnly") }
+        if field == HotkeyCenter.voiceField, Self.isDoubleTap(value) { return t("prefs.hotkey.comboOnly") }
         let conflict = HotkeyConflict.check(value, others: others(field))
         if conflict?.kind == .duplicate { return Self.warning(conflict, t) }
         if model.hotkeyFailures.contains(field) {
@@ -520,7 +516,7 @@ final class HotkeyEditor {
     @discardableResult
     func modifiersChanged(keyCode: UInt16, flags: UInt64, atMs: UInt64) -> Bool {
         guard let field = recording else { return false }
-        if Self.voiceFields.contains(field),
+        if field == HotkeyCenter.voiceField,
            let (key, action) = voiceGesture.feed(.flagsChanged(code: keyCode, flags: flags)),
            action == .release {
             save(key.rawValue)
@@ -549,7 +545,7 @@ final class HotkeyEditor {
     func commit(_ field: String, _ value: String) -> Task<Void, Error>? {
         guard Self.names.contains(where: { $0.field == field }) else { return nil }
         errors[field] = nil
-        if Self.voiceFields.contains(field), Self.isDoubleTap(value) {
+        if field == HotkeyCenter.voiceField, Self.isDoubleTap(value) {
             errors[field] = model.t("prefs.hotkey.comboOnly")
             return nil
         }

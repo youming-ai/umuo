@@ -29,11 +29,11 @@ enum VoiceSelfTest {
         check("voice.model", manifest, "\(info.fileName)，\(info.sizeBytes) 字节，固定 revision + SHA-256")
 
         let session = VoiceSession()
-        let first = session.handle(input: .press(modelReady: true, task: .tidy))
+        let first = session.handle(input: .press(modelReady: true))
         _ = session.handle(input: .recordingStarted(session: 1))
         _ = session.handle(input: .release)
         _ = session.handle(input: .recorded(session: 1, durationMs: 1000))
-        let next = session.handle(input: .press(modelReady: true, task: .tidy))
+        let next = session.handle(input: .press(modelReady: true))
         let late = session.handle(input: .transcribed(session: 1, text: "迟到"))
         let flow = first.effects == [.startRecording(session: 1)]
             && next.effects == [.cancelTranscription(session: 1), .cleanupAudio(session: 1), .startRecording(session: 2)]

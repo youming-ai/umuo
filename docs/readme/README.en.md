@@ -23,12 +23,11 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Shared Rust core · BY
 
 | Feature | Default shortcut | What it does |
 | --- | --- | --- |
-| Translate selection | ⌃⌃ | Select text; the translation appears in a panel next to the pointer |
-| Lightning Replace | ⌥⌥ | Replaces the text in the current field with its translation |
-| Text Translation | Double-tap ⌃ with no selection | Opens a small window: type, translate, then copy or paste back |
-| Screenshot translation | ⌥⌘O | Select a screen region; Apple Vision recognizes it on your Mac, then it is translated |
-| Dictate | Hold Fn | Speak, and clean text is written into the field you were typing in |
-| Dictate & Translate | Hold right ⌘ | Speak, and the translation is written into the field you were typing in |
+| Translate selection | ⌥D | Select text; the translation appears in a panel next to the pointer |
+| Lightning Replace | ⇧⇧ | Replaces the text in the current field with its translation |
+| Text Translation | ⌥A | Opens a small window: type, translate, then copy or paste back |
+| Screenshot translation | ⌥S | Select a screen region; Apple Vision recognizes it on your Mac, then it is translated |
+| Dictate & Translate | Hold Fn | Speak, and the translation is written into the field you were typing in |
 
 All shortcuts can be changed in Settings. umuo is free; it uses your own model API key, and paid providers bill you directly.
 
@@ -43,8 +42,8 @@ After each update, macOS asks you once to let the new version read your saved ke
 ## Getting started
 
 1. Open umuo, pick a provider in Settings › Engines and save your API key. For a local model, enter the endpoint and model name.
-2. Grant permissions as guided: **Accessibility** (reading and writing text) and **Input Monitoring** (modifier shortcuts such as ⌃⌃, ⌥⌥, Fn and right ⌘). Screenshot translation also needs **Screen Recording**, and voice needs the **Microphone**.
-3. Select text in any app and press Control twice (⌃⌃).
+2. Grant permissions as guided: **Accessibility** (reading and writing text) and **Input Monitoring** (double-tap Shift and hold Fn). Screenshot translation also needs **Screen Recording**, and voice needs the **Microphone**.
+3. Select text in any app and press Option+D (⌥D).
 
 The first time you use voice, umuo downloads a speech model of about 560 MB from Hugging Face; transcription then runs on your Mac.
 
@@ -53,7 +52,7 @@ With [PopClip](https://www.popclip.app/) (2024.12+) installed, run `open scripts
 ## Privacy
 
 - Model API keys are stored only in the system Keychain. Requests go straight from your Mac to the endpoint you configured; umuo’s servers never see your content or your key.
-- Voice recordings are transcribed on your Mac and deleted right after; the audio is never uploaded. Tidying and translation use the text model you configured, so with a cloud model the transcribed text is sent to that provider.
+- Voice recordings are transcribed on your Mac and deleted right after; the audio is never uploaded. Translation uses the text model you configured, so with a cloud model the transcribed text is sent to that provider.
 - Translation history stays on your Mac; you can search it, delete entries, set a retention period or turn it off.
 - Content telemetry is off by default.
 

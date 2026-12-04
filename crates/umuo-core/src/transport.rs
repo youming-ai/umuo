@@ -278,7 +278,7 @@ pub struct StreamOptions<'a> {
     pub cancel: Option<&'a AtomicBool>,
     /// 流正常结束却没有任何内容时，是否当作合法的空输出交给调用方。
     ///
-    /// 翻译不允许（空译文就是失败）；语音整理允许：Prompt 要求原文只有口头语时输出空，
+    /// 文字翻译不允许（空译文就是失败）；语音翻译允许：Prompt 要求原文只有口头语时输出空，
     /// 由调用方判成「空结果」。连接半路断开（截断）的空流无论如何都是错误。
     pub allow_empty: bool,
 }
@@ -1146,10 +1146,10 @@ mod tests {
         let clean = fixed_sse_server(
             "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n",
         );
-        // 翻译（默认）：空译文仍是错误。
+        // 文字翻译（默认）：空译文仍是错误。
         let err = stream_against(&clean, false).await.unwrap_err();
         assert!(matches!(err, CoreError::BadResponse { .. }), "{err:?}");
-        // 语音整理：正常结束的空流交给调用方判「空结果」。
+        // 语音翻译：正常结束的空流交给调用方判「空结果」。
         let outcome = stream_against(&clean, true).await.expect("允许空输出");
         assert!(outcome.text.is_empty() && !outcome.truncated);
 

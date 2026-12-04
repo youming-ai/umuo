@@ -4,7 +4,7 @@ import UmuoCore
 
 /// 撰写窗的宿主：窗口的唤出、收起与快捷键，Engine 事件 → `ComposeSession`，以及 `ComposeBackend` 的正式实现。
 ///
-/// 线程（ARCHITECTURE §2.3）：这个类在 MainActor 上；Engine 的同步方法、AX（前台 pid、切回前台）、剪贴板与合成按键
+/// 线程（ARCHITECTURE §2.3）：这个类在 MainActor 上；Engine 的同步方法、AX 写回校验、剪贴板与合成按键
 /// 一律在 `Task.detached` 里做，结果再回主线程。sink 只 `yield`（复用浮窗的 `PanelStreamSink`）。
 @MainActor
 final class ComposeController: ComposeBackend {
@@ -14,8 +14,6 @@ final class ComposeController: ComposeBackend {
     let session = ComposeSession()
     unowned let app: AppModel
     private var monitor: Any?
-    /// 每次唤出加一：后台取到的前台 pid 只认最新的那次唤出。
-    private var openGeneration = 0
 
     private lazy var window: ComposeWindow = {
         let window = ComposeWindow(rootView: ComposeView(session: session))
@@ -30,47 +28,25 @@ final class ComposeController: ComposeBackend {
 
     // MARK: - 唤出与收起
 
-    /// ⌥⌘A 与菜单栏共用：可见就收起，不可见就居中唤出并聚焦。
-    ///
-    /// 唤出**之前**记下前台应用：⌘⇧↩ 要粘回的是它。前台是 umuo 自己时没有目标。
+    /// ⌥A 与菜单栏共用：可见就收起，不可见就居中唤出并聚焦。
     func toggle() {
         if window.isVisible { return hideCompose() }
-        present { frontmost in ComposeRules.owner(frontmost, own: PanelController.ownToken) }
+        present(sourceOwner: nil)
     }
 
-    /// 无选区时沿用本次取词的来源，避免异步唤出期间切换前台后粘到别的应用。
-    func showFromSelectionShortcut(owner: String) {
-        if window.isKeyWindow, owner == PanelController.ownToken { return }
-        openGeneration += 1
-        session.owner = ComposeRules.owner(owner, own: PanelController.ownToken)
+    /// 从浮窗或历史记录打开时重新记录粘贴目标，并填入原文。
+    func open(_ prefill: ComposePrefill) {
+        present(sourceOwner: prefill.sourceOwner)
+        session.prefill(prefill.text)
+    }
+
+    /// 显示前向 Workspace 取前台进程快照。AX 的前台确认留到粘贴时，唤出窗口无需等待跨进程查询。
+    private func present(sourceOwner: String?) {
+        let frontmost = NSWorkspace.shared.frontmostApplication.map { String($0.processIdentifier) }
+        session.owner = ComposeRules.ownerForCaller(frontmost: frontmost, panelOwner: sourceOwner,
+                                                   own: PanelController.ownToken)
         session.notice = nil
         show()
-    }
-
-    /// 浮窗的「在撰写窗打开」：要的是**显示**而不是切换（撰写窗已经开着时，切换会把它收起来——正好相反）。
-    /// 粘贴目标按这一次的来源重新算，不保留旧值。
-    func open(_ prefill: ComposePrefill) {
-        present { frontmost in
-            ComposeRules.ownerForCaller(frontmost: frontmost, panelOwner: prefill.sourceOwner,
-                                        own: PanelController.ownToken)
-        } then: { [session] in session.prefill(prefill.text) }
-    }
-
-    /// 前台 pid 是 AX 调用，后台现查；取到后再显示——撰写窗不激活 umuo，但先显示再取也可能取到用户刚切过去的应用。
-    private func present(owner: @escaping @Sendable (String?) -> String?, then: (@MainActor () -> Void)? = nil) {
-        openGeneration += 1
-        let generation = openGeneration
-        Task.detached {
-            let frontmost = FrontmostApp.liveToken()
-            await MainActor.run {
-                guard self.openGeneration == generation else { return }
-                self.session.owner = owner(frontmost)
-                // 成功提交时窗口已收起，那句「已复制」没人看到；重新唤出不再挂着上一次的结果
-                self.session.notice = nil
-                self.show()
-                then?()
-            }
-        }
     }
 
     private func show() {
@@ -89,7 +65,6 @@ final class ComposeController: ComposeBackend {
     }
 
     func hideCompose() {
-        openGeneration += 1
         window.orderOut(nil)
     }
 

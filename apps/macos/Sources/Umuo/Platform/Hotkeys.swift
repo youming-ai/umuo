@@ -13,24 +13,15 @@ enum HotkeyAction: String, CaseIterable, Sendable {
 /// 会失败、然后悄悄回落到默认组合键，用户设了 ⌃⌃，实际生效的却是 ⌥D。
 @MainActor
 final class HotkeyCenter {
-    /// 一行快捷键配置：设置字段名（`settings.json` 的 camelCase 键，也是失败清单里记的名字）、
-    /// 回落的组合键、要触发的功能。回落只用于缺字段、或「既不是连按、又解析不了」的值；
-    /// 清空了的不回落、不注册；连按监听起不来时也不回落，而是标成失败。连按默认的两行写旧版默认 ⌥D / ⌥⇧T 占位。
+    /// 设置字段、缺失或无效时使用的默认键位、对应动作。
     nonisolated static let table: [(field: String, fallback: String, action: HotkeyAction)] = [
         ("selectionHotkey", "Alt+D", .selection),
-        ("silentReplaceHotkey", "Alt+Shift+T", .silentReplace),
-        ("composeHotkey", "Alt+Cmd+A", .compose),
-        ("ocrHotkey", "Alt+Cmd+O", .ocr),
+        ("silentReplaceHotkey", "Shift Shift", .silentReplace),
+        ("composeHotkey", "Alt+A", .compose),
+        ("ocrHotkey", "Alt+S", .ocr),
     ]
 
     nonisolated static let voiceField = "voiceHotkey"
-    nonisolated static let voiceTranslateField = "voiceTranslateHotkey"
-
-    /// 两个语音键的字段、默认手势、旧版组合键回落与任务。
-    nonisolated static let voiceTable: [(field: String, defaultKey: VoiceModifier, fallback: String, task: VoiceTask)] = [
-        (voiceField, .function, "Alt+Cmd+V", .tidy),
-        (voiceTranslateField, .rightCommand, "Ctrl+Cmd+V", .translate),
-    ]
 
     /// 录快捷键最长持续多久。超过就当作被放弃，自动恢复全局快捷键。
     nonisolated static let recordingLimit: TimeInterval = 30
@@ -48,17 +39,16 @@ final class HotkeyCenter {
         if case .combo(value: "") = parseHotkey(value: value) { true } else { false }
     }
 
-    /// 一个设置值 → 计划；清空了返回 nil（不注册）。缺字段（`nil`）回落到兜底键 `fallback`，与清空区分开。
-    /// Rust 按 `Settings::default` 补齐缺的键再交给 Swift，缺字段只出现在手写的部分 JSON（测试、内核打开前的占位）里；
-    /// 划词、原地替换的兜底键是 ⌥D / ⌥⇧T，不是 Rust 的默认值 ⌃⌃ / ⌥⌥（连按不能当组合键回落）。
+    /// 缺字段或语法无效时回落到默认键，空字符串表示不注册。
     nonisolated static func plan(_ value: String?, fallback: String) -> Plan? {
-        let value = value ?? fallback
-        if isCleared(value) { return nil }
-        return switch parseHotkey(value: value) {
-        case let .doubleTap(tap): .doubleTap(tap)
-        // 兜底键都是合法组合键，回落一定解析得出来
-        case let .combo(combo): .combo(HotkeyCombo.parse(combo) ?? HotkeyCombo.parse(fallback)!)
+        func parse(_ value: String) -> Plan? {
+            switch parseHotkey(value: value) {
+            case let .doubleTap(tap): return .doubleTap(tap)
+            case let .combo(combo): return HotkeyCombo.parse(combo).map(Plan.combo)
+            }
         }
+        if let value, isCleared(value) { return nil }
+        return value.flatMap(parse) ?? parse(fallback)
     }
 
     /// 设置 → 要注册的每行计划，清空了的行不在里面。纯函数：选回落、分流连按都在这里，selftest 不用真的注册就能验。
@@ -68,29 +58,28 @@ final class HotkeyCenter {
         }
     }
 
-    /// 从 `Engine.settingsJson()` 里只取快捷键字段（四个入口 + 两个语音键；不用 Codable 解整份设置，见迁移文档「必须守住的兼容性」）。
+    /// 从设置中提取四个文字和截图快捷键，以及唯一的语音快捷键。
     nonisolated static func values(settingsJson: String) -> [String: String] {
         let object = (try? JSONSerialization.jsonObject(with: Data(settingsJson.utf8))) as? [String: Any] ?? [:]
-        let fields = table.map(\.field) + voiceTable.map(\.field)
+        let fields = table.map(\.field) + [voiceField]
         return fields.reduce(into: [:]) { values, field in values[field] = object[field] as? String }
     }
 
-    /// 语音键当前生效值的显示名（「⌥⌘V」），浮层提示用。解析不出的值实际注册的是默认键，显示也用默认键；
-    /// 不注册的键（清空了、设成了连按）没有显示名。
-    nonisolated static func voiceLabels(_ values: [String: String]) -> [VoiceTask: String] {
-        voiceTable.reduce(into: [:]) { labels, row in
-            let value = values[row.field] ?? row.defaultKey.rawValue
-            if let key = VoiceModifier(value: value) {
-                labels[row.task] = HotkeyFormat.parts(key.rawValue).joined()
-                return
-            }
-            guard case .combo? = plan(values[row.field], fallback: row.fallback) else { return }
-            let effective = if case .combo? = HotkeyCombo.resolve(value) {
-                value
-            } else {
-                row.fallback
-            }
-            labels[row.task] = HotkeyFormat.parts(effective).joined()
+    /// 与注册共用默认值，确保录音提示显示实际使用的键。
+    nonisolated static func voiceLabel(_ values: [String: String]) -> String? {
+        let value = voiceValue(values)
+        if case .doubleTap = parseHotkey(value: value) { return nil }
+        let parts = HotkeyFormat.parts(value)
+        return parts.isEmpty ? nil : parts.joined()
+    }
+
+    private nonisolated static func voiceValue(_ values: [String: String]) -> String {
+        let fallback = VoiceModifier.function.rawValue
+        guard let value = values[voiceField] else { return fallback }
+        if VoiceModifier(value: value) != nil { return value }
+        switch parseHotkey(value: value) {
+        case .doubleTap, .combo(value: ""): return value
+        case let .combo(combo): return HotkeyCombo.parse(combo) == nil ? fallback : combo
         }
     }
 
@@ -98,7 +87,7 @@ final class HotkeyCenter {
     private let combos = GlobalHotkeys()
     private let modifierShortcuts = ModifierShortcutRouter()
     private var pendingFn: Task<Void, Never>?
-    private var activeFnTask: VoiceTask?
+    private var modifierVoiceActive = false
     nonisolated static let fnHoldDelay: Duration = .milliseconds(180)
 
     /// 最近一次生效的设置，录键结束或超时后按它重注册。
@@ -125,10 +114,8 @@ final class HotkeyCenter {
     private var recordingUntil: TimeInterval?
     /// 重注册完成（失败清单可以读了）、或补启动连按监听之后调用（设置窗据此刷新失败提示）。
     var onRegistered: (@MainActor () -> Void)?
-    /// 语音快捷键的按下与松开都带任务，供 `VoiceController` 核对录音属于哪个键。没接上就不注册语音键。
-    /// `interrupt`：组合键要被注销时调用——按住期间注销，松开事件就再也收不到了，由它取消还按着的那次录音。
-    var voice: (press: @MainActor (VoiceTask) -> Void, release: @MainActor (VoiceTask) -> Void,
-                cancel: @MainActor (VoiceTask) -> Void, interrupt: @MainActor () -> Void)?
+    /// 未接上语音控制器时不注册语音键。注销绑定或手势中断时取消正在录的音。
+    var voice: (press: @MainActor () -> Void, release: @MainActor () -> Void, cancel: @MainActor () -> Void)?
 
     init(perform: @escaping @MainActor (HotkeyAction) -> Void) {
         self.perform = perform
@@ -161,7 +148,7 @@ final class HotkeyCenter {
     /// 注销全部组合键。语音键可能正被按住：注销后系统不再送来松开事件，先取消那次录音（不交付）。
     private func unregisterCombos(_ context: String = "清除旧快捷键失败") {
         cancelModifierVoice()
-        voice?.interrupt()
+        voice?.cancel()
         for status in combos.unregisterAll() {
             print("umuo: \(context)：OSStatus \(status)")
         }
@@ -193,65 +180,56 @@ final class HotkeyCenter {
                 }
             }
         }
-        let gestures = registerVoice(values, taps: taps)
+        let voiceKey = registerVoice(values, taps: taps)
         do {
-            try modifierShortcuts.set(taps, voice: gestures, dispatch: dispatcher(), dispatchVoice: voiceDispatcher())
+            try modifierShortcuts.set(taps, voice: voiceKey, dispatch: dispatcher(), dispatchVoice: voiceDispatcher())
         } catch {
             print("umuo: 修饰键快捷键不可用：\(error)")
             failures += modifierShortcuts.fields
         }
     }
 
-    /// 语音的按住说话：按下受暂停与录键拦截，松开**不拦**——按下已经开了录音，
-    /// 松开被吞掉的话录音就停不下来（状态机会忽略没有录音时的松开）。
-    private func registerVoice(_ values: [String: String], taps: [ModifierShortcutRouter.Binding]) -> [ModifierShortcutRouter.VoiceBinding] {
-        guard let voice else { return [] }
-        var gestures: [ModifierShortcutRouter.VoiceBinding] = []
-        var rows: [(field: String, task: VoiceTask, parsed: HotkeyCombo.Parsed)] = []
-        for row in Self.voiceTable {
-            let value = values[row.field] ?? row.defaultKey.rawValue
-            if let key = VoiceModifier(value: value) {
-                let overlapsTap = key == .rightCommand && taps.contains { HotkeyConflict.overlapsRightCommand($0.tap) }
-                guard !overlapsTap, !gestures.contains(where: { $0.key == key }) else {
-                    failures.append(row.field)
-                    continue
-                }
-                gestures.append(.init(key: key, field: row.field, task: row.task))
-                continue
+    /// 语音键按住录音、松开后自动翻译。已保存的组合键和修饰键仍可使用。
+    private func registerVoice(_ values: [String: String], taps: [ModifierShortcutRouter.Binding]) -> VoiceModifier? {
+        guard let voice else { return nil }
+        let field = Self.voiceField
+        let value = Self.voiceValue(values)
+        if let key = VoiceModifier(value: value) {
+            if key == .rightCommand, taps.contains(where: { HotkeyConflict.overlapsRightCommand($0.tap) }) {
+                failures.append(field)
+                return nil
             }
-            switch Self.plan(value, fallback: row.fallback) {
-            // 清空了：不注册，也不算失败
-            case nil: continue
-            case .doubleTap?:
-                print("umuo: \(row.field) 设成了连按两下修饰键，按住说话只能用组合键")
-                failures.append(row.field)
-            case let .combo(parsed)?: rows.append((row.field, row.task, parsed))
-            }
+            return key
         }
-        for row in rows {
-            let task = row.task
-            let released = Self.releasedVoiceTasks(row.parsed, among: rows.map { ($0.task, $0.parsed) })
+
+        switch parseHotkey(value: value) {
+        case .combo(value: ""): break
+        case .doubleTap:
+            print("umuo: \(field) 设成了连按两下修饰键，语音快捷键需要按住")
+            failures.append(field)
+        case let .combo(combo):
+            guard let parsed = HotkeyCombo.parse(combo) else { return nil }
             do {
-                try combos.register(row.parsed, action: { [weak self] in
+                try combos.register(parsed, action: { [weak self] in
                     guard let self, !self.suspended else { return }
-                    voice.press(task)
-                }, onRelease: { released.forEach(voice.release) })
+                    voice.press()
+                }, onRelease: voice.release)
             } catch {
-                print("umuo: \(row.field) 快捷键注册失败（可能已被其它应用占用）：\(error)")
-                failures.append(row.field)
+                print("umuo: \(field) 快捷键注册失败（可能已被其它应用占用）：\(error)")
+                failures.append(field)
             }
         }
-        return gestures
+        return nil
     }
 
     private func cancelModifierVoice() {
         pendingFn?.cancel()
         pendingFn = nil
-        activeFnTask = nil
+        modifierVoiceActive = false
         modifierShortcuts.resetVoice()
     }
 
-    private func handleVoiceModifier(_ action: VoiceModifier.Action, task: VoiceTask) {
+    private func handleVoiceModifier(_ action: VoiceModifier.Action) {
         guard let voice, !suspended else { return }
         switch action {
         case .hold:
@@ -260,41 +238,30 @@ final class HotkeyCenter {
                 try? await Task.sleep(for: Self.fnHoldDelay)
                 guard let self, !Task.isCancelled, !self.suspended else { return }
                 self.pendingFn = nil
-                self.activeFnTask = task
-                voice.press(task)
+                self.modifierVoiceActive = true
+                voice.press()
             }
         case .release, .cancel:
             pendingFn?.cancel()
             pendingFn = nil
-            guard activeFnTask == task else { return }
-            activeFnTask = nil
-            if action == .release { voice.release(task) } else { voice.cancel(task) }
-        }
-    }
-
-    /// 一个语音键松开时，算作松开的任务：主键相同的语音键一并算上。
-    /// 两个旧版语音组合键同为 V（⌥⌘V / ⌃⌘V），按住时换修饰键再松开，Carbon 可能把松开记在另一个键上；
-    /// 主键已经抬起，用它的组合键都不再按着，不能因此让录音一直录到上限。
-    nonisolated static func releasedVoiceTasks(_ parsed: HotkeyCombo.Parsed,
-                                               among rows: [(task: VoiceTask, parsed: HotkeyCombo.Parsed)]) -> [VoiceTask] {
-        guard case let .combo(combo) = parsed else { return [] }
-        return rows.compactMap { row in
-            if case let .combo(other) = row.parsed, other.keyCode == combo.keyCode { row.task } else { nil }
+            guard modifierVoiceActive else { return }
+            modifierVoiceActive = false
+            if action == .release { voice.release() } else { voice.cancel() }
         }
     }
 
     /// 注销全部组合键（退出、或 selftest 收尾）。连按绑定一并清空，监听线程留着但不再触发任何功能。
     func unregisterAll() {
         cancelModifierVoice()
-        voice?.interrupt()
+        voice?.cancel()
         combos.unregisterAll()
         modifierShortcuts.replaceBindings([])
-        modifierShortcuts.replaceVoiceBindings([])
+        modifierShortcuts.replaceVoiceKey(nil)
     }
 
     /// 之前因缺权限没启动起来、现在用户授了权：补启动监听，并把连按那几行的失败标记清掉。
     ///
-    /// 新装用户的默认划词键就是 ⌃⌃——启动时多半还没授「输入监控」，监听起不来；授完权不补这一下，
+    /// 新装用户的默认原地替换键是 ⇧⇧——启动时多半还没授「输入监控」，监听起不来；授完权不补这一下，
     /// 就得改一次快捷键或重启客户端才能用。由设置窗与首次引导「检查权限」时调用。
     func retryStart() {
         let fields = modifierShortcuts.fields
@@ -332,12 +299,12 @@ final class HotkeyCenter {
 
     private nonisolated static func now() -> TimeInterval { ProcessInfo.processInfo.systemUptime }
 
-    private func voiceDispatcher() -> @Sendable (VoiceModifier.Action, VoiceTask, UInt64) -> Void {
-        { [weak self] action, task, revision in
+    private func voiceDispatcher() -> @Sendable (VoiceModifier.Action, UInt64) -> Void {
+        { [weak self] action, revision in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     guard let self, self.modifierShortcuts.isCurrentVoice(revision) else { return }
-                    self.handleVoiceModifier(action, task: task)
+                    self.handleVoiceModifier(action)
                 }
             }
         }
@@ -365,14 +332,8 @@ final class ModifierShortcutRouter: @unchecked Sendable {
         let action: HotkeyAction
     }
 
-    struct VoiceBinding: Sendable {
-        let key: VoiceModifier
-        let field: String
-        let task: VoiceTask
-    }
-
     private struct VoiceState {
-        var bindings: [VoiceBinding] = []
+        var key: VoiceModifier?
         var detector = VoiceModifier.Detector()
         var revision: UInt64 = 0
     }
@@ -386,35 +347,35 @@ final class ModifierShortcutRouter: @unchecked Sendable {
     private(set) var started = false
     private let detector = DoubleTapDetector()
 
-    var fields: [String] { bindings.withLock { $0.map(\.field) } + voice.withLock { $0.bindings.map(\.field) } }
+    var fields: [String] { bindings.withLock { $0.map(\.field) } + voice.withLock { $0.key == nil ? [] : [HotkeyCenter.voiceField] } }
 
-    func set(_ new: [Binding], voice: [VoiceBinding], dispatch: @escaping @Sendable (HotkeyAction) -> Void,
-             dispatchVoice: @escaping @Sendable (VoiceModifier.Action, VoiceTask, UInt64) -> Void) throws(ModifierTap.Failure) {
+    func set(_ new: [Binding], voice: VoiceModifier?, dispatch: @escaping @Sendable (HotkeyAction) -> Void,
+             dispatchVoice: @escaping @Sendable (VoiceModifier.Action, UInt64) -> Void) throws(ModifierTap.Failure) {
         replaceBindings(new)
-        replaceVoiceBindings(voice)
-        guard !new.isEmpty || !voice.isEmpty else { return }
+        replaceVoiceKey(voice)
+        guard !new.isEmpty || voice != nil else { return }
         try start(dispatch: dispatch, dispatchVoice: dispatchVoice)
     }
 
     func start(dispatch: @escaping @Sendable (HotkeyAction) -> Void,
-               dispatchVoice: @escaping @Sendable (VoiceModifier.Action, VoiceTask, UInt64) -> Void) throws(ModifierTap.Failure) {
+               dispatchVoice: @escaping @Sendable (VoiceModifier.Action, UInt64) -> Void) throws(ModifierTap.Failure) {
         guard !started else { return }
         try ModifierTap.start(onEvent: { [self] input in
             if let action = route(input, nowMs: Self.nowMs()) { dispatch(action) }
         }, onVoiceEvent: { [self] input in
-            let result = voice.withLock { state -> (VoiceModifier.Action, VoiceTask, UInt64)? in
-                guard !state.bindings.isEmpty, let (key, action) = state.detector.feed(input),
-                      let binding = state.bindings.first(where: { $0.key == key }) else { return nil }
-                return (action, binding.task, state.revision)
+            let result = voice.withLock { state -> (VoiceModifier.Action, UInt64)? in
+                guard let binding = state.key, let (key, action) = state.detector.feed(input), key == binding
+                else { return nil }
+                return (action, state.revision)
             }
-            if let (action, task, revision) = result { dispatchVoice(action, task, revision) }
+            if let (action, revision) = result { dispatchVoice(action, revision) }
         })
         started = true
     }
 
-    func replaceVoiceBindings(_ new: [VoiceBinding]) {
+    func replaceVoiceKey(_ key: VoiceModifier?) {
         voice.withLock {
-            $0.bindings = new
+            $0.key = key
             $0.detector = .init()
             $0.revision &+= 1
         }

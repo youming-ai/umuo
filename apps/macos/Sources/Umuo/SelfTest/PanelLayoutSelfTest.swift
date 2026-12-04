@@ -18,6 +18,18 @@ struct PanelLayoutSelfTest: App {
 
     private static func run() async {
         NSApp.setActivationPolicy(.accessory)
+        let dockPolicyWorks = await settingsDockPolicy()
+        print("\(dockPolicyWorks ? "✓" : "✗") SettingsWindow.dock: 打开设置显示 Dock 图标，关闭后恢复菜单栏模式")
+
+        // 走独立快捷键和菜单共用的入口，确保打开窗口无需等后台查询。
+        let composeApp = AppModel(arguments: [], bundleIdentifier: nil)
+        let composeController = ComposeController(app: composeApp)
+        composeController.toggle()
+        let composeOpened = NSApp.windows.contains { $0 is ComposeWindow && $0.isVisible }
+        composeController.toggle()
+        let composeToggled = composeOpened && !NSApp.windows.contains { $0 is ComposeWindow && $0.isVisible }
+        print("\(composeToggled ? "✓" : "✗") ComposeController.toggle: 入口当场显示或收起撰写窗")
+
         let session = PanelSession()
         let panelProbe = ControlFrameProbe()
         let window = PanelWindow(rootView: ControlLayoutFixture(content: PanelView(session: session), probe: panelProbe))
@@ -174,8 +186,22 @@ struct PanelLayoutSelfTest: App {
         }
         print("\(voiceControlsFit ? "✓" : "✗") VoicePanel.layout: 各界面语言录音、处理、下载、长结果与失败状态的操作均在窗口内")
 
-        exit(stable && resizeStable && fillsWindow && composeStable
+        exit(dockPolicyWorks && composeToggled && stable && resizeStable && fillsWindow && composeStable
              && controlsFit && panelControlsFit && ocrEditorFits && voiceControlsFit ? 0 : 1)
+    }
+
+    private static func settingsDockPolicy() async -> Bool {
+        let app = AppModel(arguments: [], bundleIdentifier: nil)
+        let settings = SettingsWindowController(app: app)
+        for _ in 0 ..< 2 {
+            settings.show()
+            await settle()
+            guard let window = NSApp.windows.first(where: { $0.contentViewController is SettingsPaneController }),
+                  window.isVisible, NSApp.activationPolicy() == .regular else { return false }
+            window.close()
+            guard NSApp.activationPolicy() == .accessory else { return false }
+        }
+        return true
     }
 
     private static func checkControls(in window: NSWindow, probe: ControlFrameProbe, identifiers: [String]) -> Bool {

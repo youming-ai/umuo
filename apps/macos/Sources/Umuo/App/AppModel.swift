@@ -13,8 +13,7 @@ final class AppModel {
     /// 全局组合键与连按（连按的 `ModifierShortcutRouter` 在它里面）。只有 `registersHotkeys` 为真才真的注册。
     /// 按下后交给 `perform`；lazy 是为了在闭包里引用 self。
     @ObservationIgnored private(set) lazy var hotkeys = HotkeyCenter { [unowned self] action in
-        if action == .selection { self.panel?.triggerSelection(openComposeWhenEmpty: true) }
-        else { self.perform(action) }
+        self.perform(action)
     }
     /// 见 `HotkeyPolicy`：开发构建默认不注册，免得与正式安装版同开时抢同一组快捷键。
     let registersHotkeys: Bool
@@ -48,7 +47,7 @@ final class AppModel {
     @ObservationIgnored private(set) var onboarding: OnboardingWindowController?
     @ObservationIgnored private(set) var quick: QuickPanelController?
     @ObservationIgnored private(set) var statusBar: StatusBarController?
-    /// 语音输入（按住录音、松开转写，再整理或翻译，交付到录音开始时的输入框）。`start()` 里才建，理由同 `panel`。
+    /// 语音输入（按住录音、松开后转写并翻译，交付到录音开始时的输入框）。`start()` 里才建，理由同 `panel`。
     @ObservationIgnored private(set) var voice: VoiceController?
     /// `umuo://` 链接（PopClip 扩展）。
     @ObservationIgnored private lazy var externalURLs = ExternalURLReceiver { [unowned self] in self.handle($0) }
@@ -155,8 +154,8 @@ final class AppModel {
         controller.deliverer = FocusedFieldDelivery()
         controller.overlay.setHotkeys([:])
         controller.overlay.onOpenMicSettings = { NSWorkspace.shared.open(MicrophoneAccess.settingsURL) }
-        hotkeys.voice = (press: { controller.press($0) }, release: { controller.release($0) },
-                         cancel: { controller.cancelIfHolding($0) }, interrupt: { controller.cancelIfHolding() })
+        hotkeys.voice = (press: { controller.press() }, release: { controller.release() },
+                         cancel: { controller.cancelIfHolding() })
         voice = controller
     }
 
@@ -196,9 +195,7 @@ final class AppModel {
     }
 
     /// 内核没打开：读不到设置，快捷键按内核的默认键位注册（自定义的键位此时无从得知——
-    /// settings.json 只由 Rust 读写）。不用 `HotkeyCenter.table` 的回落组合键：划词、原地替换默认是
-    /// 连按 ⌃⌃ / ⌥⌥，回落的 ⌥D / ⌥⇧T 在部分键盘布局下用来输入字符。不注册的话按键毫无反应；注册了，
-    /// 各入口发现没有 Engine 时会说明原因（划词 / 原地替换 / 截图弹浮窗提示 `engineStatus`，
+    /// settings.json 只由 Rust 读写）。各入口发现没有 Engine 时会说明原因（划词 / 原地替换 / 截图弹浮窗提示 `engineStatus`，
     /// 撰写窗与语音在发请求时报同一句话）。
     private func registerHotkeysWithoutEngine() {
         registerHotkeys(HotkeyCenter.values(settingsJson: defaultSettingsJson()))

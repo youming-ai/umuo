@@ -680,10 +680,9 @@ mod tests {
         }
     }
 
-    fn voice_request(task: crate::voice::VoiceTask) -> crate::voice::VoicePostRequest {
+    fn voice_request() -> crate::voice::VoicePostRequest {
         crate::voice::VoicePostRequest {
             transcript: "嗯，那个，周四开会".into(),
-            task,
             source_lang: None,
             target_lang: Some("en".into()),
         }
@@ -691,10 +690,10 @@ mod tests {
 
     #[test]
     fn start_voice_returns_the_result_for_its_session_and_records_history() {
-        use crate::voice::{VoicePostResult, VoiceTask};
+        use crate::voice::VoicePostResult;
         let engine = open_with_stub(&["We meet ", "on Thursday."], 0, 0);
         let (sink, rx) = recorder();
-        let handle = engine.start_voice(7, voice_request(VoiceTask::Translate), sink);
+        let handle = engine.start_voice(7, voice_request(), sink);
         assert_eq!(handle.id(), 7, "句柄 id 就是语音会话号");
         let (session, result) = rx.recv_timeout(Duration::from_secs(10)).unwrap();
         assert_eq!(session, 7);
@@ -702,8 +701,7 @@ mod tests {
             panic!("应当成功：{result:?}");
         };
         assert_eq!(output.text, "We meet on Thursday.");
-        assert_eq!(output.task, VoiceTask::Translate);
-        assert_eq!(output.output_lang.as_deref(), Some("en"));
+        assert_eq!(output.output_lang, "en");
         assert!(!output.truncated);
         let rows = engine.history_query(None, 10, 0).unwrap();
         assert_eq!(rows.len(), 1);
@@ -713,11 +711,11 @@ mod tests {
 
     #[test]
     fn cancelling_start_voice_reports_a_cancelled_failure_with_the_transcript() {
-        use crate::voice::{VoicePostResult, VoiceTask};
+        use crate::voice::VoicePostResult;
         // 先等 2 秒才回第一段：取消一定落在结果之前
         let engine = open_with_stub(&["周四开会。"], 2_000, 0);
         let (sink, rx) = recorder();
-        let handle = engine.start_voice(1, voice_request(VoiceTask::Tidy), sink);
+        let handle = engine.start_voice(1, voice_request(), sink);
         handle.cancel();
         let (_, result) = rx.recv_timeout(Duration::from_secs(10)).unwrap();
         let VoicePostResult::Failed { failure } = result else {

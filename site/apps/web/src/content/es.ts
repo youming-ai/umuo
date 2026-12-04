@@ -8,7 +8,7 @@ export const es: SiteContent = {
   seo: {
     title: 'umuo: traduce lo que ves, escribes y dices en tu Mac',
     description:
-      'umuo traduce en cualquier app de tu Mac: ⌃⌃ para el texto seleccionado, ⌃⌃ sin selección para escribir y traducir, ⌥⌥ para reemplazarlo en el sitio y ⌥⌘O para capturas de pantalla. Con tu propia clave de API (GPT, Claude, Gemini y más) o un modelo local: gratis, sin suscripción ni cuenta. Incluye dictado por voz.',
+      'umuo traduce en cualquier app de tu Mac: ⌥D para el texto seleccionado, ⌥A para escribir y traducir, ⇧⇧ para reemplazarlo en el sitio y ⌥S para capturas de pantalla. Con tu propia clave de API (GPT, Claude, Gemini y más) o un modelo local: gratis, sin suscripción ni cuenta. Dictado traducido con Fn.',
     ogLocale: 'es_ES',
   },
   nav: {
@@ -35,9 +35,9 @@ export const es: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Pulsa ⌥ dos veces en esta página para probarlo',
+          hint: 'Pulsa ⇧ dos veces en esta página para probarlo',
           name: 'Reemplazo relámpago',
-          keys: ['⌥', '⌥'],
+          keys: ['⇧', '⇧'],
           before: '¿Podemos hacer la reunión mañana a las 3 de la tarde?',
           beforeLang: 'es',
           after: 'Could we do the meeting at 3 p.m. tomorrow?',
@@ -46,9 +46,9 @@ export const es: SiteContent = {
         },
         {
           id: 'read',
-          hint: 'Pulsa ⌃ dos veces en esta página para probarlo',
+          hint: 'Pulsa ⌥D en esta página para probarlo',
           name: 'Selección',
-          keys: ['⌃', '⌃'],
+          keys: ['⌥', 'D'],
           before: 'The quick brown fox jumps over the lazy dog.',
           beforeLang: 'en',
           after: 'El veloz zorro marrón salta sobre el perro perezoso.',
@@ -56,9 +56,9 @@ export const es: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'La traducción de capturas se hace en tu Mac: pulsa ⌥⌘O y selecciona un área',
+          hint: 'La traducción de capturas se hace en tu Mac: pulsa ⌥S y selecciona un área',
           name: 'Captura',
-          keys: ['⌥', '⌘', 'O'],
+          keys: ['⌥', 'S'],
           before: '終電は 23:40、2 番線から発車します。',
           beforeLang: 'ja',
           after: 'El último tren sale del andén 2 a las 23:40.',
@@ -66,9 +66,9 @@ export const es: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Mantén ⌘ derecha y habla, suelta para traducir; mantén Fn para pulirlo en el mismo idioma',
+          hint: 'Mantén Fn y habla; al soltar, la traducción al idioma de destino se escribe en el campo',
           name: 'Voz',
-          keys: ['⌘ derecha'],
+          keys: ['Fn'],
           before: 'Eh, o sea, ¿podemos pasar la reunión al viernes?',
           beforeLang: 'es',
           after: 'Could we move the meeting to Friday?',

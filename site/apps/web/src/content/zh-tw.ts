@@ -8,7 +8,7 @@ export const zhTw: SiteContent = {
   seo: {
     title: 'umuo — 所見皆可譯 | Mac AI 翻譯軟體',
     description:
-      'umuo 是 macOS 上的 AI 翻譯軟體：⌃⌃ 劃詞翻譯、沒選文字時 ⌃⌃ 開啟輸入翻譯、⌥⌥ 閃電替換、⌥⌘O 截圖翻譯。接上自己的金鑰（GPT、Claude、Gemini 等）或本機模型即可使用，完全免費，無訂閱、不需帳號。支援語音輸入。',
+      'umuo 是 macOS 上的 AI 翻譯軟體：⌥D 劃詞翻譯、⌥A 輸入翻譯、⇧⇧ 閃電替換、⌥S 截圖翻譯。接上自己的金鑰（GPT、Claude、Gemini 等）或本機模型即可使用，完全免費，無訂閱、不需帳號。按住 Fn 說話，放開即譯成目標語言寫入。',
     ogLocale: 'zh_TW',
   },
   nav: {
@@ -35,9 +35,9 @@ export const zhTw: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '連按兩下 ⌥，再看一次它怎麼原地換掉',
+          hint: '連按兩下 ⇧，再看一次它怎麼原地換掉',
           name: '閃電替換',
-          keys: ['⌥', '⌥'],
+          keys: ['⇧', '⇧'],
           before: '這鍋我不背，但碗我可以洗。',
           beforeLang: 'zh-Hant',
           after: 'I won’t take the blame, but I’ll do the dishes.',
@@ -46,9 +46,9 @@ export const zhTw: SiteContent = {
         },
         {
           id: 'read',
-          hint: '連按兩下 ⌃，再演一次劃詞',
+          hint: '按 ⌥D，再演一次劃詞',
           name: '劃詞翻譯',
-          keys: ['⌃', '⌃'],
+          keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
           beforeLang: 'en',
           after: '這場會不如拿去換個三明治。',
@@ -56,9 +56,9 @@ export const zhTw: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: '截圖沒辦法在網頁上試，裝好在 Mac 按 ⌥⌘O 框一塊就行',
+          hint: '截圖沒辦法在網頁上試，裝好在 Mac 按 ⌥S 框一塊就行',
           name: '截圖翻譯',
-          keys: ['⌥', '⌘', 'O'],
+          keys: ['⌥', 'S'],
           before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
           beforeLang: 'en',
           after: '午夜過後，請勿餵食印表機。',
@@ -66,9 +66,9 @@ export const zhTw: SiteContent = {
         },
         {
           id: 'speak',
-          hint: '按住右 ⌘ 開口，放開就譯好；想把口語順成同一種語言，按住 Fn 說',
+          hint: '按住 Fn 開口，放開就譯成目標語言寫進去',
           name: '語音輸入',
-          keys: ['右⌘'],
+          keys: ['Fn'],
           before: '嗯，那個，先喝杯咖啡，再假裝有計畫。',
           beforeLang: 'zh-Hant',
           after: 'Coffee first. Pretend to have a plan later.',

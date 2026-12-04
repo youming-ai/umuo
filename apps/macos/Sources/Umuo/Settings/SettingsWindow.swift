@@ -3,7 +3,7 @@ import SwiftUI
 
 /// 设置窗的宿主：普通的可聚焦窗口（与浮窗不同，设置要打字、要成为 key），一个进程只有一个，关掉再开复用同一个窗口与模型。
 ///
-/// - 菜单栏应用（`.accessory`）开窗口前要先 `activate`，否则窗口开在当前前台应用的后面。
+/// - 设置窗打开期间切换为普通应用，在 Dock 显示图标。关闭后恢复打开前的激活策略。
 /// - 关掉再打开时整份重新载入（`SettingsModel.reopen`：各页草稿清空、设置与 Key 状态重读、初始分区重算），并换一个新的
 ///   `NSHostingView`，视图里的残留（文本框草稿、滚动位置）也从头开始。
 ///   窗口开着、只是重新成为 key 时，只重查权限与设置（`windowFocused`）。
@@ -15,12 +15,17 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private var model: SettingsModel?
     private var monitor: Any?
+    private var previousActivationPolicy: NSApplication.ActivationPolicy?
 
     init(app: AppModel) {
         self.app = app
     }
 
     func show() {
+        let activationPolicy = NSApp.activationPolicy()
+        if activationPolicy != .regular, NSApp.setActivationPolicy(.regular) {
+            previousActivationPolicy = activationPolicy
+        }
         let model = model ?? makeModel()
         let fresh = window == nil
         let window = window ?? makeWindow(model)
@@ -32,6 +37,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             window.setFrame(frame, display: false)
         }
         NSApp.activate(ignoringOtherApps: true)
+        if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
         if reopening {
             Task { await model.reopen() }
@@ -140,5 +146,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     func windowWillClose(_: Notification) {
         model?.windowClosed()
+        if let previousActivationPolicy, NSApp.setActivationPolicy(previousActivationPolicy) {
+            self.previousActivationPolicy = nil
+        }
     }
 }

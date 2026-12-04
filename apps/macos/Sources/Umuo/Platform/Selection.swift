@@ -19,7 +19,6 @@ enum SelectionError: UserFacingError, Equatable {
     /// 没有辅助功能权限。单独一个分支：UI 要据此把用户引到系统设置（PRD §7.4）。
     case permissionDenied
     case noSelection
-    case emptyPanelSelection(owner: String)
     case blocked(String)
     /// 可写性检查拒绝（文案来自 `AXWriteBack.checkWritable`）。
     case notWritable(UserText)
@@ -28,7 +27,7 @@ enum SelectionError: UserFacingError, Equatable {
     var text: UserText {
         switch self {
         case .permissionDenied: UserText("error.accessibilityRequired")
-        case .noSelection, .emptyPanelSelection: UserText("error.noSelection")
+        case .noSelection: UserText("error.noSelection")
         case let .blocked(message): UserText(message)
         case let .notWritable(text), let .other(text): text
         }
@@ -65,26 +64,22 @@ enum Selection {
         // 无法证明选区身份时仍可翻译，但该结果没有写回目标。
         guard let pid = pid_t(owner) else { throw refuse("前台标识不是 pid：\(owner)", key: selectionChanged) }
         let fallback = ClipboardFallback(copy: { () throws(SelectionError) in try KeyEvent.copy(to: pid) })
-        do {
-            let text = try fallback.read { () throws(SelectionError) in
-                let now = currentOwner()
-                guard now == owner else {
-                    throw refuse("⌘C 期间前台变了：\(describe(owner)) → \(describe(now))", key: selectionChanged)
-                }
-                if AX.isSecureInput(AX.focusedElement()) { throw .other(UserText("error.secureInput")) }
+        let text = try fallback.read { () throws(SelectionError) in
+            let now = currentOwner()
+            guard now == owner else {
+                throw refuse("⌘C 期间前台变了：\(describe(owner)) → \(describe(now))", key: selectionChanged)
             }
-            let bounds: CGRect? = if let element, currentOwner() == owner,
-                                     let current = AX.focusedElement(), CFEqual(current, element),
-                                     !AX.isSecureInput(current)
-            {
-                AX.selectionBounds(current, matching: text)
-            } else {
-                nil
-            }
-            return FocusText(text: text, source: .selection, owner: owner, bounds: bounds)
-        } catch .noSelection {
-            throw .emptyPanelSelection(owner: owner)
+            if AX.isSecureInput(AX.focusedElement()) { throw .other(UserText("error.secureInput")) }
         }
+        let bounds: CGRect? = if let element, currentOwner() == owner,
+                                 let current = AX.focusedElement(), CFEqual(current, element),
+                                 !AX.isSecureInput(current)
+        {
+            AX.selectionBounds(current, matching: text)
+        } else {
+            nil
+        }
+        return FocusText(text: text, source: .selection, owner: owner, bounds: bounds)
     }
 
     /// 读取「该被翻译的文本」：优先选区，没有选区时读整个可编辑区域（PRD §5.4）。

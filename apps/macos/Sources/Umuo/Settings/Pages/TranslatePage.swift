@@ -10,7 +10,6 @@ struct TranslatePage: View {
 
     var body: some View {
         Group {
-            // 四个入口的快捷键放在同一组：一眼看全、冲突也好查（同 TablePro 的键盘设置页）；语音键紧随其后，一起查冲突
             PrefGroup(title: t("prefs.translate.hotkey")) {
                 HotkeyRow(model: model, field: "selectionHotkey", description: t("prefs.translate.selectionHint"),
                           title: t("prefs.translate.selection"))
@@ -20,14 +19,13 @@ struct TranslatePage: View {
                           title: t("prefs.translate.compose"))
                 HotkeyRow(model: model, field: "ocrHotkey", description: t("prefs.translate.ocrHint"),
                           title: t("prefs.translate.ocr"))
+                HotkeyRow(model: model, field: HotkeyCenter.voiceField,
+                          description: t("prefs.voice.translateHint"), title: t("prefs.voice.translate"))
             }
 
-            // 语音的两个快捷键：整理与翻译各一个，按下时就定了这一句做什么（PRD §5.11）
+            LanguageRules(model: model)
+
             PrefGroup(title: t("prefs.voice.group")) {
-                HotkeyRow(model: model, field: HotkeyCenter.voiceField, description: t("prefs.voice.tidyHint"),
-                          title: t("prefs.voice.tidy"))
-                HotkeyRow(model: model, field: HotkeyCenter.voiceTranslateField,
-                          description: t("prefs.voice.translateHint"), title: t("prefs.voice.translate"))
                 PrefRow(title: t("prefs.voice.microphone"), description: t("prefs.voice.microphoneHint")) {
                     PrefPicker(label: t("prefs.voice.microphone"), value: s.string("voiceInputDevice"),
                                options: microphoneOptions) {
@@ -42,8 +40,6 @@ struct TranslatePage: View {
                 }
                 PrefRow(title: t("prefs.translate.ocrEngine"), note: t("prefs.translate.ocrEngineHint"))
             }
-
-            LanguageRules(model: model)
         }
     }
 
@@ -71,11 +67,9 @@ struct HotkeyRow: View {
     let model: SettingsModel
     let field: String
     let description: String
-    var title: String?
+    let title: String
 
     var body: some View {
-        let t = model.t
-        let title = title ?? t("prefs.translate.hotkey")
         PrefRow(title: title, description: description, error: model.hotkeys.message(field)) {
             HotkeyRecorderButton(model: model, editor: model.hotkeys, field: field, title: title)
         }
@@ -104,15 +98,24 @@ struct HotkeyRecorderButton: View {
                     // 开始录制时收走文字焦点：否则停在文本框里的焦点会让第一个按键就结束录制（`yieldsToText`）
                     if editor.recording == field { NSApp.keyWindow?.makeFirstResponder(nil) }
                 } label: {
-                    Text(label).monospacedDigit().lineLimit(1).frame(width: 120)
+                    HStack(spacing: 6) {
+                        Text(label).monospaced().lineLimit(1).truncationMode(.middle)
+                        if !recording {
+                            Spacer(minLength: 0)
+                            Image(systemName: "keyboard").accessibilityHidden(true)
+                        }
+                    }
+                    .frame(width: 112)
                 }
                 // 固定宽度的录键框；录制中用强调样式，与系统录键控件一致
                 Group {
                     if recording { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered) }
                 }
-                // 只读键位的话六行分不清是哪个功能：名字是行名，值是键位
+                // 只读键位的话几行分不清是哪个功能：名字是行名，值是键位
                 .accessibilityLabel(title)
                 .accessibilityValue(label)
+                .accessibilityHint(t("prefs.hotkey.edit"))
+                .help(t("prefs.hotkey.edit"))
                 .accessibilityAddTraits(recording ? .isSelected : [])
                 // 清空：有值且不在录这一行时才出现。不出现时仍占着位置（`hidden` 不响应点击、也不给 VoiceOver 读），
                 // 各行的录键框才对得齐
@@ -143,7 +146,7 @@ struct HotkeyRecorderButton: View {
     }
 }
 
-/// 语言规则：目标语言模式（按 App 记住）、第二目标语言、取词黑名单。
+/// 翻译语言、按 App 记忆与取词范围。
 /// 记住的应用单独成组，一个应用一行，右边是「忘记」。
 struct LanguageRules: View {
     let model: SettingsModel
@@ -153,16 +156,35 @@ struct LanguageRules: View {
         let s = model.values
         let remembered = s.object("appTargetLangs").sorted { $0.key < $1.key }
         PrefGroup(title: t("prefs.translate.rules")) {
-            PrefRow(title: t("prefs.translate.targetMode"), description: t("prefs.translate.targetModeHint")) {
-                PrefPicker(label: t("prefs.translate.targetMode"), value: s.string("targetLangMode", "fixed"), options: [
-                    ("fixed", t("prefs.translate.targetFixed")), ("perApp", t("prefs.translate.targetPerApp")),
-                ]) { model.commit(["targetLangMode": .string($0)]) }
+            PrefRow(title: t("prefs.general.targetLang"), description: t("prefs.general.targetLangHint")) {
+                LanguagePicker(label: t("prefs.general.targetLang"), value: s.string("targetLang")) {
+                    model.commit(["targetLang": .string($0)])
+                }
             }
             PrefRow(title: t("prefs.translate.secondaryLang"), description: t("prefs.translate.secondaryLangHint")) {
                 LanguagePicker(label: t("prefs.translate.secondaryLang"), value: s.string("secondaryTargetLang")) {
                     model.commit(["secondaryTargetLang": .string($0)])
                 }
             }
+            PrefRow(title: t("prefs.general.extraTargetLangs"), description: t("prefs.general.extraTargetLangsHint")) {
+                ExtraLanguagesPicker(label: t("prefs.general.extraTargetLangs"), none: t("prefs.general.extraTargetLangsNone"),
+                                     selected: s.strings("extraTargetLangs"), excluded: s.string("targetLang")) {
+                    model.commit(["extraTargetLangs": .array($0.map(JSONValue.string))])
+                }
+            }
+            PrefRow(title: t("prefs.general.nativeLang"), description: t("prefs.general.nativeLangHint")) {
+                PrefPicker(label: t("prefs.general.nativeLang"), value: s.string("nativeLang"),
+                           options: [("", t("prefs.general.nativeLangUnset"))] + Languages.all.map { ($0.code, $0.label) }) {
+                    model.commit(["nativeLang": .string($0)])
+                }
+            }
+            PrefRow(title: t("prefs.translate.targetMode"), description: t("prefs.translate.targetModeHint")) {
+                PrefPicker(label: t("prefs.translate.targetMode"), value: s.string("targetLangMode", "fixed"), options: [
+                    ("fixed", t("prefs.translate.targetFixed")), ("perApp", t("prefs.translate.targetPerApp")),
+                ]) { model.commit(["targetLangMode": .string($0)]) }
+            }
+        }
+        PrefGroup {
             PrefBlock(title: t("prefs.translate.blacklist"), description: t("prefs.translate.blacklistHint"),
                       error: model.rowErrors["selectionBlacklist"]) {
                 DraftField(value: s.strings("selectionBlacklist").joined(separator: "\n"), multiline: true,
@@ -191,5 +213,35 @@ struct LanguageRules: View {
                 }
             }
         }
+    }
+}
+
+/// 多选目标语言：菜单里勾选，最多 3 种（与 Rust 的 `MAX_EXTRA_TARGETS` 一致）；第一目标语言不在候选里。
+/// 标签列出已选的语言，没选时显示「不额外翻译」。
+struct ExtraLanguagesPicker: View {
+    static let limit = 3
+
+    let label: String
+    let none: String
+    let selected: [String]
+    let excluded: String
+    let onChange: ([String]) -> Void
+
+    private var chosen: [String] { selected.filter { $0 != excluded } }
+
+    var body: some View {
+        Menu {
+            ForEach(Languages.all.filter { $0.code != excluded }, id: \.code) { language in
+                Toggle(language.label, isOn: Binding(
+                    get: { chosen.contains(language.code) },
+                    set: { on in onChange(on ? chosen + [language.code] : chosen.filter { $0 != language.code }) }
+                ))
+                .disabled(!chosen.contains(language.code) && chosen.count >= Self.limit)
+            }
+        } label: {
+            Text(chosen.isEmpty ? none : chosen.map(Languages.label).joined(separator: "、"))
+        }
+        .fixedSize()
+        .accessibilityLabel(label)
     }
 }

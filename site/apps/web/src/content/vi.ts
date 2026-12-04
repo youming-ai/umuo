@@ -8,7 +8,7 @@ export const vi: SiteContent = {
   seo: {
     title: 'umuo – Dịch những gì bạn thấy, viết và nói trên Mac',
     description:
-      'umuo dịch trong mọi ứng dụng trên Mac: ⌃⌃ cho đoạn văn bản đã chọn, ⌃⌃ khi chưa chọn gì để nhập và dịch, ⌥⌥ để thay ngay tại chỗ, ⌥⌘O cho ảnh chụp màn hình. Dùng khóa API của riêng bạn (GPT, Claude, Gemini…) hoặc mô hình chạy cục bộ: miễn phí, không thuê bao, không cần tài khoản. Có cả nhập liệu bằng giọng nói.',
+      'umuo dịch trong mọi ứng dụng trên Mac: ⌥D cho đoạn văn bản đã chọn, ⌥A để nhập và dịch, ⇧⇧ để thay ngay tại chỗ, ⌥S cho ảnh chụp màn hình. Dùng khóa API của riêng bạn (GPT, Claude, Gemini…) hoặc mô hình chạy cục bộ: miễn phí, không thuê bao, không cần tài khoản. Giữ Fn để nói, thả ra là bản dịch được nhập vào.',
     ogLocale: 'vi_VN',
   },
   nav: {
@@ -34,9 +34,9 @@ export const vi: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Nhấn ⌥ hai lần trên trang này để thử',
+          hint: 'Nhấn ⇧ hai lần trên trang này để thử',
           name: 'Thay tức thì',
-          keys: ['⌥', '⌥'],
+          keys: ['⇧', '⇧'],
           before: 'Mình họp lúc 3 giờ chiều mai được không?',
           beforeLang: 'vi',
           after: 'Could we do the meeting at 3 p.m. tomorrow?',
@@ -45,9 +45,9 @@ export const vi: SiteContent = {
         },
         {
           id: 'read',
-          hint: 'Nhấn ⌃ hai lần trên trang này để thử',
+          hint: 'Nhấn ⌥D trên trang này để thử',
           name: 'Dịch đoạn chọn',
-          keys: ['⌃', '⌃'],
+          keys: ['⌥', 'D'],
           before: 'The quick brown fox jumps over the lazy dog.',
           beforeLang: 'en',
           after: 'Con cáo nâu nhanh nhẹn nhảy qua con chó lười.',
@@ -55,9 +55,9 @@ export const vi: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'Dịch ảnh chụp chạy ngay trên Mac: nhấn ⌥⌘O rồi kéo chọn vùng',
+          hint: 'Dịch ảnh chụp chạy ngay trên Mac: nhấn ⌥S rồi kéo chọn vùng',
           name: 'Ảnh chụp',
-          keys: ['⌥', '⌘', 'O'],
+          keys: ['⌥', 'S'],
           before: '終電は 23:40、2 番線から発車します。',
           beforeLang: 'ja',
           after: 'Chuyến tàu cuối rời sân ga số 2 lúc 23:40.',
@@ -65,9 +65,9 @@ export const vi: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Giữ ⌘ phải và nói, thả ra để dịch; giữ Fn để chỉnh câu gọn trong cùng ngôn ngữ',
+          hint: 'Giữ Fn và nói, thả ra là bản dịch sang ngôn ngữ đích được ghi vào ô nhập',
           name: 'Giọng nói',
-          keys: ['⌘ phải'],
+          keys: ['Fn'],
           before: 'Ừm, kiểu là, mình dời cuộc họp sang thứ Sáu được không',
           beforeLang: 'vi',
           after: 'Could we move the meeting to Friday?',

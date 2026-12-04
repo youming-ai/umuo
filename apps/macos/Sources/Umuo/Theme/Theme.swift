@@ -1,8 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// 外观（PRD §7.3：浅色 / 深色 / 跟随系统）。颜色、字号、材质全部交给系统：不维护自己的设计令牌，
-/// 高对比度走系统的「增强对比度」，所以这里只决定整个应用用哪种 `NSAppearance`。
+/// 外观（PRD §7.3：浅色 / 深色 / 跟随系统）。通过 `NSAppearance` 统一系统控件和「增强对比度」。
 ///
 /// 主题存在设置文件里（`settings.json` 的 `theme`），所有窗口看到的是同一套。旧版的 `highContrast` 与认不出的值按「跟随系统」处理。
 enum ThemeChoice: String, CaseIterable, Sendable {
@@ -33,10 +32,57 @@ extension View {
     /// 内容铺满窗口，圆角与裁切交给系统窗口外壳，避免再叠一套不匹配的圆角。
     @ViewBuilder
     func floatingSurface() -> some View {
+        modifier(FloatingSurface())
+    }
+}
+
+private struct FloatingSurface: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        let paper = CoffeeColor.paper(in: scheme)
+        let tinted = content
+            .tint(CoffeeColor.buttonTint(in: scheme, contrast: contrast))
+            .background(paper.opacity(contrast == .increased || reduceTransparency ? 1 : 0.92))
         if #available(macOS 26.0, *) {
-            glassEffect(.regular, in: Rectangle())
+            tinted.glassEffect(.regular, in: Rectangle())
         } else {
-            self
+            tinted
         }
+    }
+}
+
+/// 官网的暖纸咖啡色：客户端唯一一组自定义颜色，全部定义在这里。
+/// 增强对比度时回落系统色；其余地方仍用系统语义色。
+enum CoffeeColor {
+    /// 浮窗底色。
+    static func paper(in scheme: ColorScheme) -> Color {
+        scheme == .dark
+            ? Color(red: 34 / 255, green: 27 / 255, blue: 23 / 255)
+            : Color(red: 244 / 255, green: 236 / 255, blue: 225 / 255)
+    }
+
+    /// 浮窗内阅读区底色。
+    static func readingSurface(in scheme: ColorScheme) -> Color {
+        scheme == .dark
+            ? Color(red: 41 / 255, green: 32 / 255, blue: 27 / 255)
+            : Color(red: 252 / 255, green: 249 / 255, blue: 245 / 255)
+    }
+
+    static func buttonTint(in scheme: ColorScheme, contrast: ColorSchemeContrast, prominent: Bool = false) -> Color? {
+        guard contrast != .increased else { return nil }
+        if scheme == .dark, !prominent {
+            return Color(red: 224 / 255, green: 180 / 255, blue: 143 / 255)
+        }
+        return Color(red: 126 / 255, green: 82 / 255, blue: 54 / 255)
+    }
+
+    static func secondaryText(in scheme: ColorScheme, contrast: ColorSchemeContrast) -> Color {
+        guard contrast != .increased else { return .primary }
+        return scheme == .dark
+            ? Color(red: 160 / 255, green: 138 / 255, blue: 121 / 255)
+            : Color(red: 125 / 255, green: 98 / 255, blue: 82 / 255)
     }
 }

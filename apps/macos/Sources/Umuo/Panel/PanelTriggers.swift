@@ -6,14 +6,12 @@ import UmuoCore
 /// 取词、框选、识别都是阻塞的（⌘C 降级最长约 1 秒，框选一直等到用户松手），全部在 `Task.detached` 里做；
 /// 只有显示浮窗、改 session、朗读回到 MainActor。
 extension PanelController {
-    func triggerSelection(openComposeWhenEmpty: Bool = false) {
-        triggerTranslation(silent: false, openComposeWhenEmpty: openComposeWhenEmpty)
-    }
+    func triggerSelection() { triggerTranslation(silent: false) }
 
     /// 输入框原地替换（静默翻译，PRD §5.4）。
     func triggerSilentReplace() { triggerTranslation(silent: true) }
 
-    private func triggerTranslation(silent: Bool, openComposeWhenEmpty: Bool = false) {
+    private func triggerTranslation(silent: Bool) {
         guard let engine = app.engine else { return showNotice(app.engineStatus, permission: nil) }
         let wakeStarted = ContinuousClock.now
         // 取完时不再是最新的按键（之后又按了一次、按了 Esc、浮窗换成了截图翻译）：什么都不做
@@ -41,11 +39,6 @@ extension PanelController {
             await MainActor.run {
                 // 旧按键取得慢、后取完：不挪浮窗、不重设归属、不把已收起的浮窗弹回来，也不报错
                 guard self.triggers.isCurrent(sequence) else { return }
-                if openComposeWhenEmpty, case let .failure(.emptyPanelSelection(owner)) = read {
-                    self.hidePanel()
-                    self.app.compose?.showFromSelectionShortcut(owner: owner)
-                    return
-                }
                 // 读到原文的位置就贴着原文放（上方或下方），否则放在鼠标旁
                 self.showNearCursor(anchor: (try? read.get())?.bounds)
                 print("umuo: 取词耗时 \(readMs)ms\(read.isSuccess ? "" : "（失败）")；唤起耗时 \((ContinuousClock.now - wakeStarted).milliseconds)ms")

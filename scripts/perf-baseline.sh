@@ -2,7 +2,7 @@
 # 性能基线：在真机上测 umuo 的四项指标，供版本间对比。
 # 测法定义见 docs/release/NATIVE-WALKTHROUGH.md「性能测量」；前后版本用同一个脚本、同一个默认键，数字才可比。
 #
-#   sh scripts/perf-baseline.sh [--hotkey Alt+Cmd+A] <umuo.app> [umuo-vX.Y.Z.dmg]
+#   sh scripts/perf-baseline.sh [--hotkey Alt+A] <umuo.app> [umuo-vX.Y.Z.dmg]
 #
 # 输出四项：
 #   1. 启动后静置 12 秒的 phys_footprint（footprint -p，与活动监视器一致）
@@ -11,7 +11,7 @@
 #   4. 冷启动到撰写窗出现：从 open 起计时，每 100ms 合成一次撰写窗快捷键、每 10ms 查一次窗口，直到出现属于该进程的新窗口；5 次取中位数
 #
 # 前提：没有任何别的 umuo 实例在跑（有就报错退出，脚本不会替你关）；终端有「辅助功能」授权（合成按键要用）；
-# 被测包的撰写窗快捷键已设为 --hotkey 的值（默认空，不注册）；已走完新手引导（启动时弹出的窗口会被当成撰写窗）。
+# 被测包的撰写窗快捷键已设为 --hotkey 的值（新装默认 Alt+A）；已走完新手引导（启动时弹出的窗口会被当成撰写窗）。
 # 脚本只结束自己启动的那个进程。发按键与查窗口用一段内嵌 Swift（swiftc 由 Xcode 命令行工具提供），不加依赖。
 set -eu
 
@@ -21,7 +21,7 @@ usage() {
 
   <umuo.app>       要测的 .app（用 release 包，不用 debug 构建或冒烟包）
   [umuo.dmg]       可选：安装包，输出其字节数
-  --hotkey 键位    撰写窗快捷键，写法同 settings.json，默认 Alt+Cmd+A（⌥⌘A）。
+  --hotkey 键位    撰写窗快捷键，写法同 settings.json，默认 Alt+A（⌥A）。
                    修饰键 Ctrl / Alt / Shift / Cmd，主键限字母或数字；须先在被测包的设置里设成同一个键
   -h, --help       显示本说明
 
@@ -36,7 +36,7 @@ die() {
     exit 1
 }
 
-hotkey="Alt+Cmd+A"
+hotkey="Alt+A"
 app=""
 dmg=""
 while [ $# -gt 0 ]; do

@@ -135,7 +135,7 @@ enum EngineSelfTest {
             var result: (UInt64, VoicePostResult)? { lock.withLock { value } }
         }
         let box = Box()
-        let request = VoicePostRequest(transcript: "嗯，明天见", task: .tidy, sourceLang: nil, targetLang: nil)
+        let request = VoicePostRequest(transcript: "嗯，明天见", sourceLang: nil, targetLang: nil)
         let handle = engine.startVoice(session: 42, request: request, sink: box)
         wait { box.result != nil }
         var records: [HistoryRecord] = []
