@@ -9,6 +9,7 @@ umuo 是 Apple Silicon、macOS 14+ 的菜单栏应用：文字翻译、OCR 截�
 - **线程、事件或 Host 接口**：读 [架构 §2.1–2.3](docs/ARCHITECTURE.md#21-应用层与宿主)。
 - **发布、签名、Sparkle、升级兼容或 Keychain 授权**：读 [发布手册](docs/release/RELEASE.md)。
 - **真机或性能验收**：按 [真机走查](docs/release/NATIVE-WALKTHROUGH.md)；性能用 release 包，内存记 `footprint` 的 `phys_footprint`。
+- **跨平台迁移（Rust + Rune 原型）**：读 [跨平台方案](docs/CROSS-PLATFORM.md) 与 [apps/desktop](apps/desktop/README.md)，代码在独立 workspace `apps/desktop/`，不随客户端发版。
 - **README**：以 [简体中文版](README.md) 为准，同步 [八个译本](docs/readme/)（与官网、App 界面同一套九种语言）。
 
 ## 实现约束
