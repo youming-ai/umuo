@@ -149,6 +149,7 @@ Linux 应用 id 另定（不以 `.desktop` 结尾，如 `app.umuo`），`.deskto
 
 1. **发版隔离**：「合并即发版」的触发路径包括 `apps/macos/**`、`crates/*/src/**`、根 `Cargo.toml` / `Cargo.lock`。`umuo-desktop` 放独立 workspace `apps/desktop/`（不在触发路径里，可持续合入 `main`；已定，§11）。不要靠改 `release.yml` 排除：改工作流文件自身就会触发一次发版。下沉到 `crates/umuo-app/src` 的改动会触发发版，须攒批随正常客户端发版合入。
 2. **CI**：为 `apps/desktop` 单开 job（macOS + Windows，`cargo check` / `cargo test`，从阶段 0 结束起保持绿色），不混进 Linux 的 `--workspace` 门禁。
+   - 记录（2026-12-03，PM1-02，PR #80）：`.github/workflows/desktop.yml` 在 macos-15 与 windows-latest 跑 `apps/desktop/scripts/verify.sh`，两边都绿；check 名称 `Desktop (macos-15)`、`Desktop (windows-latest)`，阶段 0 出口再设为 `main` 必需检查。共享 crate 首次在 Windows（windows-latest，工具链 1.98.1）上跑 `cargo test -p umuo-app -p umuo-core -p umuo-store` 全部通过：umuo-app 182 + 1 + 29、umuo-core 193、umuo-store 18，无失败项（run 47129726093）。
 3. **工具链**：确认 Rune 在 `rust-toolchain.toml` 的 1.98.1 能否编译，不能则把工具链升级作为单独一次发版。
 4. **基线**：按走查手册测出现版本 release 包的四个基线并写进本方案：空闲 `phys_footprint`、空闲 CPU、.dmg 体积、冷启动到可响应快捷键的时间。
 5. **升级基线**：补做现 SwiftUI 版的 Sparkle N → N+1 真机验收，作为升级演练的对照。

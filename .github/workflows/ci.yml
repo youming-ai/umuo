@@ -17,6 +17,8 @@ on:
       - '.github/workflows/site.yml'
       - 'docs/**'
       - '**.md'
+      # 跨平台迁移原型由 desktop.yml 管，只改它时不重跑这一整套
+      - 'apps/desktop/**'
       # 以下与 release.yml 的 paths 一致（Release 会调用本工作流）
       - 'apps/macos/.gitignore'
       - 'apps/macos/Package.swift'

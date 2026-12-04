@@ -1,0 +1,69 @@
+name: Desktop
+
+# 跨平台迁移原型 apps/desktop 的门禁（docs/CROSS-PLATFORM.md §7 阶段 -1）：macOS + Windows 跑同一个 verify.sh。
+# 单开工作流、不并进 ci.yml：release.yml 以 workflow_call 调 ci.yml 当发版门禁，
+# 原型或 Windows 失败不能挡住 macOS 客户端发版。本工作流也不被 release.yml 调用。
+# 暂不是 main 的必需检查（阶段 0 出口再设），所以 pull_request 可以加路径过滤，不会让 PR 挂起。
+# pull_request 不限 base 分支：叠在别的功能分支上的 PR 也会跑。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/desktop/**'
+      - 'crates/umuo-app/**'
+      - 'crates/umuo-core/**'
+      - 'crates/umuo-store/**'
+      - 'rust-toolchain.toml'
+      - '.github/workflows/desktop.yml'
+  pull_request:
+    # 与 push 的 paths 保持一致
+    paths:
+      - 'apps/desktop/**'
+      - 'crates/umuo-app/**'
+      - 'crates/umuo-core/**'
+      - 'crates/umuo-store/**'
+      - 'rust-toolchain.toml'
+      - '.github/workflows/desktop.yml'
+  # 手动对任意分支跑一遍
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Desktop (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-latest]
+    defaults:
+      run:
+        # Windows 上用 Git Bash，与 macOS 跑同一个 sh 脚本
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Rust toolchain (rust-toolchain.toml)
+        run: rustup toolchain install && rustc --version
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          workspaces: |
+            apps/desktop
+            .
+
+      - name: Verify apps/desktop (fmt / clippy / tests)
+        run: sh apps/desktop/scripts/verify.sh
+
+      # 共享 crate 首次在 Windows 上编译与测试，先只记录结果：要修得改 crates/*/src（发版触发路径），另开 PR 攒批
+      - name: Shared crates tests on Windows (informational)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        run: cargo test -p umuo-app -p umuo-core -p umuo-store
