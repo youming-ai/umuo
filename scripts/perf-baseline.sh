@@ -1,6 +1,6 @@
 #!/bin/sh
-# 性能基线：在真机上测 umuo 的四项指标，供跨平台迁移前后对比（docs/CROSS-PLATFORM.md 阶段 -1 / 阶段 0 判据 7）。
-# 测法定义见 docs/release/NATIVE-WALKTHROUGH.md「性能测量」；SwiftUI 版与 Rune 原型用同一个脚本、同一个默认键，数字才可比。
+# 性能基线：在真机上测 umuo 的四项指标，供版本间对比。
+# 测法定义见 docs/release/NATIVE-WALKTHROUGH.md「性能测量」；前后版本用同一个脚本、同一个默认键，数字才可比。
 #
 #   sh scripts/perf-baseline.sh [--hotkey Alt+Cmd+A] <umuo.app> [umuo-vX.Y.Z.dmg]
 #
@@ -63,7 +63,7 @@ ROUNDS=5
 SETTLE_SECONDS=12
 COLD_TIMEOUT_SECONDS=30
 
-# 进程名覆盖现可执行文件 umuo、2026-12-02 前的 umuo-desktop、debug 构建的 Umuo；Rune 原型产物也叫 umuo
+# 进程名覆盖现可执行文件 umuo、2026-12-02 前的 umuo-desktop、debug 构建的 Umuo
 running_instances() {
     pgrep -ilx 'umuo|umuo-desktop' || true
 }
