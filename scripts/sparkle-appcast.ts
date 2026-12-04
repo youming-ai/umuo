@@ -60,7 +60,7 @@ export function createAppcast(options: {
     releaseNotes === undefined
       ? ''
       : `      <description sparkle:format="markdown">${Bun.escapeHTML(
-          notes || `查看 [GitHub 上的版本记录](${RELEASES}/tag/v${version})。`,
+          notes || `See the [release notes on GitHub](${RELEASES}/tag/v${version}).`,
         )}</description>\n`
   return `<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="${namespace}">
