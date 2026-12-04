@@ -142,7 +142,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # GitHub Release 和 Sparkle 共用同一份更新说明；首次发布无需起始 tag。
+          # GitHub Release 和 Sparkle 共用同一份更新说明（条目取自 PR 标题，须用英文）；首次发布无需起始 tag。
           set -- -f "tag_name=v$VERSION" -f "target_commitish=$GITHUB_SHA"
           if [ -n "$PREVIOUS_RELEASE_TAG" ]; then
             set -- "$@" -f "previous_tag_name=$PREVIOUS_RELEASE_TAG"
@@ -180,9 +180,9 @@ jobs:
           notes="$RUNNER_TEMP/umuo-release-notes.md"
           # 不加引号的 EOF：$VERSION 要展开；反引号转义，免得被当成命令替换
           cat >"$notes" <<EOF
-          > 本版本尚未经 Apple 公证。首次打开时 macOS 会拦下：请到「系统设置 › 隐私与安全性」底部点「仍要打开」放行，之后正常启动。
+          > This build is not notarized by Apple. On first launch macOS will block it: open System Settings › Privacy & Security, scroll to the bottom and click "Open Anyway". It launches normally after that.
           >
-          > 下载 \`umuo-v$VERSION.dmg\`（Apple Silicon（arm64），macOS 14+），拖进「应用程序」即可；已安装的版本可在「设置 › 关于」里检查更新并升级。
+          > Download \`umuo-v$VERSION.dmg\` (Apple Silicon (arm64), macOS 14+) and drag it into Applications. Installed copies can check for updates under Settings › About.
           EOF
           printf '\n' >> "$notes"
           cat "$RUNNER_TEMP/umuo-release-changes.md" >> "$notes"
