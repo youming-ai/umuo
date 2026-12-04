@@ -35,7 +35,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
                               styleMask: [.titled, .closable, .miniaturizable],
                               backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: OnboardingView(model: model))
+        window.contentView = NSHostingView(rootView: OnboardingView(model: model).coffeeTint())
         window.delegate = self
         window.center()
         self.window = window

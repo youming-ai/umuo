@@ -24,7 +24,7 @@ final class HistoryWindowController: NSObject, NSWindowDelegate, NSToolbarDelega
                               backing: .buffered, defer: true)
         window.minSize = NSSize(width: 560, height: 420)
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: HistoryView(model: model))
+        window.contentView = NSHostingView(rootView: HistoryView(model: model).coffeeTint())
         let toolbar = NSToolbar(identifier: "History")
         toolbar.delegate = self
         toolbar.displayMode = .iconOnly

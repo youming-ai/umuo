@@ -34,6 +34,20 @@ extension View {
     func floatingSurface() -> some View {
         modifier(FloatingSurface())
     }
+
+    /// 窗口根视图统一用咖啡色作强调色（开关、选中、链接、按钮）；增强对比度时回落系统强调色。
+    func coffeeTint() -> some View {
+        modifier(CoffeeTint())
+    }
+}
+
+private struct CoffeeTint: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content.tint(CoffeeColor.buttonTint(in: scheme, contrast: contrast))
+    }
 }
 
 private struct FloatingSurface: ViewModifier {
@@ -44,7 +58,7 @@ private struct FloatingSurface: ViewModifier {
     func body(content: Content) -> some View {
         let paper = CoffeeColor.paper(in: scheme)
         let tinted = content
-            .tint(CoffeeColor.buttonTint(in: scheme, contrast: contrast))
+            .coffeeTint()
             .background(paper.opacity(contrast == .increased || reduceTransparency ? 1 : 0.92))
         if #available(macOS 26.0, *) {
             tinted.glassEffect(.regular, in: Rectangle())

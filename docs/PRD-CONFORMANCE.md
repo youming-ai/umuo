@@ -88,7 +88,9 @@
 
 2026-12-04 快捷键重设（T1、T3、V3、B5）。`Settings::default` 默认使用 ⌥D、⌥A、双击 Shift、⌥S、按住 Fn。`PanelTriggers` 的无选区路径报告取词结果，撰写入口独立。`AppModel` 把唯一语音键接到翻译任务，旧独立语音翻译字段保留但不参与注册和冲突检查。撰写窗改用 Workspace 取得来源应用，交付时仍以 AX 核验前台。调试构建的原生窗口探针各测三次，从调用撰写入口到首次窗口可见由 114–118 ms 降至 25–30 ms。`ComposeController.toggle` 自检覆盖同步显示与收起。正式包性能、物理快捷键和真实输入框交付按 [真机走查](release/NATIVE-WALKTHROUGH.md) 验收。
 
-2026-12-04 撰写键迁移：旧版撰写键默认留空，靠划词键无选区时打开撰写窗；这条兜底删除后，`Settings::load` 对没有 `hotkeyDefaultsV2` 标记的旧文件把空撰写键补成 ⌥A（已被占用则不补），置标记并写回，只跑一次。`legacy_empty_compose_hotkey_migrates_once`、`legacy_migration_skips_an_occupied_key` 覆盖；`cargo test --workspace`、clippy、fmt 通过。
+2026-12-04 快捷键一次性重置：`Settings::load` 对 `hotkeyDefaultsVersion` 低于 `HOTKEY_DEFAULTS_VERSION`（=1）的旧文件把划词、闪电替换、撰写、截图、语音五个键换成新默认（含自定义过的），去掉 v0.2.59 写入的 `hotkeyDefaultsV2` 标记，置版本并写回，只跑一次。取代 v0.2.59 只补空撰写键的迁移（老用户键位没变过来）。`legacy_hotkeys_reset_to_new_defaults_once` 覆盖；`cargo test --workspace`、clippy、fmt 通过。
+
+2026-12-04 咖啡色强调色统一：`coffeeTint()` 加在设置、历史、引导、快速面板与浮窗的根视图；固定按钮改用咖啡色实心样式，录音图标改用 `.tint`，代码里不再有 `accentColor`。`verify.sh test` 511 项通过。焦点环、菜单高亮跟随系统强调色，不受影响。
 
 2026-12-04 删除语音整理（V3）：唯一语音键松开后固定翻译，同语言整理已无入口，整条删除。`umuo-core::voice` 去掉 `VoiceTask` 与整理指令，`build_system_prompt` / `build_request` 只生成翻译指令，保真与防注入规则不变；`VoiceRequest::tidy`、`VoiceOutput::task`、会话状态机的 `Input::Press::task` / `Effect::PostProcess::task` 与 FFI 的 `VoiceTask` 一并删除，`VoiceOutput::output_lang` 收紧为必有的目标语言码。历史库不存任务字段，旧整理记录仍是 `voice` 场景的普通行，不需要迁移。Swift 端 `VoiceController.press()` / `release()` 不再带任务，浮层后处理阶段统一显示 `voice.translating`，删除九种语言的 `voice.postProcessing`；`umuo_ffi.swift` 由 `build-core.sh` 重新生成。只测整理的用例删除，取消、失败、空结果、历史等用例改用翻译。`cargo test --workspace` 通过 450 项（core 补一条「源语言未知不编造」），clippy 与 fmt 通过；`verify.sh test` 通过 511 项 Swift 测试。`--selftest` 未跑；真机按住 Fn 的翻译交付按 [真机走查](release/NATIVE-WALKTHROUGH.md) 复验。
 
