@@ -23,12 +23,11 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Lõi Rust dùng chung 
 
 | Tính năng | Phím tắt mặc định | Mô tả |
 | --- | --- | --- |
-| Dịch đoạn chọn | ⌃⌃ | Chọn văn bản, bản dịch hiện trong bảng nổi cạnh con trỏ |
-| Thay tức thì | ⌥⌥ | Thay văn bản trong ô nhập bằng bản dịch ngay tại chỗ |
-| Dịch văn bản | ⌃⌃ khi chưa chọn gì | Mở cửa sổ nhập nhỏ: gõ, dịch, rồi sao chép hoặc dán trở lại |
-| Dịch ảnh chụp màn hình | ⌥⌘O | Kéo chọn vùng màn hình, Apple Vision nhận dạng chữ ngay trên Mac rồi dịch |
-| Nhập bằng giọng nói | Giữ Fn | Nói xong, lời nói được chỉnh thành văn bản gọn gàng và ghi vào ô nhập |
-| Dịch giọng nói | Giữ ⌘ phải | Nói xong, lời nói được dịch sang ngôn ngữ đích và ghi vào ô nhập |
+| Dịch đoạn chọn | ⌥D | Chọn văn bản, bản dịch hiện trong bảng nổi cạnh con trỏ |
+| Thay tức thì | ⇧⇧ | Thay văn bản trong ô nhập bằng bản dịch ngay tại chỗ |
+| Dịch văn bản | ⌥A | Mở cửa sổ nhập nhỏ: gõ, dịch, rồi sao chép hoặc dán trở lại |
+| Dịch ảnh chụp màn hình | ⌥S | Kéo chọn vùng màn hình, Apple Vision nhận dạng chữ ngay trên Mac rồi dịch |
+| Nhập bằng giọng nói | Giữ Fn | Nói xong, lời nói được dịch sang ngôn ngữ đích và ghi vào ô nhập |
 
 Mọi phím tắt đều đổi được trong Cài đặt. umuo miễn phí; bạn dùng khóa API của riêng mình, mô hình trả phí do nhà cung cấp tính tiền trực tiếp.
 
@@ -43,8 +42,8 @@ Sau mỗi lần cập nhật, macOS sẽ hỏi bạn một lần để cho phiê
 ## Bắt đầu
 
 1. Mở umuo, chọn nhà cung cấp trong Cài đặt › Công cụ dịch và lưu khóa API. Với mô hình cục bộ, nhập điểm cuối và tên mô hình.
-2. Cấp quyền theo hướng dẫn: **Trợ năng** (đọc và ghi văn bản) và **Giám sát đầu vào** (⌃⌃, ⌥⌥ cùng các phím tắt giọng nói Fn, ⌘ phải). Dịch ảnh chụp màn hình cần thêm **Ghi màn hình**, giọng nói cần thêm **Micrô**.
-3. Chọn văn bản trong bất kỳ ứng dụng nào và nhấn Control hai lần (⌃⌃).
+2. Cấp quyền theo hướng dẫn: **Trợ năng** (đọc và ghi văn bản) và **Giám sát đầu vào** (nhấn Shift hai lần, giữ Fn). Dịch ảnh chụp màn hình cần thêm **Ghi màn hình**, giọng nói cần thêm **Micrô**.
+3. Chọn văn bản trong bất kỳ ứng dụng nào và nhấn Option+D (⌥D).
 
 Lần đầu dùng giọng nói, umuo tải về từ Hugging Face một mô hình chuyển giọng nói thành chữ khoảng 560 MB, chạy ngay trên máy.
 
@@ -53,7 +52,7 @@ Nếu đã cài [PopClip](https://www.popclip.app/) (2024.12+), chạy `open scr
 ## Quyền riêng tư
 
 - Khóa API của mô hình chỉ lưu trong Chuỗi khóa hệ thống. Yêu cầu đi thẳng từ máy bạn tới điểm cuối bạn cấu hình; máy chủ của umuo không bao giờ nhận được nội dung hay khóa của bạn.
-- Bản ghi âm được chuyển thành chữ ngay trên máy và xóa ngay sau đó; âm thanh không bao giờ được tải lên. Việc chỉnh gọn và dịch dùng mô hình văn bản bạn cấu hình, nên với mô hình đám mây, văn bản đã chuyển sẽ được gửi tới nhà cung cấp đó.
+- Bản ghi âm được chuyển thành chữ ngay trên máy và xóa ngay sau đó; âm thanh không bao giờ được tải lên. Việc dịch dùng mô hình văn bản bạn cấu hình, nên với mô hình đám mây, văn bản đã chuyển sẽ được gửi tới nhà cung cấp đó.
 - Lịch sử dịch nằm trên máy bạn; bạn có thể tìm kiếm, xóa, đặt số ngày lưu giữ hoặc tắt hẳn.
 - Mặc định không thu thập dữ liệu đo lường nội dung.
 

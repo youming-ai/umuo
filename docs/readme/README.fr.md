@@ -23,12 +23,11 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Cœur partagé en Rust
 
 | Fonction | Raccourci par défaut | Description |
 | --- | --- | --- |
-| Traduction de la sélection | ⌃⌃ | Sélectionnez du texte : la traduction s’affiche dans un panneau près du pointeur |
-| Remplacement éclair | ⌥⌥ | Remplace directement le texte du champ par sa traduction |
-| Fenêtre de saisie | ⌃⌃ sans sélection | Ouvre une petite fenêtre : tapez, traduisez, puis copiez ou recollez |
-| Capture d’écran | ⌥⌘O | Sélectionnez une zone de l’écran : Apple Vision la reconnaît sur votre Mac, puis elle est traduite |
-| Dictée | Maintenir Fn | Parlez : un texte propre et fluide est écrit dans le champ de saisie |
-| Traduction vocale | Maintenir ⌘ droite | Parlez : la traduction dans la langue cible est écrite dans le champ de saisie |
+| Traduction de la sélection | ⌥D | Sélectionnez du texte : la traduction s’affiche dans un panneau près du pointeur |
+| Remplacement éclair | ⇧⇧ | Remplace directement le texte du champ par sa traduction |
+| Fenêtre de saisie | ⌥A | Ouvre une petite fenêtre : tapez, traduisez, puis copiez ou recollez |
+| Capture d’écran | ⌥S | Sélectionnez une zone de l’écran : Apple Vision la reconnaît sur votre Mac, puis elle est traduite |
+| Dictée | Maintenir Fn | Parlez : la traduction dans la langue cible est écrite dans le champ de saisie |
 
 Tous les raccourcis se modifient dans les Réglages. umuo est gratuit ; il utilise votre propre clé de modèle, et les fournisseurs payants vous facturent directement.
 
@@ -43,8 +42,8 @@ Après chaque mise à jour, macOS vous demande une fois d’autoriser la nouvell
 ## Prise en main
 
 1. Ouvrez umuo, choisissez un fournisseur dans Réglages › Moteurs et enregistrez votre clé API. Pour un modèle local, saisissez le point de terminaison et le nom du modèle.
-2. Accordez les autorisations demandées : **Accessibilité** (lecture et réécriture du texte) et **Surveillance de l’entrée** (⌃⌃, ⌥⌥ et les raccourcis vocaux Fn et ⌘ droite). La capture d’écran requiert aussi **Enregistrement de l’écran**, et la voix le **Micro**.
-3. Sélectionnez du texte dans n’importe quelle app et appuyez deux fois sur Contrôle (⌃⌃).
+2. Accordez les autorisations demandées : **Accessibilité** (lecture et réécriture du texte) et **Surveillance de l’entrée** (appui double sur Maj, appui prolongé sur Fn). La capture d’écran requiert aussi **Enregistrement de l’écran**, et la voix le **Micro**.
+3. Sélectionnez du texte dans n’importe quelle app et appuyez sur Option+D (⌥D).
 
 À la première utilisation de la voix, umuo télécharge depuis Hugging Face un modèle de transcription local d’environ 560 Mo.
 
@@ -53,7 +52,7 @@ Si [PopClip](https://www.popclip.app/) (2024.12+) est installé, lancez `open sc
 ## Confidentialité
 
 - Les clés de modèle sont stockées uniquement dans le Trousseau du système ; les requêtes partent directement de votre Mac vers le point de terminaison configuré, et les serveurs d’umuo ne voient jamais ni vos contenus ni vos clés.
-- Les enregistrements vocaux sont transcrits sur votre Mac puis supprimés aussitôt ; l’audio n’est jamais envoyé. La reformulation et la traduction utilisent le modèle de texte que vous avez configuré : avec un modèle cloud, le texte transcrit est envoyé à ce fournisseur.
+- Les enregistrements vocaux sont transcrits sur votre Mac puis supprimés aussitôt ; l’audio n’est jamais envoyé. La traduction utilise le modèle de texte que vous avez configuré : avec un modèle cloud, le texte transcrit est envoyé à ce fournisseur.
 - L’historique des traductions reste sur votre Mac : vous pouvez y rechercher, supprimer des entrées, fixer une durée de conservation ou le désactiver.
 - Aucune télémétrie du contenu par défaut.
 

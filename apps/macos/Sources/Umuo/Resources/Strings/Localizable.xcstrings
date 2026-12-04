@@ -5860,55 +5860,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "改完会立刻保存。之后在「设置 → 通用」（目标语言）和「设置 → 翻译」（第二目标语言）里随时能改。"
+            "value": "改完会立刻保存。之后随时可在「设置 → 翻译」里修改这两种语言。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "改完會立刻儲存。之後在「設定 → 一般」（目標語言）與「設定 → 翻譯」（第二目標語言）裡隨時能改。"
+            "value": "改完會立刻儲存。之後隨時可在「設定 → 翻譯」裡修改這兩種語言。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved immediately. Change them any time under Settings → General (target language) and Settings → Translation (second target language)."
+            "value": "Changes are saved immediately. Both languages can be changed any time in Settings → Translation."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "変更はすぐ保存されます。後から「設定 → 一般」（訳文の言語）と「設定 → 翻訳」（第二の訳文言語）でいつでも変えられます。"
+            "value": "変更はすぐ保存されます。どちらの言語も「設定 → 翻訳」でいつでも変更できます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "바로 저장됩니다. 나중에 「설정 → 일반」(목표 언어)과 「설정 → 번역」(두 번째 목표 언어)에서 언제든지 바꿀 수 있습니다."
+            "value": "바로 저장됩니다. 두 언어 모두 설정 → 번역에서 언제든지 바꿀 수 있습니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enregistré aussitôt. Modifiable à tout moment dans Réglages → Général (langue cible) et Réglages → Traduction (deuxième langue cible)."
+            "value": "Les modifications sont enregistrées immédiatement. Vous pouvez changer les deux langues dans Réglages → Traduction."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird sofort gesichert. Jederzeit änderbar unter Einstellungen → Allgemein (Zielsprache) und Einstellungen → Übersetzung (zweite Zielsprache)."
+            "value": "Änderungen werden sofort gespeichert. Beide Sprachen lassen sich unter Einstellungen → Übersetzung ändern."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se guarda al instante. Puedes cambiarlos cuando quieras en Ajustes → General (idioma de destino) y Ajustes → Traducción (segundo idioma de destino)."
+            "value": "Los cambios se guardan al instante. Puedes cambiar ambos idiomas en Ajustes → Traducción."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Được lưu ngay. Đổi bất cứ lúc nào trong Cài đặt → Chung (ngôn ngữ đích) và Cài đặt → Dịch (ngôn ngữ đích thứ hai)."
+            "value": "Thay đổi được lưu ngay. Bạn có thể đổi cả hai ngôn ngữ trong Cài đặt → Dịch."
           }
         }
       }
@@ -7338,55 +7338,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "说话后将原语言文字或译文写入输入框"
+            "value": "按住说话，松开后自动翻译并填入输入框"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "說話後將原語言文字或譯文寫入輸入框"
+            "value": "按住說話，放開後自動翻譯並填入輸入框"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speak to enter text in the original or target language"
+            "value": "Hold to speak, then release to translate and enter the result"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "話した内容を元の言語または翻訳先の言語で入力します"
+            "value": "押したまま話し、離すと自動で翻訳して入力します"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "말한 내용을 원래 언어 또는 번역으로 입력란에 써넣습니다"
+            "value": "누른 채 말하고 떼면 자동으로 번역해 입력합니다"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parlez pour saisir du texte dans la langue d’origine ou la langue cible"
+            "value": "Maintenez pour parler, puis relâchez pour traduire et insérer le résultat"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprechen – Text in Originalsprache oder Übersetzung landet im Eingabefeld"
+            "value": "Zum Sprechen gedrückt halten, zum Übersetzen und Einfügen loslassen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Habla para escribir el texto en el idioma original o traducido"
+            "value": "Mantén pulsado para hablar y suelta para traducir e insertar el resultado"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nói để nhập văn bản bằng ngôn ngữ gốc hoặc ngôn ngữ đích"
+            "value": "Giữ phím để nói, rồi thả ra để dịch và chèn kết quả"
           }
         }
       }
@@ -16915,6 +16915,65 @@
       },
       "comment": "placeholders: name"
     },
+    "prefs.hotkey.edit": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录制新的快捷键"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄製新的快速鍵"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record a new shortcut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいショートカットを記録"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 단축키 기록"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer un nouveau raccourci"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Tastenkürzel aufzeichnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabar un atajo nuevo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi phím tắt mới"
+          }
+        }
+      }
+    },
     "prefs.hotkey.noModifier": {
       "extractionState": "manual",
       "localizations": {
@@ -18574,55 +18633,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连按修饰键及 Fn、右 Command 语音快捷键需要这项权限。授权后回到这里即可生效，不用重启。"
+            "value": "连按修饰键和按住 Fn 说话需要这项权限。授权后回到这里即可生效。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "連按修飾鍵及 Fn、右 Command 語音快速鍵需要這項權限。授權後回到這裡即可生效，無需重新啟動。"
+            "value": "連按修飾鍵和按住 Fn 說話需要這項權限。授權後回到這裡即可生效。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Needed for double-tap shortcuts and the Fn and right Command voice shortcuts. Takes effect when you return here."
+            "value": "Needed for double-tap shortcuts and hold-to-speak with Fn. Takes effect when you return here."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "修飾キーの連打と、Fn や右 Command を使う音声ショートカットに必要です。許可した後ここに戻ると有効になります。"
+            "value": "修飾キーの連打と、Fn を押したまま話す機能に必要です。許可した後ここに戻ると有効になります。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "보조 키 두 번 누르기와 Fn·오른쪽 Command 음성 단축키에 필요합니다. 허용한 뒤 여기로 돌아오면 바로 적용되며 다시 시작할 필요가 없습니다."
+            "value": "보조 키를 연속으로 누르거나 Fn을 누른 채 말하려면 필요합니다. 권한을 허용하고 돌아오면 적용됩니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nécessaire pour les raccourcis en double appui et les raccourcis vocaux Fn et ⌘ droite. Effectif dès votre retour ici, sans relance."
+            "value": "Requis pour les raccourcis par double pression et pour parler en maintenant Fn. Prend effet à votre retour."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nötig für doppelt gedrückte Sondertasten sowie die Sprachkürzel Fn und rechte Befehlstaste. Gilt, sobald du hierher zurückkehrst – ohne Neustart."
+            "value": "Erforderlich für doppeltes Antippen von Sondertasten und zum Sprechen mit gedrückter Fn-Taste. Wird bei der Rückkehr wirksam."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Necesario para los atajos de modificador doble y los atajos de voz con Fn y ⌘ derecha. Se aplica al volver aquí, sin reiniciar."
+            "value": "Se necesita para los atajos de doble pulsación y para hablar manteniendo Fn. Se aplica al volver aquí."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cần cho phím tắt nhấn đúp phím bổ trợ và phím tắt giọng nói Fn, ⌘ phải. Có hiệu lực khi bạn quay lại đây, không cần khởi động lại."
+            "value": "Cần cho phím tắt nhấn đúp phím bổ trợ và giữ Fn để nói. Có hiệu lực khi bạn quay lại đây."
           }
         }
       }
@@ -20581,55 +20640,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "语言规则"
+            "value": "翻译语言"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "語言規則"
+            "value": "翻譯語言"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Language rules"
+            "value": "Translation languages"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "言語のルール"
+            "value": "翻訳言語"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "언어 규칙"
+            "value": "번역 언어"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Règles de langue"
+            "value": "Langues de traduction"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprachregeln"
+            "value": "Übersetzungssprachen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reglas de idioma"
+            "value": "Idiomas de traducción"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quy tắc ngôn ngữ"
+            "value": "Ngôn ngữ dịch"
           }
         }
       }
@@ -20699,55 +20758,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "原文已经是目标语言时，改翻成这种语言。"
+            "value": "原文已经是目标语言时改译成这一项。例如，目标是英文时，英文原文会译成这里选的语言。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "原文已經是目標語言時，改翻成這種語言。"
+            "value": "原文已是目標語言時改譯成這一項。例如，目標是英文時，英文原文會譯成這裡選的語言。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Used when the text is already in your target language."
+            "value": "If the text is already in the target language, it is translated into this one. For example, if the target is English, English text is translated into the language selected here."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "原文がすでに訳文の言語のときに、こちらへ訳します。"
+            "value": "原文が翻訳先の言語と同じ場合に使います。例えば翻訳先が英語なら、英語の原文はここで選んだ言語に翻訳します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "원문이 이미 목표 언어이면 이 언어로 번역합니다."
+            "value": "원문이 목표 언어와 같을 때 이 언어로 번역합니다. 예를 들어 목표 언어가 영어면 영어 원문은 여기서 선택한 언어로 번역됩니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Utilisée quand le texte est déjà dans votre langue cible."
+            "value": "Si le texte est déjà dans la langue cible, il est traduit dans celle-ci. Par exemple, si la langue cible est l’anglais, un texte anglais sera traduit dans la langue choisie ici."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wird genutzt, wenn der Text schon in deiner Zielsprache ist."
+            "value": "Ist der Text bereits in der Zielsprache, wird er in diese Sprache übersetzt. Ist Englisch etwa die Zielsprache, wird englischer Text in die hier gewählte Sprache übersetzt."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se usa cuando el texto ya está en tu idioma de destino."
+            "value": "Si el texto ya está en el idioma de destino, se traduce a este idioma. Por ejemplo, si el destino es inglés, el texto en inglés se traduce al idioma elegido aquí."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dùng khi văn bản đã ở sẵn ngôn ngữ đích."
+            "value": "Nếu văn bản đã ở ngôn ngữ đích, văn bản sẽ được dịch sang ngôn ngữ này. Ví dụ, nếu đích là tiếng Anh, văn bản tiếng Anh sẽ được dịch sang ngôn ngữ chọn ở đây."
           }
         }
       }
@@ -20817,55 +20876,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选中文字时显示译文或词卡。没有选区时打开撰写窗。"
+            "value": "选中文字时显示译文或词卡。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "選取文字時顯示譯文或詞卡。沒有選取範圍時開啟撰寫視窗。"
+            "value": "選取文字時顯示譯文或詞卡。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shows a translation or word card for selected text. With no selection, opens the compose window."
+            "value": "Shows a translation or word card for selected text."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "選択した文字の訳文や単語カードを表示します。選択がない場合は作成ウィンドウを開きます。"
+            "value": "選択した文字の訳文や単語カードを表示します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "텍스트를 선택하면 번역이나 단어 카드를 표시합니다. 선택 영역이 없으면 입력 번역 창을 엽니다."
+            "value": "텍스트를 선택하면 번역이나 단어 카드를 표시합니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Affiche une traduction ou une fiche de mot pour le texte sélectionné. Sans sélection, ouvre la fenêtre de saisie."
+            "value": "Affiche une traduction ou une fiche de mot pour le texte sélectionné."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeigt Übersetzung oder Wortkarte für markierten Text. Ohne Markierung öffnet sich das Eingabefenster."
+            "value": "Zeigt eine Übersetzung oder Wortkarte für markierten Text."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muestra la traducción o una ficha de palabra del texto seleccionado. Sin selección, abre la ventana de escritura."
+            "value": "Muestra la traducción o una ficha de palabra del texto seleccionado."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hiện bản dịch hoặc thẻ từ cho văn bản được chọn. Khi không chọn gì, mở cửa sổ nhập."
+            "value": "Hiển thị bản dịch hoặc thẻ từ cho văn bản đã chọn."
           }
         }
       }
@@ -20935,55 +20994,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在输入框里按下：选中的文字被替换成译文；没选中就替换整个输入框。"
+            "value": "有选区时，只用译文替换选中文字。无选区时，替换整个可编辑输入框的内容。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在輸入框裡按下：選取的文字被取代成譯文；沒選取就取代整個輸入框。"
+            "value": "有選取範圍時，只用譯文取代選取文字。未選取時，取代整個可編輯輸入框的內容。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In a text field, replaces the selection with its translation, or the whole field if nothing is selected."
+            "value": "Replaces the selected text with its translation. With nothing selected, it replaces the contents of the editable text field."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "入力欄で押すと、選択部分を訳文に置き換えます。選択がなければ欄全体を置き換えます。"
+            "value": "選択した文字を訳文に置き換えます。選択がなければ、編集できる入力欄の内容全体を置き換えます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "입력란에서 누르면 선택한 텍스트를 번역으로 바꾸고, 선택이 없으면 입력란 전체를 바꿉니다."
+            "value": "선택한 텍스트를 번역으로 바꿉니다. 선택한 텍스트가 없으면 편집 가능한 입력란의 전체 내용을 바꿉니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans un champ de texte, remplace la sélection par sa traduction, ou tout le champ si rien n’est sélectionné."
+            "value": "Remplace le texte sélectionné par sa traduction. Sans sélection, remplace tout le contenu du champ modifiable."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Eingabefeld drücken: Markierter Text wird durch die Übersetzung ersetzt, ohne Markierung das ganze Feld."
+            "value": "Ersetzt den markierten Text durch die Übersetzung. Ohne Markierung wird der gesamte Inhalt des bearbeitbaren Eingabefelds ersetzt."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En un campo de texto, reemplaza la selección por su traducción, o todo el campo si no hay nada seleccionado."
+            "value": "Reemplaza el texto seleccionado por su traducción. Si no hay nada seleccionado, reemplaza todo el contenido del campo editable."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trong ô nhập: thay đoạn chọn bằng bản dịch, hoặc thay cả ô nếu không chọn gì."
+            "value": "Thay văn bản đã chọn bằng bản dịch. Nếu không chọn gì, thay toàn bộ nội dung của ô nhập có thể chỉnh sửa."
           }
         }
       }
@@ -21283,124 +21342,6 @@
         }
       }
     },
-    "prefs.voice.tidy": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "语音输入"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "語音輸入"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dictate"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "音声入力"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "음성 입력"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dictée"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spracheingabe"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dictado"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhập bằng giọng nói"
-          }
-        }
-      }
-    },
-    "prefs.voice.tidyHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按住说话，松开后整理成通顺的同语言文字"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按住說話，放開後整理成通順的同語言文字"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hold and speak; on release, your words are cleaned up in the same language"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "押したまま話し、離すと同じ言語のまま読みやすく整えます"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "누른 채 말하고 떼면 같은 언어의 매끄러운 문장으로 다듬습니다"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maintenez et parlez ; au relâchement, vos propos sont reformulés dans la même langue"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Halten und sprechen; beim Loslassen wird daraus sauberer Text in derselben Sprache"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mantén pulsado y habla; al soltar, tus palabras se pulen en el mismo idioma"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Giữ và nói; khi thả ra, lời nói được chỉnh gọn trong cùng ngôn ngữ"
-          }
-        }
-      }
-    },
     "prefs.voice.translate": {
       "extractionState": "manual",
       "localizations": {
@@ -21466,55 +21407,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按住说话，松开后翻译成目标语言"
+            "value": "按住说话，松开后自动翻译并写回原输入框。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "按住說話，放開後翻譯成目標語言"
+            "value": "按住說話，放開後自動翻譯並寫回原輸入框。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hold and speak; on release, your words are translated into the target language"
+            "value": "Hold to speak. Release to translate and insert the result in the original text field."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "押したまま話し、離すと翻訳先の言語に翻訳します"
+            "value": "押している間に話します。離すと自動で翻訳し、元の入力欄に入力します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "누른 채 말하고 떼면 목표 언어로 번역합니다"
+            "value": "누른 채 말하세요. 떼면 자동으로 번역해 원래 입력란에 넣습니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintenez et parlez ; au relâchement, vos propos sont traduits dans la langue cible"
+            "value": "Maintenez la touche pour parler. Relâchez-la pour traduire et insérer le résultat dans le champ d’origine."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Halten und sprechen; beim Loslassen wird in die Zielsprache übersetzt"
+            "value": "Zum Sprechen gedrückt halten. Beim Loslassen wird die Übersetzung in das ursprüngliche Eingabefeld eingefügt."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantén pulsado y habla; al soltar, tus palabras se traducen al idioma de destino"
+            "value": "Mantén pulsado para hablar. Al soltar, se traduce y se inserta el resultado en el campo original."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Giữ và nói; khi thả ra, lời nói được dịch sang ngôn ngữ đích"
+            "value": "Giữ phím để nói. Khi thả ra, bản dịch sẽ tự động được chèn vào ô nhập ban đầu."
           }
         }
       }
@@ -24541,55 +24482,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "整理或翻译失败，已保留转写原文。"
+            "value": "翻译失败，已保留转写原文。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "整理或翻譯失敗，已保留轉寫原文。"
+            "value": "翻譯失敗，已保留轉寫原文。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Polishing or translation failed. The transcript is kept below."
+            "value": "Translation failed. The transcript is kept below."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "整形または翻訳に失敗しました。書き起こしはそのまま残しています。"
+            "value": "翻訳に失敗しました。書き起こしはそのまま残しています。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다듬기 또는 번역에 실패했습니다. 받아쓴 원문은 남겨 두었습니다."
+            "value": "번역에 실패했습니다. 받아쓴 원문은 남겨 두었습니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de la reformulation ou de la traduction. La transcription est conservée."
+            "value": "Échec de la traduction. La transcription est conservée."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufbereiten oder Übersetzen fehlgeschlagen. Das Transkript bleibt erhalten."
+            "value": "Übersetzung fehlgeschlagen. Das Transkript bleibt erhalten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo pulir ni traducir. Se conserva la transcripción."
+            "value": "No se pudo traducir. Se conserva la transcripción."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chỉnh gọn hoặc dịch thất bại. Bản ghi được giữ bên dưới."
+            "value": "Dịch thất bại. Bản ghi được giữ bên dưới."
           }
         }
       }
@@ -25950,65 +25891,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mở cài đặt Micrô"
-          }
-        }
-      }
-    },
-    "voice.postProcessing": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在整理…"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在整理…"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Polishing…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "整えています…"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다듬는 중…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reformulation…"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wird aufbereitet …"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puliendo…"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đang chỉnh gọn…"
           }
         }
       }

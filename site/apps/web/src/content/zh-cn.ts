@@ -8,7 +8,7 @@ export const zhCn: SiteContent = {
   seo: {
     title: 'umuo — 所见皆可译 | macOS AI 翻译',
     description:
-      'umuo 是 macOS 上的 AI 翻译工具：⌃⌃ 划词翻译、没选文字时 ⌃⌃ 打开输入翻译、⌥⌥ 闪电替换、⌥⌘O 截图翻译。接上自己的 Key（GPT、Claude、Gemini 等）或本地模型即可使用，完全免费，无订阅、无需账号。支持语音输入。',
+      'umuo 是 macOS 上的 AI 翻译工具：⌥D 划词翻译、⌥A 输入翻译、⇧⇧ 闪电替换、⌥S 截图翻译。接上自己的 Key（GPT、Claude、Gemini 等）或本地模型即可使用，完全免费，无订阅、无需账号。按住 Fn 说话，松开即译成目标语言写入。',
     ogLocale: 'zh_CN',
   },
   nav: {
@@ -35,9 +35,9 @@ export const zhCn: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '连按两下 ⌥，再看一遍它是怎么原地换掉的',
+          hint: '连按两下 ⇧，再看一遍它是怎么原地换掉的',
           name: '闪电替换',
-          keys: ['⌥', '⌥'],
+          keys: ['⇧', '⇧'],
           before: '这锅我不背，但碗我可以洗。',
           beforeLang: 'zh-Hans',
           after: 'I won’t take the blame, but I’ll do the dishes.',
@@ -46,9 +46,9 @@ export const zhCn: SiteContent = {
         },
         {
           id: 'read',
-          hint: '连按两下 ⌃，再演一遍划词',
+          hint: '按 ⌥D，再演一遍划词',
           name: '划词翻译',
-          keys: ['⌃', '⌃'],
+          keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
           beforeLang: 'en',
           after: '这会开得还不如去吃个三明治。',
@@ -56,9 +56,9 @@ export const zhCn: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: '截图没法在网页里试，装好在 Mac 上按 ⌥⌘O 框一块就行',
+          hint: '截图没法在网页里试，装好在 Mac 上按 ⌥S 框一块就行',
           name: '截图翻译',
-          keys: ['⌥', '⌘', 'O'],
+          keys: ['⌥', 'S'],
           before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
           beforeLang: 'en',
           after: '午夜过后，请勿喂食打印机。',
@@ -66,9 +66,9 @@ export const zhCn: SiteContent = {
         },
         {
           id: 'speak',
-          hint: '按住右 ⌘ 开口，松开就译好；想把口水话捋顺成同一种语言，按住 Fn 说',
+          hint: '按住 Fn 开口，松开就译成目标语言写进去',
           name: '语音输入',
-          keys: ['右⌘'],
+          keys: ['Fn'],
           before: '嗯，那个，先喝杯咖啡，再假装有计划。',
           beforeLang: 'zh-Hans',
           after: 'Coffee first. Pretend to have a plan later.',

@@ -1,4 +1,4 @@
-//! 语音后处理：转写文本 → 同语言整理 / 目标语言翻译（PRD §5.7、§5.11）。
+//! 语音后处理：转写文本 → 目标语言译文（PRD §5.7、§5.11）。
 //!
 //! 这一层只做「组装」：指令在 `umuo_core::voice`，供应商、Key、端点、模型与传输
 //! 全部沿用文字翻译的那一套（单一当前模型，不新增语音专用的供应商覆盖）。
@@ -30,8 +30,6 @@ use umuo_core::transport::{self, ChatTarget, StreamOptions};
 use umuo_core::wire::TokenUsage;
 use umuo_core::{lang, prompt, voice};
 
-pub use umuo_core::voice::VoiceTask;
-
 use crate::settings::Settings;
 use crate::translate::{resolve_endpoint, Endpoint};
 use crate::AppCore;
@@ -41,31 +39,18 @@ use crate::AppCore;
 pub struct VoiceRequest {
     /// 转写引擎给出的原文。
     pub transcript: String,
-    /// 整理还是翻译。
-    pub task: VoiceTask,
     /// 用户钉住的源语言码；None 或空白时自动检测（检测不出用母语假设）。
     pub source_lang: Option<String>,
-    /// 显式指定的目标语言码，只对 [`VoiceTask::Translate`] 有意义；
+    /// 显式指定的目标语言码；
     /// None 或空白时按设置的第一/第二目标语言规则选（源 == 第一目标时改用第二目标）。
     pub target_lang: Option<String>,
 }
 
 impl VoiceRequest {
-    /// 同语言整理。
-    pub fn tidy(transcript: impl Into<String>) -> Self {
-        Self {
-            transcript: transcript.into(),
-            task: VoiceTask::Tidy,
-            source_lang: None,
-            target_lang: None,
-        }
-    }
-
     /// 翻译至设置里的目标语言。
     pub fn translate(transcript: impl Into<String>) -> Self {
         Self {
             transcript: transcript.into(),
-            task: VoiceTask::Translate,
             source_lang: None,
             target_lang: None,
         }
@@ -75,16 +60,14 @@ impl VoiceRequest {
 /// 一次成功的语音后处理。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VoiceOutput {
-    /// 做的是哪个任务。
-    pub task: VoiceTask,
     /// 处理后的文本（已去掉首尾空白，非空）。
     pub text: String,
     /// 原转写，供界面并排展示或重做。
     pub transcript: String,
     /// 这次采用的源语言码；检测不出且没有母语假设时为 None。
     pub source_lang: Option<String>,
-    /// 输出语言码：整理时等于源语言（可能为 None），翻译时总是 Some。
-    pub output_lang: Option<String>,
+    /// 输出（目标）语言码。
+    pub output_lang: String,
     /// 供应商显示名。
     pub provider: String,
     /// 供应商 id（历史里按它记，与文字翻译一致）。
@@ -199,7 +182,7 @@ impl AppCore {
 /// 历史里语音记录的场景标识（与 selection / silentReplace / compose / ocr 并列）。
 pub const HISTORY_SCENE: &str = "voice";
 
-/// 把一次语音后处理写进本地历史（PRD §5.9）：原文是转写，结果是整理或译文，场景 [`HISTORY_SCENE`]。
+/// 把一次语音后处理写进本地历史（PRD §5.9）：原文是转写，结果是译文，场景 [`HISTORY_SCENE`]。
 ///
 /// 规则与文字翻译相同：「关闭记录」与隐私模式下一条都不写（[`crate::history::record`] 负责）；
 /// **截断的不写**——历史里的结果会被当成完整结果复制、再利用。不保存音频。
@@ -215,12 +198,8 @@ pub fn record_history(core: &AppCore, output: &VoiceOutput, source_app: Option<S
             source_text: source.to_string(),
             translated_text: output.text.clone(),
             source_lang: output.source_lang.clone(),
-            // 与文字翻译一致存显示名；整理且检测不出语言时留空。
-            target_lang: output
-                .output_lang
-                .as_deref()
-                .map(lang::display_name)
-                .unwrap_or_default(),
+            // 与文字翻译一致存显示名。
+            target_lang: lang::display_name(&output.output_lang),
             provider_id: output.provider_id.clone(),
             model: output.model.clone(),
             style_id: prompt::DEFAULT_STYLE_ID.to_string(),
@@ -233,7 +212,7 @@ pub fn record_history(core: &AppCore, output: &VoiceOutput, source_app: Option<S
     );
 }
 
-/// 对一段转写做整理或翻译。
+/// 把一段转写翻译到目标语言。
 ///
 /// `cancel` 是轮询式取消标志（与文字翻译的 `Ticket::cancel` 同一协议）：
 /// 置位后，未发出的请求不再发出，进行中的请求立刻停下，已经跑完但尚未返回的结果被丢弃，
@@ -279,15 +258,12 @@ async fn process(
 
     let (source, output) = resolve_languages(request, transcript, &settings);
     let source_name = source.as_deref().map(lang::display_name);
-    let output_name = output
-        .as_deref()
-        .map(lang::display_name)
-        .unwrap_or_default();
+    let output_name = lang::display_name(&output);
     let vars = prompt::PromptVars {
         source_lang: source_name.as_deref(),
         target_lang: &output_name,
     };
-    let chat = voice::build_request(request.task, &vars, transcript);
+    let chat = voice::build_request(&vars, transcript);
 
     // 第一个检查点：Keychain 读取期间按下的 Esc 也要生效，不发出请求。
     if cancel.load(Ordering::Relaxed) {
@@ -297,7 +273,7 @@ async fn process(
     let options = StreamOptions {
         timeout: transport::DEFAULT_TIMEOUT,
         cancel: Some(cancel),
-        // 整理的 Prompt 允许输出空（原文只有口头语）：空流交给下面判成 EmptyResult。
+        // Prompt 允许输出空（原文只有口头语）：空流交给下面判成 EmptyResult。
         allow_empty: true,
     };
     // 不切分：语音转写远小于任何当前模型的上下文。不逐字推送：结果要整段核验后才算数。
@@ -322,14 +298,11 @@ async fn process(
     }
 
     let text = voice::normalize_output(&outcome.text).ok_or(VoiceFailureKind::EmptyResult)?;
-    if request.task == VoiceTask::Translate
-        && echoes_source(text, transcript, source.as_deref(), output.as_deref())
-    {
+    if echoes_source(text, transcript, source.as_deref(), &output) {
         return Err(VoiceFailureKind::Untranslated);
     }
 
     Ok(VoiceOutput {
-        task: request.task,
         text: text.to_string(),
         transcript: request.transcript.clone(),
         source_lang: source,
@@ -346,14 +319,13 @@ async fn process(
 
 /// 源语言与输出语言码。
 ///
-/// 源语言：钉住的 > 自动检测 > 母语假设。输出语言：整理时等于源语言；
-/// 翻译时显式指定 > 设置的目标语言规则（与文字翻译同一份 [`lang::resolve_target`]，
+/// 源语言：钉住的 > 自动检测 > 母语假设。输出语言：显式指定 > 设置的目标语言规则（与文字翻译同一份 [`lang::resolve_target`]，
 /// 源 == 第一目标时改用第二目标，免得「中译中」把原文原样交回来）。
 fn resolve_languages(
     request: &VoiceRequest,
     transcript: &str,
     settings: &Settings,
-) -> (Option<String>, Option<String>) {
+) -> (Option<String>, String) {
     let pinned = request
         .source_lang
         .as_deref()
@@ -363,16 +335,13 @@ fn resolve_languages(
         Some(code) => Some(code.to_string()),
         None => lang::assume_source(lang::detect(transcript), &settings.native_lang),
     };
-    let output = match request.task {
-        VoiceTask::Tidy => source.clone(),
-        VoiceTask::Translate => Some(lang::resolve_target(
-            request.target_lang.as_deref(),
-            None,
-            source.as_deref(),
-            &settings.target_lang,
-            Some(&settings.secondary_target_lang),
-        )),
-    };
+    let output = lang::resolve_target(
+        request.target_lang.as_deref(),
+        None,
+        source.as_deref(),
+        &settings.target_lang,
+        Some(&settings.secondary_target_lang),
+    );
     (source, output)
 }
 
@@ -380,8 +349,8 @@ fn resolve_languages(
 ///
 /// 只认「去掉首尾空白后完全相同」：这是最确定的「没翻译」信号，不会误伤正常译文。
 /// 源语言与目标语言本就相同时（用户显式这么选），相同输出是合理的，不拦。
-fn echoes_source(text: &str, transcript: &str, source: Option<&str>, output: Option<&str>) -> bool {
-    if let (Some(source), Some(output)) = (source, output) {
+fn echoes_source(text: &str, transcript: &str, source: Option<&str>, output: &str) -> bool {
+    if let Some(source) = source {
         if lang::same_language(source, output) {
             return false;
         }

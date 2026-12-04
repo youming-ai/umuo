@@ -8,7 +8,7 @@ export const ja: SiteContent = {
   seo: {
     title: 'umuo — 読む・書く・話すを翻訳 | Mac AI 翻訳',
     description:
-      'umuo は macOS 向けの AI 翻訳アプリ。⌃⌃ で選択範囲を翻訳、何も選択していなければ ⌃⌃ で入力翻訳、⌥⌥ で入力欄をその場で置き換え、⌥⌘O でスクリーンショット翻訳。自分の API キー（GPT、Claude、Gemini など）やローカルモデルでそのまま使え、完全無料でサブスクリプションもアカウントも不要です。音声入力にも対応しています。',
+      'umuo は macOS 向けの AI 翻訳アプリ。⌥D で選択範囲を翻訳、⌥A で入力翻訳、⇧⇧ で入力欄をその場で置き換え、⌥S でスクリーンショット翻訳。自分の API キー（GPT、Claude、Gemini など）やローカルモデルでそのまま使え、完全無料でサブスクリプションもアカウントも不要です。Fn を押したまま話せば、離すと訳文が入力されます。',
     ogLocale: 'ja_JP',
   },
   nav: {
@@ -35,9 +35,9 @@ export const ja: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '⌥ を 2 回押すと、その場で入れ替わる様子をもう一回見られます',
+          hint: '⇧ を 2 回押すと、その場で入れ替わる様子をもう一回見られます',
           name: '瞬間置換',
-          keys: ['⌥', '⌥'],
+          keys: ['⇧', '⇧'],
           before: '責任は取れないけど、皿洗いなら任せて。',
           beforeLang: 'ja',
           after: 'I won’t take the blame, but I’ll do the dishes.',
@@ -46,9 +46,9 @@ export const ja: SiteContent = {
         },
         {
           id: 'read',
-          hint: '⌃ を 2 回押すと、選択翻訳をもう一回再生します',
+          hint: '⌥D を押すと、選択翻訳をもう一回再生します',
           name: '選択翻訳',
-          keys: ['⌃', '⌃'],
+          keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
           beforeLang: 'en',
           after: 'この会議、サンドイッチでも食べてた方がマシだった。',
@@ -56,9 +56,9 @@ export const ja: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'スクショは Mac 上で ⌥⌘O を押して囲むと試せます',
+          hint: 'スクショは Mac 上で ⌥S を押して囲むと試せます',
           name: 'スクショ翻訳',
-          keys: ['⌥', '⌘', 'O'],
+          keys: ['⌥', 'S'],
           before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
           beforeLang: 'en',
           after: '午前0時を過ぎたら、プリンターに餌を与えないでください。',
@@ -66,9 +66,9 @@ export const ja: SiteContent = {
         },
         {
           id: 'speak',
-          hint: '右 ⌘ を押しながら話し、離すと訳文に。同じ言語のまま整えたいときは Fn を押しながら話す',
+          hint: 'Fn を押しながら話し、離すと翻訳先の言語で入力されます',
           name: '音声入力',
-          keys: ['右⌘'],
+          keys: ['Fn'],
           before: 'えーと、まずコーヒー。それから計画があるふりをしよう。',
           beforeLang: 'ja',
           after: 'Coffee first. Pretend to have a plan later.',

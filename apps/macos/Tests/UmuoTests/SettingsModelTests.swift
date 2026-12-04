@@ -566,17 +566,15 @@ struct HotkeyEditorTests {
         // 语音键撞上翻译入口：不存
         #expect(model.hotkeys.commit(HotkeyCenter.voiceField, "Option+D") == nil)
         #expect(model.hotkeys.errors[HotkeyCenter.voiceField] != nil)
-        // 两个语音键互撞也不存
-        #expect(model.hotkeys.commit(HotkeyCenter.voiceTranslateField, "Alt+Cmd+V") == nil)
         // 按住说话不能用连按两下修饰键
         #expect(model.hotkeys.commit(HotkeyCenter.voiceField, "Ctrl Ctrl") == nil)
         #expect(model.hotkeys.errors[HotkeyCenter.voiceField] == model.t("prefs.hotkey.comboOnly"))
         #expect(backend.patches.isEmpty)
         // 合法的组合键照常保存
-        let pending = model.hotkeys.commit(HotkeyCenter.voiceTranslateField, "Ctrl+Alt+T")
+        let pending = model.hotkeys.commit(HotkeyCenter.voiceField, "Ctrl+Alt+T")
         #expect(pending != nil)
         try? await pending?.value
-        #expect(backend.patches.last == [HotkeyCenter.voiceTranslateField: .string("Ctrl+Alt+T")])
+        #expect(backend.patches.last == [HotkeyCenter.voiceField: .string("Ctrl+Alt+T")])
     }
 
     @Test func 清空存空串_先结束录制_那一行不再提示() async {

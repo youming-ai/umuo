@@ -4,6 +4,8 @@ import SwiftUI
 
 /// 设置详情：系统分组表单与固定标题，导航由左侧边栏负责。状态全在 `SettingsModel` 里。
 struct SettingsPane: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
     @Bindable var model: SettingsModel
     let tab: SettingsTab
     var updater: AppUpdater? = nil
@@ -32,6 +34,7 @@ struct SettingsPane: View {
                     }
                 }
                 .formStyle(.grouped)
+                .tint(CoffeeColor.buttonTint(in: scheme, contrast: contrast))
             } else {
                 loading
             }
@@ -130,12 +133,15 @@ final class SettingsPaneController: NSSplitViewController {
 
 /// 系统侧栏列表保留原生选中、方向键导航与 VoiceOver 行语义。
 private struct SettingsSidebar: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
     @Bindable var model: SettingsModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("umuo", systemImage: "character.bubble")
                 .font(.title3.weight(.semibold))
+                .foregroundStyle(CoffeeColor.buttonTint(in: scheme, contrast: contrast) ?? .primary)
                 .padding(.horizontal, 18).padding(.top, 22)
             List(selection: Binding(get: { model.tab }, set: { if let tab = $0 { model.tab = tab } })) {
                 ForEach(SettingsTab.allCases, id: \.self) { tab in
@@ -154,6 +160,7 @@ private struct SettingsSidebar: View {
                 }
             }
             .listStyle(.sidebar)
+            .tint(CoffeeColor.buttonTint(in: scheme, contrast: contrast))
         }
     }
 }

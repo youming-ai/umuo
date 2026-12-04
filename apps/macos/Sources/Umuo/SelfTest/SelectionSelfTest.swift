@@ -145,8 +145,8 @@ enum SelectionSelfTest {
         } catch {
             let expected = switch error {
             case .notWritable, .noSelection: true
-            case let .other(text): ["error.secureInput", "error.targetChanged"].contains(text.key)
-            case .permissionDenied, .blocked, .emptyPanelSelection: false
+            case let .other(text): ["error.secureInput", "error.targetChanged", "error.fieldUnreadable"].contains(text.key)
+            case .permissionDenied, .blocked: false
             }
             check("readFocusText", expected, "没有可翻译的焦点文本：\(error)")
         }

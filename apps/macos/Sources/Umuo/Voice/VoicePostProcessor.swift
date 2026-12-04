@@ -2,7 +2,7 @@ import Foundation
 import os
 import UmuoCore
 
-/// 语音后处理的正式实现：调 Rust 的 `Engine.startVoice`（整理或翻译，复用当前文字模型、Key 与取消协议）。
+/// 语音后处理的正式实现：调 Rust 的 `Engine.startVoice`（翻译到目标语言，复用当前文字模型、Key 与取消协议）。
 ///
 /// 与文字翻译同一套约定：在后台同步启动、立即拿到句柄，结果经 sink 在 tokio 工作线程上回来，
 /// 这里只 resume 一个 continuation，不 `DispatchQueue.main.sync`。Esc / 新会话顶掉旧会话时状态机发
@@ -29,7 +29,7 @@ final class EngineVoicePostProcessor: VoicePostProcessing {
         self.locale = locale
     }
 
-    func run(session: UInt64, text: String, task: VoiceTask) async throws -> VoicePostOutcome {
+    func run(session: UInt64, text: String) async throws -> VoicePostOutcome {
         // 旧请求可能仍在后台等待句柄登记，取消记录必须保留到请求结束。
         // 会话号单调递增：只清理已结束的旧会话。
         cancelled = cancelled.filter { $0 >= session || running.contains($0) }
@@ -38,7 +38,7 @@ final class EngineVoicePostProcessor: VoicePostProcessing {
         guard let engine = engine() else {
             throw VoiceFault(kind: .postProcess, detail: unavailable())
         }
-        let request = VoicePostRequest(transcript: text, task: task, sourceLang: nil, targetLang: nil)
+        let request = VoicePostRequest(transcript: text, sourceLang: nil, targetLang: nil)
         running.insert(session)
         let result = await withCheckedContinuation { (continuation: CheckedContinuation<VoicePostResult, Never>) in
             let sink = OneShotVoiceSink(continuation)

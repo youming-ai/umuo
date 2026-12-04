@@ -97,7 +97,7 @@ private enum PreviewWindows {
 
         let model = SettingsModel(backend: backend)
         await model.load()
-        model.tab = .general
+        model.tab = CommandLine.arguments.contains("--preview-window=translation-settings") ? .translate : .general
         let settings = NSWindow(contentViewController: SettingsPaneController(model: model, updater: nil))
         settings.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         settings.contentMinSize = SettingsPaneController.paneSize
@@ -134,6 +134,8 @@ private final class PreviewSettingsBackend: SettingsBackend {
     var values: SettingsValues = [
         "locale": .string("zh-CN"), "theme": .string("system"), "targetLang": .string("zh-CN"),
         "nativeLang": .string("zh-CN"), "secondaryTargetLang": .string("en"),
+        "selectionHotkey": .string("Alt+D"), "composeHotkey": .string("Alt+A"),
+        "silentReplaceHotkey": .string("Shift Shift"), "ocrHotkey": .string("Alt+S"), "voiceHotkey": .string("Fn"),
         "providerId": .string("openai"), "model": .string("gpt-4o-mini"),
         "historyEnabled": .bool(true), "historyRetentionDays": .number(90),
     ]

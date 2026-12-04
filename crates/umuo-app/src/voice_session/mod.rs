@@ -12,10 +12,9 @@
 //! 3. **临时音频必清**：任何一条把会话带离「录音 / 转写」的路径都发 [`Effect::CleanupAudio`]；
 //!    迟到的「录好了 / 转写完了」也再发一次（幂等），宁可多删一次，不留一份音频在磁盘上。
 //!
-//! 后处理（同语言整理 / 翻译到目标语言）的接入点是 [`Effect::PostProcess`] 与
+//! 后处理（翻译到目标语言）的接入点是 [`Effect::PostProcess`] 与
 //! [`Input::PostProcessed`] / [`Input::PostProcessFailed`]：任务本身在 [`crate::voice`]，
 //! 宿主执行 `PostProcess` 时调用它，再把结果按会话号喂回来。没开后处理时转写完直接完成。
-//! 做哪种任务（整理 / 翻译）由按下的是哪个语音键决定（[`Input::Press::task`]），整个会话不变，重试也沿用。
 //!
 //! 交付（阶段 E）的接入点是 [`Effect::Deliver`] 与 [`Input::Delivered`] / [`Input::DeliveryRefused`]：
 //! 只有**当前会话**的**完整**结果才会交付；截断、失败、取消、被新会话顶掉的结果一律不交付。
@@ -23,8 +22,6 @@
 //! 宿主拒绝时浮层保留结果供复制并说明原因（[`Phase::Undelivered`]），成功则收起。任何模式都不自动发送。
 
 pub mod model;
-
-pub use crate::voice::VoiceTask;
 
 /// 会话号。从 1 开始单调递增，0 表示「还没有会话」。
 pub type SessionId = u64;
@@ -53,7 +50,7 @@ pub enum ErrorKind {
     ModelUnavailable,
     /// 推理失败。
     Transcription,
-    /// 后处理（整理 / 翻译）失败；转写结果保留在 [`Phase::Failed::transcript`]。
+    /// 后处理（翻译）失败；转写结果保留在 [`Phase::Failed::transcript`]。
     PostProcess,
 }
 
@@ -98,7 +95,7 @@ pub enum Phase {
     Recording,
     /// 已松开，正在收尾录音并转写。
     Transcribing,
-    /// 转写完成，正在整理或翻译。`transcript` 是转写原文：浮层可先展示，失败时保留。
+    /// 转写完成，正在翻译。`transcript` 是转写原文：浮层可先展示，失败时保留。
     PostProcessing { transcript: String },
     /// 完成：文本展示在浮层里供复制。`transcript` 是转写原文（没开后处理时与 `text` 相同），重试用。
     ///
@@ -148,9 +145,8 @@ impl Phase {
 /// 喂给状态机的事件：用户的按键，或宿主执行完某个 [`Effect`] 的回报。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Input {
-    /// 语音快捷键按下。`model_ready`：模型文件已就位（宿主查文件，不在这里碰磁盘）；
-    /// `task`：按的是整理键还是翻译键，决定这一会话的后处理任务。
-    Press { model_ready: bool, task: VoiceTask },
+    /// 语音快捷键按下。`model_ready`：模型文件已就位（宿主查文件，不在这里碰磁盘）。
+    Press { model_ready: bool },
     /// 语音快捷键松开。
     Release,
     /// Esc 或浮层上的关闭按钮：取消正在进行的工作，或收起已结束的浮层。
@@ -211,12 +207,8 @@ pub enum Effect {
     Transcribe { session: SessionId },
     /// 让正在跑的转写中止（引擎的 abort 回调）。幂等。
     CancelTranscription { session: SessionId },
-    /// 后处理：按 `task` 整理或翻译 `text`，完成后回报 [`Input::PostProcessed`]。
-    PostProcess {
-        session: SessionId,
-        text: String,
-        task: VoiceTask,
-    },
+    /// 后处理：把 `text` 翻译到目标语言，完成后回报 [`Input::PostProcessed`]。
+    PostProcess { session: SessionId, text: String },
     /// 取消后处理请求。幂等。
     CancelPostProcess { session: SessionId },
     /// 删除这一会话的临时音频。幂等；默认不保存音频（PRD §5.11）。
@@ -236,8 +228,6 @@ pub struct VoiceSession {
     current: SessionId,
     /// 转写之后要不要走后处理（宿主接上后处理之前为 false）。
     post_process: bool,
-    /// 当前会话的后处理任务（按下时定下）。
-    task: VoiceTask,
     /// 完整结果是否交付到录音开始时的输入框（宿主接上交付之前为 false）。
     deliver: bool,
 }
@@ -254,7 +244,6 @@ impl VoiceSession {
             phase: Phase::Idle,
             current: 0,
             post_process: false,
-            task: VoiceTask::Tidy,
             deliver: false,
         }
     }
@@ -278,11 +267,6 @@ impl VoiceSession {
         self.post_process
     }
 
-    /// 当前会话的后处理任务。
-    pub fn task(&self) -> VoiceTask {
-        self.task
-    }
-
     /// 完整结果是否交付到输入框。只影响之后才完成的会话。
     pub fn set_deliver(&mut self, enabled: bool) {
         self.deliver = enabled;
@@ -295,7 +279,7 @@ impl VoiceSession {
     /// 喂一个事件，返回要宿主执行的事（按顺序）。
     pub fn handle(&mut self, input: Input) -> Vec<Effect> {
         match input {
-            Input::Press { model_ready, task } => self.press(model_ready, task),
+            Input::Press { model_ready } => self.press(model_ready),
             Input::Release => self.finish_recording(None),
             Input::RecordingLimitReached { session } => self.finish_recording(Some(session)),
             Input::Cancel => self.cancel(),
@@ -351,7 +335,7 @@ impl VoiceSession {
         }
     }
 
-    fn press(&mut self, model_ready: bool, task: VoiceTask) -> Vec<Effect> {
+    fn press(&mut self, model_ready: bool) -> Vec<Effect> {
         // 按住期间的重复按下（键盘自动重复、两个入口同时触发）：同一次按住，不开新会话。
         if matches!(self.phase, Phase::Starting | Phase::Recording) {
             return Vec::new();
@@ -363,7 +347,6 @@ impl VoiceSession {
             return effects;
         }
         self.current += 1;
-        self.task = task;
         self.phase = Phase::Starting;
         effects.push(Effect::StartRecording {
             session: self.current,
@@ -508,7 +491,6 @@ impl VoiceSession {
         Effect::PostProcess {
             session: self.current,
             text: transcript,
-            task: self.task,
         }
     }
 
@@ -615,10 +597,7 @@ mod tests {
     fn started() -> VoiceSession {
         let mut voice = VoiceSession::new();
         assert_eq!(
-            voice.handle(Input::Press {
-                model_ready: true,
-                task: VoiceTask::Tidy
-            }),
+            voice.handle(Input::Press { model_ready: true }),
             [Effect::StartRecording { session: 1 }]
         );
         assert_eq!(voice.handle(Input::RecordingStarted { session: 1 }), []);
@@ -681,29 +660,17 @@ mod tests {
     fn session_ids_are_monotonic_and_never_reused() {
         let mut voice = transcribing();
         voice.handle(Input::Cancel);
-        voice.handle(Input::Press {
-            model_ready: true,
-            task: VoiceTask::Tidy,
-        });
+        voice.handle(Input::Press { model_ready: true });
         assert_eq!(voice.current(), 2);
         voice.handle(Input::Release);
-        voice.handle(Input::Press {
-            model_ready: true,
-            task: VoiceTask::Tidy,
-        });
+        voice.handle(Input::Press { model_ready: true });
         assert_eq!(voice.current(), 3);
     }
 
     #[test]
     fn first_use_without_a_model_asks_for_the_download_and_opens_no_session() {
         let mut voice = VoiceSession::new();
-        assert_eq!(
-            voice.handle(Input::Press {
-                model_ready: false,
-                task: VoiceTask::Tidy
-            }),
-            []
-        );
+        assert_eq!(voice.handle(Input::Press { model_ready: false }), []);
         assert_eq!(voice.phase(), &Phase::NeedsModel);
         assert_eq!(voice.current(), 0);
         assert!(voice.phase().is_visible());
@@ -714,10 +681,7 @@ mod tests {
         assert_eq!(voice.phase(), &Phase::Idle);
         // 下载好之后再按：正常开会话。
         assert_eq!(
-            voice.handle(Input::Press {
-                model_ready: true,
-                task: VoiceTask::Tidy
-            }),
+            voice.handle(Input::Press { model_ready: true }),
             [Effect::StartRecording { session: 1 }]
         );
     }
@@ -725,29 +689,14 @@ mod tests {
     #[test]
     fn repeated_presses_while_holding_are_one_session() {
         let mut voice = started();
-        assert_eq!(
-            voice.handle(Input::Press {
-                model_ready: true,
-                task: VoiceTask::Tidy
-            }),
-            []
-        );
+        assert_eq!(voice.handle(Input::Press { model_ready: true }), []);
         assert_eq!(voice.current(), 1);
         assert_eq!(voice.phase(), &Phase::Recording);
 
         // 开麦确认前的重复按下也一样。
         let mut voice = VoiceSession::new();
-        voice.handle(Input::Press {
-            model_ready: true,
-            task: VoiceTask::Tidy,
-        });
-        assert_eq!(
-            voice.handle(Input::Press {
-                model_ready: true,
-                task: VoiceTask::Tidy
-            }),
-            []
-        );
+        voice.handle(Input::Press { model_ready: true });
+        assert_eq!(voice.handle(Input::Press { model_ready: true }), []);
         assert_eq!(voice.current(), 1);
     }
 
@@ -764,10 +713,7 @@ mod tests {
     #[test]
     fn releasing_before_the_microphone_opens_cancels_and_a_late_start_is_shut_down() {
         let mut voice = VoiceSession::new();
-        voice.handle(Input::Press {
-            model_ready: true,
-            task: VoiceTask::Tidy,
-        });
+        voice.handle(Input::Press { model_ready: true });
         assert_eq!(
             voice.handle(Input::Release),
             [
@@ -791,10 +737,7 @@ mod tests {
     #[test]
     fn escape_cancels_every_busy_stage() {
         let mut voice = VoiceSession::new();
-        voice.handle(Input::Press {
-            model_ready: true,
-            task: VoiceTask::Tidy,
-        });
+        voice.handle(Input::Press { model_ready: true });
         assert_eq!(
             voice.handle(Input::Cancel),
             [
@@ -876,10 +819,7 @@ mod tests {
     fn pressing_again_while_transcribing_starts_a_new_session_and_drops_the_old_result() {
         let mut voice = transcribing();
         assert_eq!(
-            voice.handle(Input::Press {
-                model_ready: true,
-                task: VoiceTask::Tidy
-            }),
+            voice.handle(Input::Press { model_ready: true }),
             [
                 Effect::CancelTranscription { session: 1 },
                 Effect::CleanupAudio { session: 1 },
@@ -932,10 +872,7 @@ mod tests {
             text: "嗯 那个 明天见".into(),
         });
         assert_eq!(
-            voice.handle(Input::Press {
-                model_ready: true,
-                task: VoiceTask::Tidy
-            }),
+            voice.handle(Input::Press { model_ready: true }),
             [
                 Effect::CancelPostProcess { session: 1 },
                 Effect::StartRecording { session: 2 }
@@ -956,10 +893,7 @@ mod tests {
             text: "好".into(),
         });
         assert_eq!(
-            voice.handle(Input::Press {
-                model_ready: true,
-                task: VoiceTask::Tidy
-            }),
+            voice.handle(Input::Press { model_ready: true }),
             [Effect::StartRecording { session: 2 }]
         );
     }
@@ -1008,10 +942,7 @@ mod tests {
     #[test]
     fn recording_and_transcription_failures_are_reported_with_their_kind() {
         let mut voice = VoiceSession::new();
-        voice.handle(Input::Press {
-            model_ready: true,
-            task: VoiceTask::Tidy,
-        });
+        voice.handle(Input::Press { model_ready: true });
         assert_eq!(
             voice.handle(Input::RecordingFailed {
                 session: 1,
@@ -1045,10 +976,7 @@ mod tests {
         assert_eq!(failed_kind(&voice), Some(ErrorKind::ModelUnavailable));
         // 出错后可以直接再按，开下一个会话。
         assert_eq!(
-            voice.handle(Input::Press {
-                model_ready: true,
-                task: VoiceTask::Tidy
-            }),
+            voice.handle(Input::Press { model_ready: true }),
             [Effect::StartRecording { session: 2 }]
         );
     }
@@ -1067,7 +995,6 @@ mod tests {
                 Effect::PostProcess {
                     session: 1,
                     text: "嗯 明天 不对 后天见".into(),
-                    task: VoiceTask::Tidy,
                 }
             ]
         );
@@ -1094,14 +1021,11 @@ mod tests {
         assert_eq!(voice.handle(Input::Retry), []);
     }
 
-    /// 停在后处理中的会话，任务由按下的那个键决定。
-    fn post_processing(task: VoiceTask, transcript: &str) -> VoiceSession {
+    /// 停在后处理中的会话。
+    fn post_processing(transcript: &str) -> VoiceSession {
         let mut voice = VoiceSession::new();
         voice.set_post_process(true);
-        voice.handle(Input::Press {
-            model_ready: true,
-            task,
-        });
+        voice.handle(Input::Press { model_ready: true });
         voice.handle(Input::RecordingStarted { session: 1 });
         voice.handle(Input::Release);
         voice.handle(Input::Recorded {
@@ -1117,22 +1041,16 @@ mod tests {
             Some(&Effect::PostProcess {
                 session: 1,
                 text: transcript.into(),
-                task,
             })
         );
         voice
     }
 
     #[test]
-    fn the_key_that_was_pressed_decides_the_task_for_the_whole_session() {
-        let mut voice = post_processing(VoiceTask::Translate, "明天见");
-        assert_eq!(voice.task(), VoiceTask::Translate);
-        // 下一次按的是整理键：新会话换任务，旧会话的结果照旧按迟到丢弃。
-        voice.handle(Input::Press {
-            model_ready: true,
-            task: VoiceTask::Tidy,
-        });
-        assert_eq!(voice.task(), VoiceTask::Tidy);
+    fn pressing_during_post_processing_drops_the_old_result_as_late() {
+        let mut voice = post_processing("明天见");
+        // 后处理中又按下：开新会话，旧会话的结果按迟到丢弃。
+        voice.handle(Input::Press { model_ready: true });
         voice.handle(Input::PostProcessed {
             session: 1,
             text: "See you tomorrow.".into(),
@@ -1143,7 +1061,7 @@ mod tests {
 
     #[test]
     fn a_truncated_result_is_shown_flagged_and_can_be_retried() {
-        let mut voice = post_processing(VoiceTask::Translate, "我们明天不去");
+        let mut voice = post_processing("我们明天不去");
         voice.handle(Input::PostProcessed {
             session: 1,
             text: " We are not ".into(),
@@ -1163,7 +1081,6 @@ mod tests {
             [Effect::PostProcess {
                 session: 1,
                 text: "我们明天不去".into(),
-                task: VoiceTask::Translate,
             }]
         );
         assert_eq!(
@@ -1177,8 +1094,8 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_post_process_can_be_retried_with_the_same_task() {
-        let mut voice = post_processing(VoiceTask::Translate, "我们明天不去");
+    fn a_failed_post_process_can_be_retried_with_the_same_transcript() {
+        let mut voice = post_processing("我们明天不去");
         voice.handle(Input::PostProcessFailed {
             session: 1,
             detail: "超时".into(),
@@ -1188,7 +1105,6 @@ mod tests {
             [Effect::PostProcess {
                 session: 1,
                 text: "我们明天不去".into(),
-                task: VoiceTask::Translate,
             }]
         );
         voice.handle(Input::PostProcessed {
@@ -1207,7 +1123,7 @@ mod tests {
 
     #[test]
     fn an_empty_post_process_result_is_a_failure_that_keeps_the_transcript() {
-        let mut voice = post_processing(VoiceTask::Tidy, "嗯");
+        let mut voice = post_processing("嗯");
         voice.handle(Input::PostProcessed {
             session: 1,
             text: "  ".into(),
@@ -1259,8 +1175,8 @@ mod tests {
     }
 
     /// 开了后处理与交付、停在后处理中的会话。
-    fn delivering_setup(task: VoiceTask) -> VoiceSession {
-        let mut voice = post_processing(task, "嗯 明天 不对 后天见");
+    fn delivering_setup() -> VoiceSession {
+        let mut voice = post_processing("嗯 明天 不对 后天见");
         voice.set_deliver(true);
         assert!(voice.deliver());
         voice
@@ -1268,7 +1184,7 @@ mod tests {
 
     #[test]
     fn a_complete_result_is_delivered_and_the_overlay_hides_on_success() {
-        let mut voice = delivering_setup(VoiceTask::Tidy);
+        let mut voice = delivering_setup();
         assert_eq!(
             voice.handle(Input::PostProcessed {
                 session: 1,
@@ -1296,7 +1212,7 @@ mod tests {
 
     #[test]
     fn a_refused_delivery_keeps_the_result_with_the_reason_and_stays_visible() {
-        let mut voice = delivering_setup(VoiceTask::Translate);
+        let mut voice = delivering_setup();
         voice.handle(Input::PostProcessed {
             session: 1,
             text: "See you the day after tomorrow.".into(),
@@ -1329,7 +1245,7 @@ mod tests {
 
     #[test]
     fn a_truncated_result_is_never_delivered() {
-        let mut voice = delivering_setup(VoiceTask::Translate);
+        let mut voice = delivering_setup();
         assert_eq!(
             voice.handle(Input::PostProcessed {
                 session: 1,
@@ -1362,7 +1278,7 @@ mod tests {
 
     #[test]
     fn failures_are_never_delivered() {
-        let mut voice = delivering_setup(VoiceTask::Translate);
+        let mut voice = delivering_setup();
         assert_eq!(
             voice.handle(Input::PostProcessFailed {
                 session: 1,
@@ -1377,7 +1293,7 @@ mod tests {
     #[test]
     fn a_cancelled_or_superseded_session_is_never_delivered() {
         // 后处理中 Esc：迟到的结果不交付。
-        let mut voice = delivering_setup(VoiceTask::Tidy);
+        let mut voice = delivering_setup();
         voice.handle(Input::Cancel);
         assert_eq!(
             voice.handle(Input::PostProcessed {
@@ -1390,7 +1306,7 @@ mod tests {
         assert_eq!(voice.phase(), &Phase::Cancelled);
 
         // 交付中 Esc：通知宿主放弃，之后的回报不改状态。
-        let mut voice = delivering_setup(VoiceTask::Tidy);
+        let mut voice = delivering_setup();
         voice.handle(Input::PostProcessed {
             session: 1,
             text: "后天见。".into(),
@@ -1405,17 +1321,14 @@ mod tests {
         assert_eq!(voice.phase(), &Phase::Cancelled);
 
         // 交付中又按下：旧会话放弃交付，新会话照常开始。
-        let mut voice = delivering_setup(VoiceTask::Tidy);
+        let mut voice = delivering_setup();
         voice.handle(Input::PostProcessed {
             session: 1,
             text: "后天见。".into(),
             truncated: false,
         });
         assert_eq!(
-            voice.handle(Input::Press {
-                model_ready: true,
-                task: VoiceTask::Tidy
-            }),
+            voice.handle(Input::Press { model_ready: true }),
             [
                 Effect::CancelDelivery { session: 1 },
                 Effect::StartRecording { session: 2 }
@@ -1523,13 +1436,7 @@ mod tests {
 
         /// 一次按住 → 开麦 → 松开 → 录好，停在转写中。
         fn record(&mut self, voice: &mut VoiceSession, duration_ms: u64) -> SessionId {
-            self.feed(
-                voice,
-                Input::Press {
-                    model_ready: true,
-                    task: VoiceTask::Tidy,
-                },
-            );
+            self.feed(voice, Input::Press { model_ready: true });
             let session = voice.current();
             self.feed(voice, Input::RecordingStarted { session });
             self.feed(voice, Input::Release);
@@ -1567,13 +1474,7 @@ mod tests {
         host.assert_clean();
 
         // 录音中取消
-        host.feed(
-            &mut voice,
-            Input::Press {
-                model_ready: true,
-                task: VoiceTask::Tidy,
-            },
-        );
+        host.feed(&mut voice, Input::Press { model_ready: true });
         let session = voice.current();
         host.feed(&mut voice, Input::RecordingStarted { session });
         host.feed(&mut voice, Input::Cancel);
@@ -1601,13 +1502,7 @@ mod tests {
         host.assert_clean();
 
         // 开麦确认前就松开，录音器在丢弃之后才真正开起来并回报
-        host.feed(
-            &mut voice,
-            Input::Press {
-                model_ready: true,
-                task: VoiceTask::Tidy,
-            },
-        );
+        host.feed(&mut voice, Input::Press { model_ready: true });
         let session = voice.current();
         host.feed(&mut voice, Input::Release);
         host.mic = Some(session);
@@ -1617,13 +1512,7 @@ mod tests {
 
         // 转写中又按下：旧会话迟到的结果
         let old = host.record(&mut voice, 1_000);
-        host.feed(
-            &mut voice,
-            Input::Press {
-                model_ready: true,
-                task: VoiceTask::Tidy,
-            },
-        );
+        host.feed(&mut voice, Input::Press { model_ready: true });
         let session = voice.current();
         host.feed(&mut voice, Input::RecordingStarted { session });
         host.feed(

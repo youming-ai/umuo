@@ -102,11 +102,11 @@ describe('首页一屏', () => {
     expect(pressed()).toContain('闪电替换')
     // 标准选项卡：只有当前一项可以 Tab 进入，提示随模式变化
     expect(host.querySelectorAll('.demo-tabs [tabindex="0"]')).toHaveLength(1)
-    expect(host.querySelector('.demo-hint')?.textContent).toContain('⌥')
+    expect(host.querySelector('.demo-hint')?.textContent).toContain('⇧')
     expect(host.querySelector('.demo-field-replace')?.textContent).toContain('这锅我不背')
     click('.demo-tabs [role="tab"]:nth-child(2)')
     expect(pressed()).toContain('划词翻译')
-    expect(host.querySelector('.demo-hint')?.textContent).toContain('⌃')
+    expect(host.querySelector('.demo-hint')?.textContent).toContain('⌥D')
     // ←/→ 在选项卡之间循环切换
     const arrow = (k: string) =>
       act(() =>
@@ -128,30 +128,32 @@ describe('首页一屏', () => {
       act(() => window.dispatchEvent(new KeyboardEvent(type, init)))
     let now = 0
     vi.spyOn(performance, 'now').mockImplementation(() => now)
-    const tap = (code: string, flag: 'ctrlKey' | 'altKey') => {
-      key('keydown', { code, [flag]: true })
+    const tap = (code: string) => {
+      key('keydown', { code, shiftKey: true })
       now += 60
       key('keyup', { code })
       now += 100
     }
-    tap('ControlLeft', 'ctrlKey')
-    tap('ControlLeft', 'ctrlKey')
+    tap('ShiftLeft')
+    tap('ShiftLeft')
+    expect(pressed()).toContain('闪电替换')
+    key('keydown', { code: 'KeyD', altKey: true })
+    key('keyup', { code: 'KeyD' })
     expect(pressed()).toContain('划词翻译')
-    tap('AltLeft', 'altKey')
-    tap('AltLeft', 'altKey')
-    expect(pressed()).toContain('闪电替换')
-    // 左 ⌃ 接右 ⌃、中间按了别的键，都不算连按
-    tap('ControlLeft', 'ctrlKey')
-    tap('ControlRight', 'ctrlKey')
-    tap('ControlLeft', 'ctrlKey')
+    // 左 ⇧ 接右 ⇧、中间按了别的键、⌥⌘D 都不算
+    tap('ShiftLeft')
+    tap('ShiftRight')
+    tap('ShiftLeft')
     key('keydown', { code: 'KeyC' })
-    tap('ControlLeft', 'ctrlKey')
-    expect(pressed()).toContain('闪电替换')
-    // 按住修饰键不切换模式：语音（Fn、右 ⌘）与截图一样只能点选项卡
-    key('keydown', { code: 'AltRight', altKey: true })
+    tap('ShiftLeft')
+    key('keydown', { code: 'KeyD', altKey: true, metaKey: true })
+    expect(pressed()).toContain('划词翻译')
+    // 按住修饰键不切换模式：语音（Fn）与截图一样只能点选项卡
+    key('keydown', { code: 'ShiftRight', shiftKey: true })
     now += 400
-    key('keyup', { code: 'AltRight' })
-    expect(pressed()).toContain('闪电替换')
+    key('keyup', { code: 'ShiftRight' })
+    tap('ShiftRight')
+    expect(pressed()).toContain('划词翻译')
   })
 
   it('页眉向下展开九种语言，切换后关闭菜单', () => {

@@ -70,7 +70,7 @@ enum HotkeySelfTest {
     /// 回落只给缺字段、或「既不是连按、又解析不了」的值；连按不回落；清空了的不回落、不注册（Swift Testing 覆盖）。
     static func plan(_ check: (String, Bool, String) -> Void) {
         let values = HotkeyCenter.values(settingsJson: #"""
-        {"selectionHotkey":"Ctrl Ctrl","silentReplaceHotkey":"Alt Alt","composeHotkey":"Ctrl+Foo",
+        {"selectionHotkey":"Ctrl Ctrl","silentReplaceHotkey":"Ctrl+Foo","composeHotkey":"Ctrl+Foo",
          "compareHotkey":"Alt+P","ocrHotkey":"Alt+Cmd+O","ocrSilentHotkey":"Alt+Shift+O","theme":"dark"}
         """#)
         let plan = HotkeyCenter.plan(values)
@@ -78,11 +78,11 @@ enum HotkeySelfTest {
         let ok = values.count == 4 && values["theme"] == nil
             && plan.map(\.field) == HotkeyCenter.table.map(\.field)
             && plan[0].plan == .doubleTap(DoubleTap(kind: .ctrl, side: nil))
-            && plan[1].plan == .doubleTap(DoubleTap(kind: .alt, side: nil))
-            && plan[2].plan == .combo(.combo(.init(keyCode: 0x00, modifiers: option | UInt32(cmdKey))))
+            && plan[1].plan == .doubleTap(DoubleTap(kind: .shift, side: nil))
+            && plan[2].plan == .combo(.combo(.init(keyCode: 0x00, modifiers: option)))
             && plan[3].plan == .combo(.combo(.init(keyCode: 0x1F, modifiers: option | UInt32(cmdKey))))
             && values["compareHotkey"] == nil && values["ocrSilentHotkey"] == nil && values["speakHotkey"] == nil
-        check("HotkeyCenter.plan", ok, "只读四个活跃字段；退役键位不注册；⌃⌃ / ⌥⌥ 分流，非法值回落到 ⌥⌘A")
+        check("HotkeyCenter.plan", ok, "退役键位不注册；⌃⌃ 分流到连按，非法值回落到 ⇧⇧ 或 ⌥A")
     }
 
     /// 修饰键按下 / 松开的四组典型输入。
@@ -111,6 +111,7 @@ enum HotkeySelfTest {
     static func detector(_ check: (String, Bool, String) -> Void) {
         let lctrl = ModKey(kind: .ctrl, side: .left), rctrl = ModKey(kind: .ctrl, side: .right)
         let lalt = ModKey(kind: .alt, side: .left)
+        let lshift = ModKey(kind: .shift, side: .left)
         func tap(_ key: ModKey, _ at: UInt64) -> [(TapInput, UInt64)] { [(.down(key: key), at), (.up(key: key), at + 60)] }
         func run(_ events: [(TapInput, UInt64)]) -> [ModKey] {
             let detector = DoubleTapDetector()
@@ -128,14 +129,14 @@ enum HotkeySelfTest {
         let router = ModifierShortcutRouter()
         router.replaceBindings([
             .init(tap: DoubleTap(kind: .ctrl, side: .right), field: "selectionHotkey", action: .selection),
-            .init(tap: DoubleTap(kind: .alt, side: nil), field: "silentReplaceHotkey", action: .silentReplace),
+            .init(tap: DoubleTap(kind: .shift, side: nil), field: "silentReplaceHotkey", action: .silentReplace),
         ])
         var routed: [HotkeyAction] = []
-        for (input, at) in tap(lctrl, 0) + tap(lctrl, 200) + tap(lalt, 1000) + tap(lalt, 1200) + tap(rctrl, 2000) + tap(rctrl, 2200) {
+        for (input, at) in tap(lctrl, 0) + tap(lctrl, 200) + tap(lshift, 1000) + tap(lshift, 1200) + tap(rctrl, 2000) + tap(rctrl, 2200) {
             if let action = router.route(input, nowMs: at) { routed.append(action) }
         }
         check("ModifierShortcutRouter", routed == [.silentReplace, .selection] && !router.started,
-              "左 ⌃⌃ 不触发「右⌃⌃」绑定；⌥⌥ 与右 ⌃⌃ 各自命中；没启动监听")
+              "左 ⌃⌃ 不触发「右⌃⌃」绑定；⇧⇧ 与右 ⌃⌃ 各自命中；没启动监听")
     }
 
     /// 真的向 Carbon 注册与注销（不需要权限）。只用没人用的组合。

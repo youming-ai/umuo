@@ -255,43 +255,6 @@ fn server_error() -> Reply {
 // ---------------------------------------------------------------- 成功
 
 #[tokio::test]
-async fn tidy_keeps_the_source_language_and_sends_the_fidelity_rules() {
-    let env =
-        Env::new(|_| sse(&["周四下午三点和张伟开会，", "预算不超过 1,200 元，别迟到。"])).await;
-
-    let output = env.run(VoiceRequest::tidy(DICTATION)).await.unwrap();
-
-    assert_eq!(
-        output.text,
-        "周四下午三点和张伟开会，预算不超过 1,200 元，别迟到。"
-    );
-    assert_eq!(output.task, VoiceTask::Tidy);
-    assert_eq!(output.transcript, DICTATION);
-    assert!(output.source_lang.is_some(), "中文转写应能检测出源语言");
-    assert_eq!(output.output_lang, output.source_lang, "整理不换语言");
-    assert_eq!(output.model, "gpt-4o-mini", "沿用单一当前模型");
-    assert!(!output.truncated);
-
-    let hits = env.chat_hits();
-    assert_eq!(hits.len(), 1);
-    let system = hits[0].message("system");
-    assert!(system.contains("同语言整理"));
-    assert!(system.contains("不要翻译"));
-    for rule in [
-        "否定",
-        "数字",
-        "金额",
-        "日期",
-        "姓名",
-        "「周三，不对，周四」",
-    ] {
-        assert!(system.contains(rule), "整理指令缺少「{rule}」");
-    }
-    assert_eq!(hits[0].message("user"), DICTATION, "转写只作为 user 消息");
-    assert_eq!(hits[0].body["model"], "gpt-4o-mini");
-}
-
-#[tokio::test]
 async fn translate_switches_to_the_secondary_target_when_the_source_is_the_primary() {
     // 默认设置：第一目标 zh-CN、第二目标 en。中文口述要翻成英文，而不是「中译中」。
     let env = Env::new(|_| {
@@ -304,10 +267,17 @@ async fn translate_switches_to_the_secondary_target_when_the_source_is_the_prima
 
     let output = env.run(VoiceRequest::translate(DICTATION)).await.unwrap();
 
-    assert_eq!(output.task, VoiceTask::Translate);
-    assert_eq!(output.output_lang.as_deref(), Some("en"));
+    assert_eq!(output.output_lang, "en");
     assert!(output.text.starts_with("Meeting with Zhang Wei"));
-    let system = env.chat_hits()[0].message("system");
+    assert_eq!(output.transcript, DICTATION);
+    assert!(output.source_lang.is_some(), "中文转写应能检测出源语言");
+    assert_eq!(output.model, "gpt-4o-mini", "沿用单一当前模型");
+    assert!(!output.truncated);
+    let hits = env.chat_hits();
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].message("user"), DICTATION, "转写只作为 user 消息");
+    assert_eq!(hits[0].body["model"], "gpt-4o-mini");
+    let system = hits[0].message("system");
     assert!(system.contains(&format!("目标语言：{}", lang::display_name("en"))));
     assert!(system.contains("不要附带原文"));
     for rule in [
@@ -334,7 +304,7 @@ async fn an_explicit_target_and_pinned_source_win_over_detection() {
     let output = env.run(request).await.unwrap();
 
     assert_eq!(output.source_lang.as_deref(), Some("zh-CN"));
-    assert_eq!(output.output_lang.as_deref(), Some("ja"));
+    assert_eq!(output.output_lang, "ja");
     let system = env.chat_hits()[0].message("system");
     assert!(system.contains(&format!("目标语言：{}", lang::display_name("ja"))));
 }
@@ -363,24 +333,25 @@ async fn a_provider_failure_keeps_the_transcript_and_never_returns_it_as_the_res
 
 #[tokio::test]
 async fn a_whitespace_only_answer_is_an_empty_result_not_a_success_or_a_failure() {
-    for request in [
-        VoiceRequest::tidy(DICTATION),
-        VoiceRequest::translate(DICTATION),
-    ] {
-        let env = Env::new(|_| sse(&["  ", "\n"])).await;
-        let failure = env.run(request).await.unwrap_err();
-        assert_eq!(failure.kind, VoiceFailureKind::EmptyResult);
-        assert_eq!(failure.transcript, DICTATION);
-        assert!(failure.retryable());
-    }
+    let env = Env::new(|_| sse(&["  ", "\n"])).await;
+    let failure = env
+        .run(VoiceRequest::translate(DICTATION))
+        .await
+        .unwrap_err();
+    assert_eq!(failure.kind, VoiceFailureKind::EmptyResult);
+    assert_eq!(failure.transcript, DICTATION);
+    assert!(failure.retryable());
 }
 
 #[tokio::test]
 async fn a_cleanly_finished_stream_with_no_content_is_an_empty_result() {
-    // 整理指令要求「原文只有口头语时输出空」：模型照做时流正常结束、一个字也没有，
+    // 指令要求「原文只有口头语时输出空」：模型照做时流正常结束、一个字也没有，
     // 这是空结果，不是「响应格式不符合预期」。
     let env = Env::new(|_| sse(&[])).await;
-    let failure = env.run(VoiceRequest::tidy("嗯，那个")).await.unwrap_err();
+    let failure = env
+        .run(VoiceRequest::translate("嗯，那个"))
+        .await
+        .unwrap_err();
     assert_eq!(failure.kind, VoiceFailureKind::EmptyResult);
     assert_eq!(failure.transcript, "嗯，那个");
 }
@@ -397,14 +368,6 @@ async fn a_translation_that_echoes_the_transcript_is_not_delivered() {
     assert_eq!(failure.kind, VoiceFailureKind::Untranslated);
     assert_eq!(failure.transcript, DICTATION);
     assert!(failure.retryable());
-}
-
-#[tokio::test]
-async fn tidy_may_return_the_transcript_unchanged() {
-    // 本来就很干净的口述，整理后不变是正常结果。
-    let env = Env::new(|hit| sse(&[&hit.message("user")])).await;
-    let output = env.run(VoiceRequest::tidy("周四开会。")).await.unwrap();
-    assert_eq!(output.text, "周四开会。");
 }
 
 #[tokio::test]
@@ -429,7 +392,10 @@ async fn a_keychain_read_failure_points_at_the_model_settings_not_a_retry() {
     let env = Env::new(|_| sse(&["不该被请求"])).await;
     env.core.settings.lock().unwrap().provider_id = "zhipu".into();
 
-    let failure = env.run(VoiceRequest::tidy(DICTATION)).await.unwrap_err();
+    let failure = env
+        .run(VoiceRequest::translate(DICTATION))
+        .await
+        .unwrap_err();
 
     let VoiceFailureKind::Failed(error) = &failure.kind else {
         panic!("期望 Failed，实际 {:?}", failure.kind);
@@ -449,7 +415,10 @@ async fn a_missing_key_fails_before_any_request_and_keeps_the_transcript() {
     let env = Env::new(|_| sse(&["不该被请求"])).await;
     env.core.settings.lock().unwrap().provider_id = "deepseek".into();
 
-    let failure = env.run(VoiceRequest::tidy(DICTATION)).await.unwrap_err();
+    let failure = env
+        .run(VoiceRequest::translate(DICTATION))
+        .await
+        .unwrap_err();
 
     assert_eq!(
         failure.kind,
@@ -484,7 +453,7 @@ async fn cancelling_mid_stream_stops_at_once_and_keeps_the_transcript() {
     })
     .await;
     let cancel = AtomicBool::new(false);
-    let request = VoiceRequest::tidy(DICTATION);
+    let request = VoiceRequest::translate(DICTATION);
     let started = Instant::now();
 
     let (result, ()) = tokio::join!(run(&env.core, &request, &cancel), async {
@@ -524,21 +493,11 @@ async fn a_result_that_completes_as_cancel_lands_is_discarded() {
 
 #[test]
 fn echo_detection_only_applies_across_languages() {
-    assert!(echoes_source(
-        "周四开会",
-        "周四开会",
-        Some("zh"),
-        Some("en")
-    ));
-    assert!(echoes_source("周四开会", "周四开会", None, Some("en")));
-    assert!(!echoes_source("Thursday", "周四", Some("zh"), Some("en")));
+    assert!(echoes_source("周四开会", "周四开会", Some("zh"), "en"));
+    assert!(echoes_source("周四开会", "周四开会", None, "en"));
+    assert!(!echoes_source("Thursday", "周四", Some("zh"), "en"));
     // 用户显式选了同一种语言：相同输出是合理的。
-    assert!(!echoes_source(
-        "周四开会",
-        "周四开会",
-        Some("zh-CN"),
-        Some("zh")
-    ));
+    assert!(!echoes_source("周四开会", "周四开会", Some("zh-CN"), "zh"));
 }
 
 #[test]
@@ -553,15 +512,15 @@ fn failure_messages_are_distinct_for_empty_and_failed() {
 #[tokio::test]
 async fn the_owned_entry_point_is_send_and_runs_to_the_same_result() {
     fn assert_send_static<T: Send + 'static>(_: &T) {}
-    let env = Env::new(|_| sse(&["周四开会。"])).await;
+    let env = Env::new(|_| sse(&["Meeting on Thursday."])).await;
     let core = Arc::new(env.core);
     let cancel = Arc::new(AtomicBool::new(false));
 
-    let future = core.post_process_voice(VoiceRequest::tidy("嗯，周四开会"), cancel.clone());
+    let future = core.post_process_voice(VoiceRequest::translate("嗯，周四开会"), cancel.clone());
     assert_send_static(&future);
     let output = tokio::spawn(future).await.unwrap().unwrap();
 
-    assert_eq!(output.text, "周四开会。");
+    assert_eq!(output.text, "Meeting on Thursday.");
     assert_eq!(output.transcript, "嗯，周四开会");
 }
 
@@ -573,12 +532,12 @@ fn history(core: &AppCore) -> Vec<umuo_store::Record> {
 
 #[tokio::test]
 async fn the_host_entry_records_a_voice_scene_history_row() {
-    let env = Env::new(|_| sse(&["周四开会。"])).await;
+    let env = Env::new(|_| sse(&["Meeting on Thursday."])).await;
     let core = Arc::new(env.core);
 
     let output = core
         .post_process_voice(
-            VoiceRequest::tidy("嗯，周四开会"),
+            VoiceRequest::translate("嗯，周四开会"),
             Arc::new(AtomicBool::new(false)),
         )
         .await
@@ -590,6 +549,7 @@ async fn the_host_entry_records_a_voice_scene_history_row() {
     assert_eq!(rows[0].entry.source_text, "嗯，周四开会");
     assert_eq!(rows[0].entry.translated_text, output.text);
     assert_eq!(rows[0].entry.provider_id, "openai");
+    assert_eq!(rows[0].entry.target_lang, lang::display_name("en"));
 }
 
 #[tokio::test]
@@ -598,18 +558,20 @@ async fn history_is_skipped_when_disabled_truncated_or_failed() {
     let core = Arc::new(env.core);
     // 失败：不写。
     assert!(core
-        .post_process_voice(VoiceRequest::tidy("嗯"), Arc::new(AtomicBool::new(false)))
+        .post_process_voice(
+            VoiceRequest::translate("嗯"),
+            Arc::new(AtomicBool::new(false))
+        )
         .await
         .is_err());
     assert!(history(&core).is_empty());
 
     // 截断的结果：不写。
     let truncated = VoiceOutput {
-        task: VoiceTask::Tidy,
-        text: "半句".into(),
+        text: "Half a".into(),
         transcript: "半句话".into(),
         source_lang: Some("zh-CN".into()),
-        output_lang: Some("zh-CN".into()),
+        output_lang: "en".into(),
         provider: "OpenAI".into(),
         provider_id: "openai".into(),
         model: "gpt-4o-mini".into(),

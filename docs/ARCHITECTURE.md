@@ -2,7 +2,7 @@
 
 > 本文描述当前代码结构（Swift + SwiftUI + AppKit 客户端，Rust 内核经 UniFFI 调用；旧 Tauri / WebView 与 Rust 平台层已于 2026-10-22 删除）。
 > 产品范围见 [PRD](PRD.md)，功能验收见 [实现与验收清单](PRD-CONFORMANCE.md)，发布流程见 [发布手册](release/RELEASE.md)。
-> 多模型对比、风格 / 术语、费用预算、模型路由与收藏已退出；三项核心是文字翻译（含原地替换）、OCR 截图翻译、语音输入后整理 / 翻译。
+> 多模型对比、风格 / 术语、费用预算、模型路由与收藏已退出；三项核心是文字翻译（含原地替换）、OCR 截图翻译、语音输入后自动翻译。
 
 ## 1. 全貌
 
@@ -99,7 +99,7 @@ Swift 处理事件更新界面。
 
 文字与截图有四个入口：划词读选区；原地替换读选区或整个可编辑输入框；撰写由用户输入；OCR 由系统框选后本机识别。
 撰写窗的源 / 目标语言覆盖只作用于本次请求；模型始终是设置里的当前模型，不按请求覆盖。
-语音有两个键：整理（默认按住 Fn）与翻译（默认按住右 ⌘），也可改回 ⌥⌘V、⌃⌘V 这类组合键，链路见 §3.5。
+语音只有一个键（默认按住 Fn），松开后固定翻译；也可改成 ⌥⌘V 这类组合键，链路见 §3.5。旧独立语音翻译键只做配置保留，不再注册。
 全局 Esc 由 `Platform/EscapeRouter.swift` 统一注册，按最近认领的浮层路由，无人认领即注销，不吞其他应用的 Esc。
 
 ### 3.2 撰写调度
@@ -129,9 +129,9 @@ Swift 处理事件更新界面。
 1. 按下语音键：`VoiceController` 在按键回调中记下前台 pid 和当时的焦点控件。主线程只做一次 AX 焦点查询，消息超时为 0.1 s。后台读取该控件的窗口、选区范围和文本，并检查焦点仍相同；超过 0.25 s 得到的快照会丢弃。模型只在首次使用时下载
    （`VoiceModelStore`：`.partial` + Range 续传、SHA-256 校验后原子改名）。
 2. 录音：`SystemVoiceRecorder` 用 AVAudioEngine 录 16 kHz 单声道到 0600 的临时文件（`VoiceAudioFiles`，结束、取消即删，启动时清扫）。
-3. 松开启动这次录音的语音键：`LocalTranscriber` 在宿主进程内用 transcribe.cpp（`CTranscribe.framework`）+ Qwen3-ASR 模型转写，mmap 加载、空闲 300 s 卸载；
+3. 松开语音键：`LocalTranscriber` 在宿主进程内用 transcribe.cpp（`CTranscribe.framework`）+ Qwen3-ASR 模型转写，mmap 加载、空闲 300 s 卸载；
    不走网络，不需要语音 Key。
-4. 后处理：`VoicePostProcessor` 调 `Engine.start_voice`，Rust 的 `umuo-app::voice` 用当前文字模型做同语言整理或翻译
+4. 后处理：`VoicePostProcessor` 调 `Engine.start_voice`，Rust 的 `umuo-app::voice` 用当前文字模型做翻译
    （指令在 `umuo-core::voice`，保留否定、数字、姓名、日期与金额）；成功且完整的结果写 `voice` 场景历史。
 5. 交付：`VoiceDelivery` 在后台核验权限、应用存活、前台、同一焦点元素与窗口、非安全输入及文本上下文。选区范围可读时须保持一致；始终不可读时须核验可读文本未变化，此时无法判断光标是否移动。可写文本控件写 `AXSelectedText`，
    不可判定或 Electron 类走受控粘贴，等锁与快照之后再次核验同一组条件与取消状态；终端与非输入角色拒绝；不合成回车。
@@ -250,7 +250,7 @@ PRD §6.3 首版只用一个当前文字模型：`translate` 解析 `provider_id
 
 2026-10-23 已移除对比的 Swift 窗口、Rust 流水线、FFI、事件、排行和内核场景。
 `sceneModels`（含其中的 `compare`）、`compareProviders` 仅为旧配置读写兼容保留，不参与请求；旧历史中的 compare 场景仍可显示。
-对比、静默 OCR 和独立朗读的旧快捷键字段保留，但 Rust 的 hotkeys 与 Swift 的注册/冲突检查只使用划词、原地替换、输入翻译、OCR 四项。
+保留对比、静默 OCR、独立朗读和独立语音翻译的旧快捷键字段。Rust 的 hotkeys 与 Swift 的注册和冲突检查使用划词、原地替换、撰写、OCR、语音输入五项。
 旧 stats.json 不读写；修改退役键位不产生快捷键重注册效果。回归见 settings_patch 与原生录键测试。
 
 ## 4.4 退役术语数据的兼容

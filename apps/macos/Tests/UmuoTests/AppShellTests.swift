@@ -51,35 +51,25 @@ struct AppShellTests {
             var registered: [[String: String]] = []
             model.registerHotkeys = { registered.append($0) }
             model.opened(result, settingsJson: nil)
-            // 读不到设置：按内核的默认键位注册。划词、原地替换默认是连按 ⌃⌃ / ⌥⌥，
-            // 不能回落成 ⌥D / ⌥⇧T 这类组合键——它们在部分键盘布局下用来输入字符，注册了就打不出来。
             #expect(registered.count == 1)
-            #expect(registered.first?["selectionHotkey"] == "Ctrl Ctrl")
-            #expect(registered.first?["silentReplaceHotkey"] == "Alt Alt")
-            #expect(registered.first?["composeHotkey"] == "")
-            #expect(registered.first?["ocrHotkey"] == "Alt+Cmd+O")
+            #expect(registered.first?["selectionHotkey"] == "Alt+D")
+            #expect(registered.first?["silentReplaceHotkey"] == "Shift Shift")
+            #expect(registered.first?["composeHotkey"] == "Alt+A")
+            #expect(registered.first?["ocrHotkey"] == "Alt+S")
+            #expect(registered.first?["voiceHotkey"] == "Fn")
             #expect(model.engine == nil)
             #expect(model.engineStatus != model.t("app.engineStarting"))
         }
     }
 
     @Test func 旧退役键位不进入全局注册计划() {
-        let values = HotkeyCenter.values(settingsJson: #"{"selectionHotkey":"Ctrl Ctrl","silentReplaceHotkey":"Alt Alt","composeHotkey":"Alt+Cmd+A","ocrHotkey":"Alt+Cmd+O","compareHotkey":"Alt+Cmd+O","ocrSilentHotkey":"Ctrl Ctrl","speakHotkey":"Alt Alt"}"#)
+        let values = HotkeyCenter.values(settingsJson: #"{"selectionHotkey":"Ctrl Ctrl","silentReplaceHotkey":"Alt Alt","composeHotkey":"Alt+Cmd+A","ocrHotkey":"Alt+Cmd+O","compareHotkey":"Alt+Cmd+O","ocrSilentHotkey":"Ctrl Ctrl","speakHotkey":"Alt Alt","voiceTranslateHotkey":"RightCmd"}"#)
         let plan = HotkeyCenter.plan(values)
         #expect(plan.map(\.action) == [.selection, .silentReplace, .compose, .ocr])
         #expect(values["compareHotkey"] == nil)
         #expect(values["ocrSilentHotkey"] == nil)
         #expect(values["speakHotkey"] == nil)
-    }
-
-    @Test func 语音键主键相同_松开任一个都算松开两个任务() {
-        let tidy = HotkeyCombo.parse("Alt+Cmd+V")!, translate = HotkeyCombo.parse("Ctrl+Cmd+V")!
-        let other = HotkeyCombo.parse("Ctrl+Cmd+B")!
-        let same: [(task: VoiceTask, parsed: HotkeyCombo.Parsed)] = [(.tidy, tidy), (.translate, translate)]
-        #expect(HotkeyCenter.releasedVoiceTasks(translate, among: same) == [.tidy, .translate], "旧组合键同为 V：按住时换修饰键再松开也要停")
-        let distinct: [(task: VoiceTask, parsed: HotkeyCombo.Parsed)] = [(.tidy, tidy), (.translate, other)]
-        #expect(HotkeyCenter.releasedVoiceTasks(other, among: distinct) == [.translate], "主键不同：只松开自己")
-        #expect(HotkeyCenter.releasedVoiceTasks(.unsupported("F24"), among: distinct).isEmpty)
+        #expect(values["voiceTranslateHotkey"] == nil)
     }
 
     @Test func 清空的快捷键不进注册计划_缺字段回落兜底键() {

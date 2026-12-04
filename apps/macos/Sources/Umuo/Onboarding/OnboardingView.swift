@@ -104,12 +104,11 @@ struct OnboardingView: View {
     }
 
     private var welcome: some View {
-        let composeField = HotkeyCenter.isCleared(model.values.string("composeHotkey")) ? "selectionHotkey" : "composeHotkey"
         let items: [(String, String, String)] = [
             (t("onboarding.read"), keys("selectionHotkey"), t("onboarding.readDesc")),
-            (t("onboarding.write"), keys(composeField, "silentReplaceHotkey"), t("onboarding.writeDesc")),
+            (t("onboarding.write"), keys("composeHotkey", "silentReplaceHotkey"), t("onboarding.writeDesc")),
             (t("onboarding.see"), keys("ocrHotkey"), t("onboarding.seeDesc")),
-            (t("onboarding.speak"), keys(HotkeyCenter.voiceField, HotkeyCenter.voiceTranslateField),
+            (t("onboarding.speak"), keys(HotkeyCenter.voiceField),
              t("onboarding.speakDesc")),
         ]
         return Section {
@@ -128,7 +127,7 @@ struct OnboardingView: View {
         }
     }
 
-    /// 两行的标题、说明与设置里同名的两行一致（目标语言在通用页，第二目标语言在翻译页）。
+    /// 两行的标题与说明和「设置 → 翻译」一致。
     private var languages: some View {
         Section {
             PrefRow(title: t("prefs.general.targetLang"), description: t("prefs.general.targetLangHint")) {

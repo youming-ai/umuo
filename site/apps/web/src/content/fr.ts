@@ -8,7 +8,7 @@ export const fr: SiteContent = {
   seo: {
     title: 'umuo – Traduisez ce que vous voyez, écrivez, dites',
     description:
-      'umuo traduit dans n’importe quelle app de votre Mac : ⌃⌃ pour le texte sélectionné, ⌃⌃ sans sélection pour saisir et traduire, ⌥⌥ pour remplacer sur place, ⌥⌘O pour les captures d’écran. Avec votre propre clé API (GPT, Claude, Gemini…) ou un modèle local : gratuit, sans abonnement ni compte. Dictée vocale incluse.',
+      'umuo traduit dans n’importe quelle app de votre Mac : ⌥D pour le texte sélectionné, ⌥A pour saisir et traduire, ⇧⇧ pour remplacer sur place, ⌥S pour les captures d’écran. Avec votre propre clé API (GPT, Claude, Gemini…) ou un modèle local : gratuit, sans abonnement ni compte. Dictée traduite en maintenant Fn.',
     ogLocale: 'fr_FR',
   },
   nav: {
@@ -35,9 +35,9 @@ export const fr: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Appuyez deux fois sur ⌥ sur cette page pour essayer',
+          hint: 'Appuyez deux fois sur ⇧ sur cette page pour essayer',
           name: 'Remplacement éclair',
-          keys: ['⌥', '⌥'],
+          keys: ['⇧', '⇧'],
           before: 'On peut faire la réunion demain à 15 h ?',
           beforeLang: 'fr',
           after: 'Could we do the meeting at 3 p.m. tomorrow?',
@@ -46,9 +46,9 @@ export const fr: SiteContent = {
         },
         {
           id: 'read',
-          hint: 'Appuyez deux fois sur ⌃ sur cette page pour essayer',
+          hint: 'Appuyez sur ⌥D sur cette page pour essayer',
           name: 'Sélection',
-          keys: ['⌃', '⌃'],
+          keys: ['⌥', 'D'],
           before: 'The quick brown fox jumps over the lazy dog.',
           beforeLang: 'en',
           after: 'Le renard brun rapide saute par-dessus le chien paresseux.',
@@ -56,9 +56,9 @@ export const fr: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'La traduction de captures se fait sur votre Mac : appuyez sur ⌥⌘O et sélectionnez une zone',
+          hint: 'La traduction de captures se fait sur votre Mac : appuyez sur ⌥S et sélectionnez une zone',
           name: 'Capture d’écran',
-          keys: ['⌥', '⌘', 'O'],
+          keys: ['⌥', 'S'],
           before: '終電は 23:40、2 番線から発車します。',
           beforeLang: 'ja',
           after: 'Le dernier train part du quai 2 à 23 h 40.',
@@ -66,9 +66,9 @@ export const fr: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Maintenez ⌘ droite et parlez, relâchez pour traduire ; maintenez Fn pour reformuler dans la même langue',
+          hint: 'Maintenez Fn et parlez ; relâchez et la traduction dans la langue cible est saisie',
           name: 'Voix',
-          keys: ['⌘ droite'],
+          keys: ['Fn'],
           before: 'Euh, en fait, on peut déplacer la réunion à vendredi',
           beforeLang: 'fr',
           after: 'Could we move the meeting to Friday?',

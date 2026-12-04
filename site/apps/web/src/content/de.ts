@@ -8,7 +8,7 @@ export const de: SiteContent = {
   seo: {
     title: 'umuo – Übersetze, was du siehst, schreibst und sagst',
     description:
-      'umuo übersetzt in jeder App auf deinem Mac: ⌃⌃ für markierten Text, ⌃⌃ ohne Markierung für eigene Eingaben, ⌥⌥ ersetzt Getipptes an Ort und Stelle, ⌥⌘O für Screenshots. Mit deinem eigenen API-Schlüssel (GPT, Claude, Gemini u. a.) oder einem lokalen Modell – kostenlos, ohne Abo und ohne Konto. Spracheingabe inklusive.',
+      'umuo übersetzt in jeder App auf deinem Mac: ⌥D für markierten Text, ⌥A für eigene Eingaben, ⇧⇧ ersetzt Getipptes an Ort und Stelle, ⌥S für Screenshots. Mit deinem eigenen API-Schlüssel (GPT, Claude, Gemini u. a.) oder einem lokalen Modell – kostenlos, ohne Abo und ohne Konto. Spracheingabe per Fn, direkt übersetzt.',
     ogLocale: 'de_DE',
   },
   nav: {
@@ -35,9 +35,9 @@ export const de: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Drück auf dieser Seite zweimal ⌥, um es auszuprobieren',
+          hint: 'Drück auf dieser Seite zweimal ⇧, um es auszuprobieren',
           name: 'Blitz-Ersetzen',
-          keys: ['⌥', '⌥'],
+          keys: ['⇧', '⇧'],
           before: 'Können wir das Meeting morgen um 15 Uhr machen?',
           beforeLang: 'de',
           after: 'Could we do the meeting at 3 p.m. tomorrow?',
@@ -46,9 +46,9 @@ export const de: SiteContent = {
         },
         {
           id: 'read',
-          hint: 'Drück auf dieser Seite zweimal ⌃, um es auszuprobieren',
+          hint: 'Drück auf dieser Seite ⌥D, um es auszuprobieren',
           name: 'Markierung',
-          keys: ['⌃', '⌃'],
+          keys: ['⌥', 'D'],
           before: 'The quick brown fox jumps over the lazy dog.',
           beforeLang: 'en',
           after: 'Der schnelle braune Fuchs springt über den faulen Hund.',
@@ -56,9 +56,9 @@ export const de: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'Die Screenshot-Übersetzung läuft auf deinem Mac: ⌥⌘O drücken und einen Bereich aufziehen',
+          hint: 'Die Screenshot-Übersetzung läuft auf deinem Mac: ⌥S drücken und einen Bereich aufziehen',
           name: 'Screenshot',
-          keys: ['⌥', '⌘', 'O'],
+          keys: ['⌥', 'S'],
           before: '終電は 23:40、2 番線から発車します。',
           beforeLang: 'ja',
           after: 'Der letzte Zug fährt um 23:40 Uhr von Gleis 2 ab.',
@@ -66,9 +66,9 @@ export const de: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Rechte ⌘ halten und sprechen, loslassen zum Übersetzen; Fn halten, um in derselben Sprache sauber zu formulieren',
+          hint: 'Fn halten und sprechen; beim Loslassen wird die Übersetzung in der Zielsprache eingefügt',
           name: 'Sprache',
-          keys: ['⌘ rechts'],
+          keys: ['Fn'],
           before: 'Äh, also, können wir das Meeting auf Freitag verschieben',
           beforeLang: 'de',
           after: 'Could we move the meeting to Friday?',

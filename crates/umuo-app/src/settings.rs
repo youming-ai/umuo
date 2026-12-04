@@ -90,24 +90,23 @@ pub struct Settings {
     pub extra_target_langs: Vec<String>,
     /// 旧选中风格，仅保留配置兼容，不参与请求或新历史。
     pub style_id: String,
-    /// 划词翻译的全局快捷键。默认 ⌃⌃（连按两下 ⌃），与 Trancy Air 一致，
-    /// 降低从同类工具迁过来的成本。旧版默认是 ⌥D（PRD §7.2），老用户的设置文件里仍是它。
+    /// 划词翻译的全局快捷键，默认 ⌥D。
     pub selection_hotkey: String,
-    /// 输入框原地替换（静默翻译）的全局快捷键，默认 ⌥⌥（连按两下 ⌥）。
+    /// 输入框原地替换（静默翻译）的全局快捷键，默认 ⇧⇧（连按两下 ⇧）。
     pub silent_replace_hotkey: String,
-    /// 撰写窗的独立全局快捷键，默认留空。划词快捷键在无选区时仍可打开撰写窗。
+    /// 撰写窗的独立全局快捷键，默认 ⌥A。
     pub compose_hotkey: String,
     /// 旧对比快捷键，仅保留读写兼容，不再注册。
     pub compare_hotkey: String,
-    /// 截图 OCR 的全局快捷键，默认 ⌥⌘O。
+    /// 截图 OCR 的全局快捷键，默认 ⌥S。
     pub ocr_hotkey: String,
     /// 旧静默 OCR 快捷键，仅保留读写兼容，不再注册。
     pub ocr_silent_hotkey: String,
     /// 旧独立朗读快捷键，仅保留读写兼容，不再注册；结果朗读仍可用。
     pub speak_hotkey: String,
-    /// 语音输入的全局快捷键，默认按住 Fn 说话。空字符串表示关闭，保留已有组合键。
+    /// 语音输入的全局快捷键，默认按住 Fn 录音，松开后自动翻译。空字符串表示关闭。
     pub voice_hotkey: String,
-    /// 语音翻译的全局快捷键，默认用右 ⌘ 点按开始 / 结束。已有组合键仍按住录音。
+    /// 旧独立语音翻译快捷键，仅保留读写兼容，不再注册。
     pub voice_translate_hotkey: String,
     /// 语音录音用的麦克风：CoreAudio 设备 UID，空 = 跟随系统默认输入。
     /// 选中的设备不在时（耳机没连）宿主退回系统默认，不报错。
@@ -194,6 +193,9 @@ pub struct Settings {
     pub history_enabled: bool,
     /// 历史保留天数（PRD §5.9，默认 90）。**0 = 不自动清理**。
     pub history_retention_days: u32,
+    /// 旧版快捷键是否已迁移。旧文件没有这个键，读出 `false`，由 [`Self::load`] 迁移一次后置为 `true`。
+    #[serde(default)]
+    pub hotkey_defaults_v2: bool,
     /// 本版本不认识的字段，见 [`umuo_core::UnknownFields`]。
     #[serde(flatten)]
     pub extra: umuo_core::UnknownFields,
@@ -209,15 +211,15 @@ impl Default for Settings {
             secondary_target_lang: "en".to_string(),
             extra_target_langs: Vec::new(),
             style_id: umuo_core::prompt::DEFAULT_STYLE_ID.to_string(),
-            selection_hotkey: "Ctrl Ctrl".to_string(),
-            silent_replace_hotkey: "Alt Alt".to_string(),
-            compose_hotkey: String::new(),
+            selection_hotkey: "Alt+D".to_string(),
+            silent_replace_hotkey: "Shift Shift".to_string(),
+            compose_hotkey: "Alt+A".to_string(),
             compare_hotkey: "Alt+P".to_string(),
-            ocr_hotkey: "Alt+Cmd+O".to_string(),
+            ocr_hotkey: "Alt+S".to_string(),
             ocr_silent_hotkey: "Alt+Shift+O".to_string(),
             speak_hotkey: "Alt+R".to_string(),
             voice_hotkey: "Fn".to_string(),
-            voice_translate_hotkey: "RightCmd".to_string(),
+            voice_translate_hotkey: String::new(),
             voice_input_device: String::new(),
             custom_base_url: String::new(),
             custom_anonymous_base_url: None,
@@ -240,6 +242,7 @@ impl Default for Settings {
             compare_providers: Vec::new(),
             history_enabled: true,
             history_retention_days: 90,
+            hotkey_defaults_v2: true,
             extra: umuo_core::UnknownFields::new(),
         }
     }
@@ -258,11 +261,25 @@ impl Settings {
         let Some(fields) = crate::persist::load_object_or_backup(dir, SETTINGS_FILE) else {
             return Self::default();
         };
-        let (settings, dropped) = Self::from_fields_lenient(fields);
+        let (mut settings, dropped) = Self::from_fields_lenient(fields);
         if dropped && crate::persist::copy_aside(&Self::path_in(dir)).is_ok() {
             let _ = settings.save(dir);
         }
+        if !settings.hotkey_defaults_v2 {
+            settings.migrate_legacy_hotkeys();
+            let _ = settings.save(dir);
+        }
         settings
+    }
+
+    /// 旧版撰写键默认留空，靠「划词键无选区时打开撰写窗」进入；这条兜底已删除，
+    /// 所以老用户留空的撰写键补成新默认 ⌥A（键位已被占用就不补）。只跑一次：之后用户再清空也不会被补回。
+    fn migrate_legacy_hotkeys(&mut self) {
+        const COMPOSE: &str = "Alt+A";
+        if self.compose_hotkey.is_empty() && !self.hotkeys().contains(&COMPOSE) {
+            self.compose_hotkey = COMPOSE.to_string();
+        }
+        self.hotkey_defaults_v2 = true;
     }
 
     /// 从 JSON 对象做字段级容错的反序列化，返回设置与「是否丢弃了字段」。
@@ -383,16 +400,15 @@ impl Settings {
         self.selection_blacklist = parse_selection_blacklist(&self.selection_blacklist.join("\n"));
     }
 
-    /// 当前会注册的快捷键（四个翻译入口 + 两个语音键），按固定顺序；退役字段仅为旧配置兼容保留。
+    /// 当前会注册的快捷键（四个文字和截图入口 + 一个语音键），按固定顺序；退役字段仅为旧配置兼容保留。
     /// 保存设置时用它判断「快捷键是否变了、要不要重注册」。
-    pub fn hotkeys(&self) -> [&str; 6] {
+    pub fn hotkeys(&self) -> [&str; 5] {
         [
             &self.selection_hotkey,
             &self.silent_replace_hotkey,
             &self.compose_hotkey,
             &self.ocr_hotkey,
             &self.voice_hotkey,
-            &self.voice_translate_hotkey,
         ]
     }
 
@@ -638,18 +654,16 @@ mod tests {
         let settings = Settings::default();
         assert_eq!(settings.target_lang, "zh-CN");
         assert_eq!(settings.secondary_target_lang, "en");
-        // 默认 ⌃⌃ 根据选区划词或打开撰写窗，⌥⌥ 原地替换，⌥⌘O 截图。
-        assert_eq!(settings.selection_hotkey, "Ctrl Ctrl");
-        assert_eq!(settings.silent_replace_hotkey, "Alt Alt");
-        assert_eq!(settings.compose_hotkey, "");
+        assert_eq!(settings.selection_hotkey, "Alt+D");
+        assert_eq!(settings.silent_replace_hotkey, "Shift Shift");
+        assert_eq!(settings.compose_hotkey, "Alt+A");
         assert_eq!(settings.compare_hotkey, "Alt+P");
-        assert_eq!(settings.ocr_hotkey, "Alt+Cmd+O");
+        assert_eq!(settings.ocr_hotkey, "Alt+S");
         assert_eq!(settings.ocr_silent_hotkey, "Alt+Shift+O");
         // PRD §7.2 的默认值：⌥R 朗读选中文本。
         assert_eq!(settings.speak_hotkey, "Alt+R");
-        // PRD §5.11：Fn 按住转写，右 ⌘ 点按开始或结束翻译。
         assert_eq!(settings.voice_hotkey, "Fn");
-        assert_eq!(settings.voice_translate_hotkey, "RightCmd");
+        assert_eq!(settings.voice_translate_hotkey, "");
         // PRD §8：默认跟随系统语言，而不是写死简体中文。
         assert_eq!(settings.locale, "system");
         assert!(settings.custom_base_url.is_empty(), "默认没有自定义端点");
@@ -673,7 +687,6 @@ mod tests {
 
     #[test]
     fn active_hotkeys_are_different_out_of_the_box() {
-        // 留空的独立撰写键和退役字段不占键位。
         let settings = Settings::default();
         let all: Vec<_> = settings
             .hotkeys()
@@ -884,6 +897,32 @@ mod tests {
             1,
             "坏文件应被备份，而不是被覆盖丢掉"
         );
+    }
+
+    #[test]
+    fn legacy_empty_compose_hotkey_migrates_once() {
+        let dir = temp_dir("legacy-compose-hotkey");
+        let raw = r#"{"selectionHotkey":"Ctrl Ctrl","composeHotkey":"","onboardingDone":true}"#;
+        fs::write(Settings::path_in(&dir), raw).unwrap();
+
+        let loaded = Settings::load(&dir);
+        assert_eq!(loaded.compose_hotkey, "Alt+A", "旧版留空的撰写键补成新默认");
+        assert_eq!(loaded.selection_hotkey, "Ctrl Ctrl", "其他已保存的键位不动");
+        assert!(loaded.hotkey_defaults_v2);
+
+        // 迁移后用户再清空，不会被补回。
+        let mut cleared = loaded;
+        cleared.compose_hotkey.clear();
+        cleared.save(&dir).unwrap();
+        assert_eq!(Settings::load(&dir).compose_hotkey, "");
+    }
+
+    #[test]
+    fn legacy_migration_skips_an_occupied_key() {
+        let dir = temp_dir("legacy-compose-occupied");
+        let raw = r#"{"ocrHotkey":"Alt+A","composeHotkey":""}"#;
+        fs::write(Settings::path_in(&dir), raw).unwrap();
+        assert_eq!(Settings::load(&dir).compose_hotkey, "");
     }
 
     #[test]

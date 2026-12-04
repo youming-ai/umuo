@@ -92,19 +92,19 @@ private final class FakeTranscriber: VoiceTranscribing, @unchecked Sendable {
     }
 }
 
-/// 假后处理：按任务返回预设结果；`hold` 时挂起，直到测试放行（模拟请求中）。
+/// 假后处理：返回预设结果；`hold` 时挂起，直到测试放行（模拟请求中）。
 @MainActor
 private final class FakePostProcessor: VoicePostProcessing {
     var hold = false
     var result: Result<VoicePostOutcome, VoiceFault> = .success(VoicePostOutcome(text: "今天下午三点开会。", truncated: false))
-    private(set) var calls: [(session: UInt64, text: String, task: VoiceTask)] = []
+    private(set) var calls: [(session: UInt64, text: String)] = []
     private(set) var cancelled: [UInt64] = []
     private var waiting: [UInt64: CheckedContinuation<VoicePostOutcome, Error>] = [:]
 
     var pending: Int { waiting.count }
 
-    func run(session: UInt64, text: String, task: VoiceTask) async throws -> VoicePostOutcome {
-        calls.append((session, text, task))
+    func run(session: UInt64, text: String) async throws -> VoicePostOutcome {
+        calls.append((session, text))
         if hold {
             return try await withCheckedThrowingContinuation { waiting[session] = $0 }
         }
@@ -278,7 +278,7 @@ private struct Rig {
         controller.press()
         await until { phase == .recording }
         let session = session
-        controller.release(.tidy)
+        controller.release()
         await until { transcriber.called(session) || !busy }
         if toEnd, !transcriber.hold { await until { !busy } }
     }
@@ -286,13 +286,11 @@ private struct Rig {
 
 @MainActor
 struct VoiceControllerTests {
-    @Test func 浮层提示的语音键_当前键清空了用另一个_都不可用时为空() {
+    @Test func 浮层提示只有一个语音键() {
         let overlay = Rig().controller.overlay
-        #expect(overlay.task == .tidy)
-        overlay.hotkeyLabels = HotkeyCenter.voiceLabels([HotkeyCenter.voiceField: "", HotkeyCenter.voiceTranslateField: "Ctrl+Cmd+V"])
-        // 当前任务没有快捷键时，提示另一个仍可用的快捷键。
+        overlay.setHotkeys([HotkeyCenter.voiceField: "Ctrl+Cmd+V"])
         #expect(overlay.hotkeyLabel == "⌃⌘V")
-        overlay.hotkeyLabels = HotkeyCenter.voiceLabels([HotkeyCenter.voiceField: "", HotkeyCenter.voiceTranslateField: " "])
+        overlay.setHotkeys([HotkeyCenter.voiceField: " "])
         #expect(overlay.hotkeyLabel == nil)
         overlay.setHotkeys([:])
         #expect(overlay.hotkeyLabel == "Fn")
@@ -306,7 +304,7 @@ struct VoiceControllerTests {
         await until { rig.phase == .recording }
         #expect(rig.recorder.recording == 1)
         #expect(rig.files.leftovers() == 1)
-        rig.controller.release(.tidy)
+        rig.controller.release()
         await until { !rig.busy }
         #expect(rig.transcriber.audioSeen(1) == true, "转写时音频还在")
         #expect(rig.phase == .done(text: "今天下午三点开会", transcript: "今天下午三点开会", truncated: false))
@@ -321,28 +319,16 @@ struct VoiceControllerTests {
     @Test func 首次使用没有模型_只显示下载入口不开麦() async {
         let rig = Rig(modelReady: false)
         rig.controller.overlay.setHotkeys([:])
-        rig.controller.press(.translate)
+        rig.controller.press()
         await settle()
         #expect(rig.phase == .needsModel)
-        #expect(rig.controller.overlay.hotkeyLabel == "R⌘")
+        #expect(rig.controller.overlay.hotkeyLabel == "Fn")
         #expect(rig.recorder.recording == nil)
         #expect(rig.presenter.visible)
-        rig.controller.release(.translate)
+        rig.controller.release()
         #expect(rig.phase == .needsModel)
         rig.controller.cancel()
         #expect(!rig.presenter.visible)
-    }
-
-    @Test func 松开未启动录音的语音键_继续录音() async {
-        let rig = Rig()
-        rig.controller.press(.translate)
-        await until { rig.phase == .recording }
-        rig.controller.press(.tidy)
-        rig.controller.release(.tidy)
-        #expect(rig.phase == .recording)
-        rig.controller.release(.translate)
-        #expect(rig.phase == .transcribing)
-        await until { !rig.busy }
     }
 
     @Test func 录音中Esc_停麦并删除音频() async {
@@ -356,7 +342,7 @@ struct VoiceControllerTests {
         #expect(rig.files.leftovers() == 0)
         #expect(!rig.presenter.visible)
         // 取消后的松开什么都不做
-        rig.controller.release(.tidy)
+        rig.controller.release()
         await settle()
         #expect(rig.phase == .cancelled)
     }
@@ -413,7 +399,7 @@ struct VoiceControllerTests {
         await until { rig.transcriber.pending == 0 }
         await settle()
         #expect(rig.phase == .recording, "旧会话的迟到结果不能把新会话改成完成")
-        rig.controller.release(.tidy)
+        rig.controller.release()
         await until { rig.transcriber.called(2) }
         rig.transcriber.finish(2, with: "这一句")
         await until { !rig.busy }
@@ -450,7 +436,7 @@ struct VoiceControllerTests {
         rig.recorder.holdStart = true
         rig.controller.press()
         await until { rig.recorder.waitingAtGate }
-        rig.controller.release(.tidy)
+        rig.controller.release()
         #expect(rig.phase == .cancelled)
         rig.recorder.releaseGate()
         await until { rig.recorder.discarded.count >= 2 }
@@ -514,42 +500,33 @@ struct VoiceControllerTests {
         if case let .failed(_, transcript) = rig.phase { #expect(transcript == "今天下午三点开会") }
     }
 
-    @Test func 接上后处理_整理键整理_翻译键翻译() async {
+    @Test func 接上后处理_转写后交给翻译() async {
         let rig = Rig()
         let post = FakePostProcessor()
+        post.result = .success(VoicePostOutcome(text: "Meeting at 3 pm today.", truncated: false))
         rig.controller.postProcessor = post
         #expect(rig.controller.session.snapshot().phase == .idle)
         await rig.speak()
         await until { !rig.busy }
-        #expect(post.calls.map(\.task) == [.tidy])
-        #expect(post.calls.first?.text == "今天下午三点开会")
-        #expect(rig.phase == .done(text: "今天下午三点开会。", transcript: "今天下午三点开会", truncated: false))
-
-        post.result = .success(VoicePostOutcome(text: "Meeting at 3 pm today.", truncated: false))
-        rig.controller.press(.translate)
-        #expect(rig.controller.overlay.task == .translate)
-        await until { rig.phase == .recording }
-        rig.controller.release(.translate)
-        await until { !rig.busy }
-        #expect(post.calls.map(\.task) == [.tidy, .translate])
+        #expect(post.calls.map(\.text) == ["今天下午三点开会"])
         #expect(rig.phase == .done(text: "Meeting at 3 pm today.", transcript: "今天下午三点开会", truncated: false))
     }
 
-    @Test func 截断的结果标出来_可重试_重试沿用同一任务() async {
+    @Test func 截断的结果标出来_可重试_重试沿用同一转写() async {
         let rig = Rig()
         let post = FakePostProcessor()
         post.result = .success(VoicePostOutcome(text: "Meeting at", truncated: true))
         rig.controller.postProcessor = post
-        rig.controller.press(.translate)
+        rig.controller.press()
         await until { rig.phase == .recording }
-        rig.controller.release(.translate)
+        rig.controller.release()
         await until { !rig.busy }
         #expect(rig.phase == .done(text: "Meeting at", transcript: "今天下午三点开会", truncated: true))
         #expect(rig.presenter.visible)
         post.result = .success(VoicePostOutcome(text: "Meeting at 3 pm today.", truncated: false))
         rig.controller.retry()
         await until { !rig.busy }
-        #expect(post.calls.map(\.task) == [.translate, .translate])
+        #expect(post.calls.map(\.text) == ["今天下午三点开会", "今天下午三点开会"])
         #expect(post.calls.map(\.session) == [1, 1], "重试不开新会话")
         #expect(rig.phase == .done(text: "Meeting at 3 pm today.", transcript: "今天下午三点开会", truncated: false))
     }
@@ -912,11 +889,8 @@ struct VoiceRulesTests {
     }
 
     @Test func 默认语音手势与旧组合键均可显示() {
-        #expect(HotkeyCenter.voiceLabels([:]) == [.tidy: "Fn", .translate: "R⌘"])
-        #expect(HotkeyCenter.voiceLabels([
-            HotkeyCenter.voiceField: "Alt+Cmd+V",
-            HotkeyCenter.voiceTranslateField: "Ctrl+Cmd+V"
-        ]) == [.tidy: "⌥⌘V", .translate: "⌃⌘V"])
+        #expect(HotkeyCenter.voiceLabel([:]) == "Fn")
+        #expect(HotkeyCenter.voiceLabel([HotkeyCenter.voiceField: "Alt+Cmd+V"]) == "⌥⌘V")
         #expect(HotkeyConflict.check("Fn", others: []) == nil)
         #expect(HotkeyConflict.check("RightCmd", others: [(label: "划词", value: "Cmd Cmd")])?.kind == .duplicate)
         #expect(HotkeyConflict.check("RightCmd RightCmd", others: [(label: "语音", value: "RightCmd")])?.kind == .duplicate)
@@ -925,22 +899,20 @@ struct VoiceRulesTests {
     @Test func 语音键_读设置_连按不注册_非法值回落() {
         let values = HotkeyCenter.values(settingsJson: #"{"voiceHotkey":"Ctrl+Alt+Space","voiceTranslateHotkey":"Ctrl Ctrl","theme":"dark"}"#)
         #expect(values[HotkeyCenter.voiceField] == "Ctrl+Alt+Space")
+        #expect(values["voiceTranslateHotkey"] == nil)
         #expect(values["theme"] == nil)
-        let labels = HotkeyCenter.voiceLabels(values)
-        #expect(labels[.tidy] == "⌃⌥Space")
-        #expect(labels[.translate] == nil)
-        #expect(HotkeyCenter.voiceLabels([HotkeyCenter.voiceField: "Ctrl+Foo"])[.tidy] == "⌥⌘V")
-        #expect(HotkeyCenter.voiceLabels([HotkeyCenter.voiceField: " F5 "])[.tidy] == "F5")
+        #expect(HotkeyCenter.voiceLabel(values) == "⌃⌥Space")
+        #expect(HotkeyCenter.voiceLabel([HotkeyCenter.voiceField: "Ctrl Ctrl"]) == nil)
+        #expect(HotkeyCenter.voiceLabel([HotkeyCenter.voiceField: "Ctrl+Foo"]) == "Fn")
+        #expect(HotkeyCenter.voiceLabel([HotkeyCenter.voiceField: " F5 "]) == "F5")
     }
 
-    @Test func 语音键清空后没有提示() {
+    @Test func 语音键清空后旧设置不会恢复语音入口() {
         for blank in ["", "  ", "\t"] {
-            #expect(HotkeyCenter.voiceLabels([HotkeyCenter.voiceField: blank])[.tidy] == nil)
+            #expect(HotkeyCenter.voiceLabel([HotkeyCenter.voiceField: blank]) == nil)
         }
         let values = HotkeyCenter.values(settingsJson: #"{"voiceHotkey":"","voiceTranslateHotkey":"Ctrl+Alt+T"}"#)
-        let labels = HotkeyCenter.voiceLabels(values)
-        #expect(labels[.tidy] == nil)
-        #expect(labels[.translate] == "⌃⌥T")
+        #expect(HotkeyCenter.voiceLabel(values) == nil)
     }
 
     /// 与 Trancy Air 一致：按住右 ⌘ 说话、松开结束；按着它又按了别的键（⌘C 这类组合键）就取消，不会误录。
@@ -971,22 +943,8 @@ struct VoiceRulesTests {
         }
     }
 
-    @Test @MainActor func 只有按下的那个语音键松开才结束录音() async {
-        let rig = Rig()
-        rig.controller.press(.translate)
-        await until { rig.recorder.recording != nil }
-        let session = rig.session
-        #expect(rig.recorder.recording == session)
-        rig.controller.release(.tidy)
-        #expect(rig.recorder.recording == session)
-        rig.controller.release(.translate)
-        await until { !rig.busy }
-        #expect(rig.recorder.recording == nil)
-        #expect(rig.transcriber.called(session))
-    }
-
     @Test func 后处理结果换型_失败带说明() throws {
-        let output = VoicePostOutput(task: .translate, text: "Hi", transcript: "你好", sourceLang: "zh-CN",
+        let output = VoicePostOutput(text: "Hi", transcript: "你好", sourceLang: "zh-CN",
                                      outputLang: "en", provider: "OpenAI", providerId: "openai", model: "m",
                                      firstTokenMs: nil, totalMs: 1, truncated: true)
         let t = Translate(locale: .en)
@@ -1015,12 +973,12 @@ struct VoiceRulesTests {
         }, unavailable: { "内核还没有启动" }, locale: { .source })
         processor.cancel(session: 3)
         await #expect(throws: VoiceFault.self) {
-            _ = try await processor.run(session: 3, text: "你好", task: .tidy)
+            _ = try await processor.run(session: 3, text: "你好")
         }
         #expect(asked == 0, "已取消的会话不该再去拿 Engine 发请求")
         // 别的会话不受影响
         await #expect(throws: VoiceFault(kind: .postProcess, detail: "内核还没有启动")) {
-            _ = try await processor.run(session: 4, text: "你好", task: .tidy)
+            _ = try await processor.run(session: 4, text: "你好")
         }
         #expect(asked == 1)
     }
@@ -1029,7 +987,7 @@ struct VoiceRulesTests {
         // ARCHITECTURE §2.3：Engine 的同步方法一律放进 Task.detached（与浮窗的 translate 同一约定）
         let engine = ThreadRecordingEngine()
         let processor = EngineVoicePostProcessor(engine: { engine }, unavailable: { "" }, locale: { .source })
-        let outcome = try await processor.run(session: 1, text: "你好", task: .translate)
+        let outcome = try await processor.run(session: 1, text: "你好")
         #expect(outcome == VoicePostOutcome(text: "Hi", truncated: false))
         #expect(engine.calledOnMain.withLock { $0 } == [false])
     }
@@ -1038,7 +996,7 @@ struct VoiceRulesTests {
         // startVoice 在后台调：取消可能先于句柄登记到达，登记时要补上 cancel()，否则请求一直挂着
         let engine = CancelOnlyEngine()
         let processor = EngineVoicePostProcessor(engine: { engine }, unavailable: { "" }, locale: { .source })
-        let run = Task { try await processor.run(session: 7, text: "你好", task: .tidy) }
+        let run = Task { try await processor.run(session: 7, text: "你好") }
         while engine.started.withLock({ $0 }) == false { await Task.yield() }
         processor.cancel(session: 7)
         await #expect(throws: VoiceFault.self) { _ = try await run.value }
@@ -1048,11 +1006,11 @@ struct VoiceRulesTests {
     func 新会话开始前后取消旧会话_迟到的旧句柄仍被取消(cancelBeforeNext: Bool) async throws {
         let engine = DelayedHandleEngine()
         let processor = EngineVoicePostProcessor(engine: { engine }, unavailable: { "" }, locale: { .source })
-        let first = Task { try await processor.run(session: 7, text: "旧转写", task: .tidy) }
+        let first = Task { try await processor.run(session: 7, text: "旧转写") }
         await until { engine.pending.withLock { $0 != nil } }
         if cancelBeforeNext { processor.cancel(session: 7) }
         // 旧句柄卡在后台时，新会话已经完成；旧取消记录仍须留到句柄登记。
-        _ = try await processor.run(session: 8, text: "新转写", task: .tidy)
+        _ = try await processor.run(session: 8, text: "新转写")
         if !cancelBeforeNext { processor.cancel(session: 7) }
         engine.release.signal()
         await until { engine.pending.withLock { $0?.wasCancelled.withLock { $0 } == true } }
@@ -1071,7 +1029,7 @@ struct VoiceRulesTests {
         }
         #expect(catalog.entries["voice.micUsage"]?.values.count == AppLocale.allCases.count)
         for key in ["voice.retry", "voice.truncated", "voice.preparingEngine", "voice.translating", "voice.escCancelHint",
-                    "prefs.voice.tidy", "prefs.voice.translate", "prefs.hotkey.comboOnly", "history.sceneVoice"] {
+                    "prefs.voice.translate", "prefs.voice.translateHint", "prefs.hotkey.comboOnly", "history.sceneVoice"] {
             #expect(catalog.entries[key]?.values.count == AppLocale.allCases.count, "\(key)")
         }
         #expect(VoiceOverlayView.elapsed(from: Date(timeIntervalSince1970: 0), to: Date(timeIntervalSince1970: 75))
@@ -1089,7 +1047,7 @@ private final class ThreadRecordingEngine: Engine, @unchecked Sendable {
 
     override func startVoice(session: UInt64, request: VoicePostRequest, sink: VoiceSink) -> RequestHandle {
         calledOnMain.withLock { $0.append(Thread.isMainThread) }
-        let output = VoicePostOutput(task: request.task, text: "Hi", transcript: request.transcript, sourceLang: "zh-CN",
+        let output = VoicePostOutput(text: "Hi", transcript: request.transcript, sourceLang: "zh-CN",
                                      outputLang: "en", provider: "OpenAI", providerId: "openai", model: "m",
                                      firstTokenMs: nil, totalMs: 1, truncated: false)
         sink.onResult(session: session, result: .done(output: output))

@@ -92,7 +92,10 @@ mod default_settings_tests {
     fn default_settings_json_carries_the_default_hotkeys() {
         let value: serde_json::Value =
             serde_json::from_str(&super::default_settings_json()).unwrap();
-        assert_eq!(value["selectionHotkey"], "Ctrl Ctrl");
-        assert_eq!(value["silentReplaceHotkey"], "Alt Alt");
+        assert_eq!(value["selectionHotkey"], "Alt+D");
+        assert_eq!(value["silentReplaceHotkey"], "Shift Shift");
+        assert_eq!(value["composeHotkey"], "Alt+A");
+        assert_eq!(value["ocrHotkey"], "Alt+S");
+        assert_eq!(value["voiceHotkey"], "Fn");
     }
 }
