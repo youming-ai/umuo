@@ -71,6 +71,16 @@ enum PanelRules {
     }
 
     /// 原文外框能不能当锚点：有高度、不大得离谱（有的应用对整段文档回一个巨大的框），且落在某块屏幕上。
+    /// 读不到选区外框时（Slack 等 Electron、部分网页）退而贴着输入框放；输入框太高（整个网页区域、长文档）
+    /// 贴着它放会离原文很远，那时宁可回到鼠标旁。
+    static let fieldAnchorMaxHeight: CGFloat = 240
+
+    static func anchor(selection: CGRect?, field: CGRect?) -> CGRect? {
+        if let selection { return selection }
+        guard let field, field.height > 0, field.height <= fieldAnchorMaxHeight else { return nil }
+        return field
+    }
+
     static func usableAnchor(_ rect: CGRect?, screens: [CGRect]) -> CGRect? {
         guard let rect, rect.height > 0, rect.height < 4000, rect.width < 8000,
               screens.contains(where: { $0.intersects(rect.insetBy(dx: -1, dy: -1)) }) else { return nil }

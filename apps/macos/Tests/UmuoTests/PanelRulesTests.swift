@@ -75,6 +75,15 @@ struct PanelRulesTests {
     private let screen = CGRect(x: 0, y: 0, width: 1440, height: 900)
     private let size = PanelRules.initialSize
 
+    @Test func 读不到选区外框时贴着不太高的输入框放_太高回到鼠标旁() {
+        let selection = CGRect(x: 10, y: 10, width: 50, height: 16)
+        let field = CGRect(x: 0, y: 0, width: 600, height: 80)
+        #expect(PanelRules.anchor(selection: selection, field: field) == selection)
+        #expect(PanelRules.anchor(selection: nil, field: field) == field)
+        #expect(PanelRules.anchor(selection: nil, field: CGRect(x: 0, y: 0, width: 1200, height: 800)) == nil)
+        #expect(PanelRules.anchor(selection: nil, field: nil) == nil)
+    }
+
     @Test func 放在鼠标右下方() {
         // AppKit 坐标原点在左下：屏幕坐标里「向下 18」就是 y 减 18
         let frame = PanelRules.placement(mouse: CGPoint(x: 400, y: 600), size: size, visible: screen).frame

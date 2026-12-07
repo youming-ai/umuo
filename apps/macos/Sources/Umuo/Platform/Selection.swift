@@ -59,7 +59,7 @@ enum Selection {
         {
             let confirmed = probe.focusStillMatches(target, requiresRange: true)
             return FocusText(text: text, source: .selection, writeTarget: confirmed ? target : nil, owner: owner,
-                             bounds: element.flatMap { AX.selectionBounds($0, matching: text) })
+                             bounds: element.flatMap { AX.anchorBounds($0, matching: text) })
         }
         // 无法证明选区身份时仍可翻译，但该结果没有写回目标。
         guard let pid = pid_t(owner) else { throw refuse("前台标识不是 pid：\(owner)", key: selectionChanged) }
@@ -75,7 +75,7 @@ enum Selection {
                                  let current = AX.focusedElement(), CFEqual(current, element),
                                  !AX.isSecureInput(current)
         {
-            AX.selectionBounds(current, matching: text)
+            AX.anchorBounds(current, matching: text)
         } else {
             nil
         }

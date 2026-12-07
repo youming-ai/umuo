@@ -40,6 +40,11 @@ enum AX {
         return bounds(element, "AXBoundsForTextMarkerRange", parameter: marker)
     }
 
+    /// 浮窗的锚点：选区外框，读不到时退到不太高的输入框外框（`PanelRules.anchor`）。
+    static func anchorBounds(_ element: AXUIElement, matching text: String) -> CGRect? {
+        PanelRules.anchor(selection: selectionBounds(element, matching: text), field: frame(element))
+    }
+
     private static func bounds(_ element: AXUIElement, _ attribute: String, parameter: CFTypeRef) -> CGRect? {
         var value: CFTypeRef?
         var rect = CGRect.zero
