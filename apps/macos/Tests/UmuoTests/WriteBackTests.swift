@@ -21,6 +21,8 @@ final class FakeTextProbe: FocusedTextProbing, @unchecked Sendable {
     /// 按属性名回答内容；没设的属性读不出（nil）。
     var strings: [String: String] = [:]
     var writeSucceeds = true
+    /// 模拟 Slack 一类：写入回成功，内容却没变。
+    var writeIgnored = false
     /// 聚焦的是密码框 / 安全输入开着。
     var isSecure = false
     private(set) var writes: [Write] = []
@@ -33,7 +35,19 @@ final class FakeTextProbe: FocusedTextProbing, @unchecked Sendable {
     func secureInput(_: AXUIElement?) -> Bool { isSecure }
     func write(_ text: String, to _: AXUIElement, _ attribute: String) -> Bool {
         writes.append(Write(attribute: attribute, text: text))
-        return writeSucceeds
+        guard writeSucceeds else { return false }
+        if !writeIgnored {
+            // 像真实控件一样生效：改选区后选区塌成光标、整框内容跟着变；整框写入直接换掉内容
+            if attribute == selected {
+                if let whole = strings[value], let original = strings[selected], let range = whole.range(of: original) {
+                    strings[value] = whole.replacingCharacters(in: range, with: text)
+                }
+                strings[selected] = ""
+            } else {
+                strings[attribute] = text
+            }
+        }
+        return true
     }
 }
 
@@ -160,6 +174,18 @@ struct PanelReplaceGuardTests {
         #expect(board.current == "用户原来复制的")
     }
 
+    /// Slack 等 Electron 富文本框：AX 写入回成功却没改内容。不能报「已替换」，要退回 ⌘V。
+    @Test func AX写入回成功但内容没变_退回受控粘贴() {
+        let probe = readableSelection(), board = Board("用户原来复制的")
+        probe.writeIgnored = true
+        let result = PanelController.replaceSource("译文", original: "原文", owner: "7", t: en,
+                                                   frontmost: { "7" }, refocus: { _ in }, probe: probe,
+                                                   paster: board.paster())
+        #expect(result == nil)
+        #expect(board.pasted == ["译文"])
+        #expect(board.current == "用户原来复制的")
+    }
+
     @Test func AX写入成功_不粘贴不碰剪贴板() {
         let probe = readableSelection(), board = Board("用户原来复制的")
         let changeCount = board.pasteboard.changeCount
@@ -236,6 +262,19 @@ struct SilentWriteBackGuardTests {
         let probe = field(selected)
         probe.writeSucceeds = false
         #expect(replace(.selection, probe) == "error.writeRejected")
+    }
+
+    @Test func 写入回成功但内容没变_报写入失败() {
+        for (source, attribute) in [(FocusSource.selection, selected), (.wholeField, value)] {
+            let probe = field(attribute)
+            probe.writeIgnored = true
+            #expect(replace(source, probe) == "error.writeRejected")
+        }
+        // 改选区时整框内容读得到：靠整框有没有变来判断
+        let probe = field(selected)
+        probe.strings[value] = "前面 原文 后面"
+        #expect(replace(.selection, probe) == nil)
+        #expect(probe.strings[value] == "前面 译文 后面")
     }
 
     @Test func 选区写AXSelectedText_整框写AXValue() {

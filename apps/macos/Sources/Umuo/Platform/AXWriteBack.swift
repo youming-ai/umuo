@@ -61,7 +61,8 @@ enum AXWriteBack {
         if let target, probe.targetToken(element) != target {
             throw Refused(source == .selection ? "error.selectionChanged" : "error.fieldChanged")
         }
-        guard let element, probe.write(text, to: element, name) else {
+        // 回了成功却没改（Slack 等 Electron 富文本框）也算写不进去，不假装替换成功
+        guard let element, probe.writeConfirmed(text, to: element, name, original: original) else {
             throw Refused("error.writeRejected")
         }
     }

@@ -148,6 +148,31 @@ extension FocusedTextProbing {
         return requiresRange ? nil : identity
     }
 
+    /// 写入后读回确认。Chromium / Electron 的富文本框（Slack 等）对 AX 写入常回「成功」却不改内容，
+    /// 只信返回值会误报「原文已替换」。整框写 `AXValue`：读回不再是原文才算；改选区：`AXValue` 读得到就要看到它变了，
+    /// 读不到就看选区不再是原文。什么都读不出来时按写入结果算（与之前一致）。
+    func writeConfirmed(_ text: String, to element: AXUIElement, _ attribute: String, original: String,
+                        settle: TimeInterval = 0.05) -> Bool {
+        let selection = attribute == kAXSelectedTextAttribute
+        let valueBefore = selection ? string(element, kAXValueAttribute) : nil
+        guard write(text, to: element, attribute) else { return false }
+        if text == original { return true }
+        // 有的应用异步应用改动：读不到变化时再等两拍
+        for attempt in 0 ..< 3 {
+            if attempt > 0 { Thread.sleep(forTimeInterval: settle) }
+            if !selection {
+                guard let after = string(element, kAXValueAttribute) else { return true }
+                if after != original { return true }
+            } else if let valueBefore, let after = string(element, kAXValueAttribute) {
+                if after != valueBefore { return true }
+            } else {
+                guard let after = string(element, kAXSelectedTextAttribute) else { return true }
+                if after != original { return true }
+            }
+        }
+        return false
+    }
+
     /// 重新取一次焦点：仍是 `token` 记下的那个控件（`requiresRange` 时连选区也相同）才算数。
     func focusStillMatches(_ token: String?, requiresRange: Bool = false) -> Bool {
         token != nil && token == targetToken(focusedElement(), requiresRange: requiresRange)
