@@ -1,7 +1,7 @@
 import Foundation
 
 /// 任意 JSON 值。设置在 Swift 里就是 `[String: JSONValue]`：**不用 Codable 解整份 settings.json**
-/// （缺一个键就整体解码失败，老用户的设置会被重置，见 docs/SWIFTUI-MIGRATION.md「必须守住的兼容性」），
+/// （缺一个键就整体解码失败，老用户的设置会被重置，见 docs/release/RELEASE.md「必须守住的兼容性」），
 /// 视图要哪个字段就按键取哪个，改动经 `Engine.applySettingsPatch` 只交改了的顶层键。
 enum JSONValue: Equatable, Sendable, Codable {
     case null

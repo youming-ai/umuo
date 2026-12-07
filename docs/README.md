@@ -12,4 +12,4 @@
 | 组装安装包、管理签名密钥、发布与验证升级 | [发布、签名与 Sparkle 更新](release/RELEASE.md) |
 | 本地运行官网或查 Worker 的部署流程 | [官网开发](../site/README.md) · [部署手册](../site/docs/DEPLOY.md) |
 
-README 以简体中文为准，另有 [English](readme/README.en.md)、[繁體中文](readme/README.zh-TW.md)、[日本語](readme/README.ja.md) 和 [한국어](readme/README.ko.md)。
+README 以简体中文为准，另有 [English](readme/README.en.md)、[繁體中文](readme/README.zh-TW.md)、[日本語](readme/README.ja.md)、[한국어](readme/README.ko.md)、[Deutsch](readme/README.de.md)、[Español](readme/README.es.md)、[Français](readme/README.fr.md) 和 [Tiếng Việt](readme/README.vi.md)。
