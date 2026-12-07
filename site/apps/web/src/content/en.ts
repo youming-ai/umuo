@@ -26,7 +26,7 @@ export const en: SiteContent = {
       label: 'Translate what you see, write, and say',
     },
     subtitle:
-      'Translate selected text or screenshots, replace text in place, or speak to enter a translation.',
+      'Translate selected text or screenshots. Replace what you type with a translation, or speak to insert one.',
     providers: 'Supported model providers',
     pauseMotion: 'Pause homepage animations',
     resumeMotion: 'Resume homepage animations',
@@ -35,7 +35,7 @@ export const en: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Tap ⇧ twice to watch it swap in place again',
+          hint: 'Press ⇧ twice to replay the replacement.',
           name: 'Lightning Replace',
           keys: ['⇧', '⇧'],
           before: 'I won’t take the blame, but I’ll do the dishes.',
@@ -46,7 +46,7 @@ export const en: SiteContent = {
         },
         {
           id: 'read',
-          hint: 'Press ⌥D to replay the popup',
+          hint: 'Press ⌥D to replay the selection demo.',
           name: 'Selection',
           keys: ['⌥', 'D'],
           before: '这场会不如换成一个三明治。',
@@ -56,7 +56,7 @@ export const en: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'Screenshots happen on your Mac—press ⌥S and drag over anything',
+          hint: 'On your Mac, press ⌥S and drag to select an area.',
           name: 'Screenshot',
           keys: ['⌥', 'S'],
           before: '午前0時を過ぎたら、プリンターに餌を与えないでください。',
@@ -66,14 +66,14 @@ export const en: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Hold Fn and speak; let go and the translation is typed in',
+          hint: 'Hold Fn while you speak. Release it to insert the translation.',
           name: 'Voice',
           keys: ['Fn'],
           before: 'Um, so, coffee first. Then pretend I have a plan.',
           beforeLang: 'en',
           after: '先喝杯咖啡，再假装有计划。',
           afterLang: 'zh-Hans',
-          note: 'Transcribed right on your Mac, nothing uploaded. First run grabs a ~560 MB voice model.',
+          note: 'Speech is transcribed on your Mac. The first use downloads a speech model of about 590 MB.',
         },
       ],
     },
@@ -87,9 +87,9 @@ export const en: SiteContent = {
         title: 'Your download has started. Next:',
         fallback: 'Didn’t start? [Get it from GitHub Releases]',
         steps: [
-          'Open the downloaded installer and drag umuo into your Applications folder.',
+          'Open the downloaded disk image and drag umuo to Applications.',
           'If macOS blocks it on first launch, open System Settings › Privacy & Security and click “Open Anyway”.',
-          'Follow the setup to pick a model provider and enter your API key. Selection translation needs Accessibility permission.',
+          'In setup, enter an API key for your provider or connect a local model. Allow Accessibility access to translate selected text.',
         ],
       },
     },

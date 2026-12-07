@@ -26,7 +26,7 @@ export const fr: SiteContent = {
       label: 'Traduisez ce que vous voyez, écrivez et dites',
     },
     subtitle:
-      'Traduisez une sélection ou une capture, remplacez le texte sur place, ou parlez pour saisir une traduction.',
+      'Traduisez une sélection ou une capture. Remplacez le texte saisi ou parlez pour insérer la traduction.',
     providers: 'Fournisseurs de modèles pris en charge',
     pauseMotion: 'Mettre en pause les animations',
     resumeMotion: 'Reprendre les animations',
@@ -35,7 +35,7 @@ export const fr: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Appuyez deux fois sur ⇧ sur cette page pour essayer',
+          hint: 'Appuyez deux fois sur ⇧ pour revoir le remplacement.',
           name: 'Remplacement éclair',
           keys: ['⇧', '⇧'],
           before: 'On peut faire la réunion demain à 15 h ?',
@@ -46,7 +46,7 @@ export const fr: SiteContent = {
         },
         {
           id: 'read',
-          hint: 'Appuyez sur ⌥D sur cette page pour essayer',
+          hint: 'Appuyez sur ⌥D pour revoir la traduction du texte sélectionné.',
           name: 'Sélection',
           keys: ['⌥', 'D'],
           before: 'The quick brown fox jumps over the lazy dog.',
@@ -56,7 +56,7 @@ export const fr: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'La traduction de captures se fait sur votre Mac : appuyez sur ⌥S et sélectionnez une zone',
+          hint: 'Sur votre Mac, appuyez sur ⌥S et délimitez la zone à traduire.',
           name: 'Capture d’écran',
           keys: ['⌥', 'S'],
           before: '終電は 23:40、2 番線から発車します。',
@@ -66,14 +66,14 @@ export const fr: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Maintenez Fn et parlez ; relâchez et la traduction dans la langue cible est saisie',
+          hint: 'Maintenez la touche Fn enfoncée et parlez. Relâchez-la pour insérer la traduction.',
           name: 'Voix',
           keys: ['Fn'],
           before: 'Euh, en fait, on peut déplacer la réunion à vendredi',
           beforeLang: 'fr',
           after: 'Could we move the meeting to Friday?',
           afterLang: 'en',
-          note: 'La voix est transcrite sur votre Mac ; la première utilisation télécharge un modèle vocal d’environ 560 Mo.',
+          note: 'Votre Mac transcrit la voix. À la première utilisation, un modèle vocal d’environ 590 Mo est téléchargé.',
         },
       ],
     },
@@ -87,9 +87,9 @@ export const fr: SiteContent = {
         title: 'Le téléchargement a commencé. Ensuite :',
         fallback: 'Rien ne se passe ? [Téléchargez-la depuis GitHub Releases]',
         steps: [
-          'Ouvrez le fichier téléchargé et glissez umuo dans le dossier Applications.',
+          'Ouvrez l’image disque téléchargée, puis faites glisser umuo dans le dossier Applications.',
           'Si macOS la bloque au premier lancement, ouvrez Réglages Système › Confidentialité et sécurité et cliquez sur « Ouvrir quand même ».',
-          'Suivez la configuration pour choisir un fournisseur de modèles et saisir votre clé API. La traduction de sélection nécessite l’autorisation Accessibilité.',
+          'Ajoutez votre clé API ou connectez un modèle local. Pour traduire une sélection, autorisez umuo dans Accessibilité.',
         ],
       },
     },

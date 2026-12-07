@@ -26,7 +26,7 @@ export const de: SiteContent = {
       label: 'Übersetze, was du siehst, schreibst und sagst',
     },
     subtitle:
-      'Markierten Text oder Screenshots übersetzen, Text an Ort und Stelle ersetzen oder sprechen und übersetzt eingeben.',
+      'Übersetze markierten Text und Screenshots, ersetze deine Eingabe oder sprich den Text ein.',
     providers: 'Unterstützte Modellanbieter',
     pauseMotion: 'Animationen pausieren',
     resumeMotion: 'Animationen fortsetzen',
@@ -35,7 +35,7 @@ export const de: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Drück auf dieser Seite zweimal ⇧, um es auszuprobieren',
+          hint: 'Drück zweimal ⇧, um das Ersetzen noch einmal zu sehen.',
           name: 'Blitz-Ersetzen',
           keys: ['⇧', '⇧'],
           before: 'Können wir das Meeting morgen um 15 Uhr machen?',
@@ -46,7 +46,7 @@ export const de: SiteContent = {
         },
         {
           id: 'read',
-          hint: 'Drück auf dieser Seite ⌥D, um es auszuprobieren',
+          hint: 'Drück ⌥D, um die Übersetzung der Markierung noch einmal zu sehen.',
           name: 'Markierung',
           keys: ['⌥', 'D'],
           before: 'The quick brown fox jumps over the lazy dog.',
@@ -56,7 +56,7 @@ export const de: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'Die Screenshot-Übersetzung läuft auf deinem Mac: ⌥S drücken und einen Bereich aufziehen',
+          hint: 'Drück auf deinem Mac ⌥S und zieh einen Rahmen um den Bereich, den du übersetzen willst.',
           name: 'Screenshot',
           keys: ['⌥', 'S'],
           before: '終電は 23:40、2 番線から発車します。',
@@ -66,14 +66,14 @@ export const de: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Fn halten und sprechen; beim Loslassen wird die Übersetzung in der Zielsprache eingefügt',
+          hint: 'Halte Fn gedrückt und sprich. Beim Loslassen wird die Übersetzung eingefügt.',
           name: 'Sprache',
           keys: ['Fn'],
           before: 'Äh, also, können wir das Meeting auf Freitag verschieben',
           beforeLang: 'de',
           after: 'Could we move the meeting to Friday?',
           afterLang: 'en',
-          note: 'Sprache wird auf deinem Mac transkribiert; beim ersten Mal wird ein Sprachmodell von etwa 560 MB geladen.',
+          note: 'Dein Mac wandelt die Aufnahme in Text um. Beim ersten Mal lädt umuo ein Sprachmodell von etwa 590 MB.',
         },
       ],
     },
@@ -88,9 +88,9 @@ export const de: SiteContent = {
         title: 'Der Download hat begonnen. Als Nächstes:',
         fallback: 'Startet nicht? [Von GitHub Releases laden]',
         steps: [
-          'Öffne die geladene Datei und zieh umuo in den Ordner „Programme“.',
+          'Öffne das geladene Disk-Image und zieh umuo in den Ordner „Programme“.',
           'Blockiert macOS den ersten Start, öffne Systemeinstellungen › Datenschutz & Sicherheit und klicke auf „Dennoch öffnen“.',
-          'Wähle in der Einrichtung einen Modellanbieter und gib deinen API-Schlüssel ein. Die Übersetzung markierten Texts braucht die Berechtigung „Bedienungshilfen“.',
+          'Gib deinen API-Schlüssel ein oder verbinde ein lokales Modell. Erlaube unter „Bedienungshilfen“ den Zugriff auf markierten Text.',
         ],
       },
     },

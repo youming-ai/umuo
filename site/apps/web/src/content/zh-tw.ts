@@ -26,7 +26,8 @@ export const zhTw: SiteContent = {
       after: '皆可譯',
       label: '看見的、寫下的、說出口的，都能譯',
     },
-    subtitle: '選取文字或截圖，看見的就能譯。寫好的文字可原地替換，說的話可以直接轉成譯文。',
+    subtitle:
+      '選取文字或截圖就能翻譯。輸入框裡的文字可以直接換成譯文，也可以開口說話，讓譯文自動填入。',
     providers: '支援的模型供應商',
     pauseMotion: '暫停首頁動畫',
     resumeMotion: '繼續首頁動畫',
@@ -35,7 +36,7 @@ export const zhTw: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '連按兩下 ⇧，再看一次它怎麼原地換掉',
+          hint: '連按兩下 ⇧，重播替換示範。',
           name: '閃電替換',
           keys: ['⇧', '⇧'],
           before: '這鍋我不背，但碗我可以洗。',
@@ -46,7 +47,7 @@ export const zhTw: SiteContent = {
         },
         {
           id: 'read',
-          hint: '按 ⌥D，再演一次劃詞',
+          hint: '按 ⌥D，重播選取翻譯示範。',
           name: '劃詞翻譯',
           keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
@@ -56,7 +57,7 @@ export const zhTw: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: '截圖沒辦法在網頁上試，裝好在 Mac 按 ⌥S 框一塊就行',
+          hint: '在 Mac 上按 ⌥S，拖曳框選要翻譯的區域。',
           name: '截圖翻譯',
           keys: ['⌥', 'S'],
           before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
@@ -66,14 +67,14 @@ export const zhTw: SiteContent = {
         },
         {
           id: 'speak',
-          hint: '按住 Fn 開口，放開就譯成目標語言寫進去',
+          hint: '按住 Fn 說話，放開後自動填入譯文。',
           name: '語音輸入',
           keys: ['Fn'],
           before: '嗯，那個，先喝杯咖啡，再假裝有計畫。',
           beforeLang: 'zh-Hant',
           after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
-          note: '聲音就在本機轉寫，不上傳；第一次用會先下載約 560 MB 的語音模型。',
+          note: '語音會在 Mac 上轉成文字。第一次使用時需下載約 590 MB 的語音模型。',
         },
       ],
     },
@@ -87,9 +88,9 @@ export const zhTw: SiteContent = {
         title: '下載已開始，接下來：',
         fallback: '沒有開始下載？[前往 GitHub Releases]',
         steps: [
-          '打開下載的安裝檔，把 umuo 拖進「應用程式」資料夾。',
+          '打開下載的磁碟映像檔，把 umuo 拖到「應用程式」資料夾。',
           '首次打開若被攔下，到「系統設定 › 隱私權與安全性」點「仍要打開」。',
-          '依引導選擇模型供應商、填入你的 API 金鑰；劃詞翻譯需要授予輔助使用權限。',
+          '依照畫面指示輸入模型供應商的 API 金鑰，或連接本機模型。翻譯選取的文字需授予輔助使用權限。',
         ],
       },
     },
