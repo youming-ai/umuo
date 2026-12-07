@@ -174,9 +174,12 @@ const CASES: Case[] = [
   ['已删除的 /privacy/', '/privacy/', html, notFound],
   ['已删除的 /activate', '/activate', html, notFound],
   ...LOCALES.map((locale): Case => [`语言地址 /${locale}`, `/${locale}`, undefined, page(locale)]),
-  ...LOCALES.map(
-    (locale): Case => [`语言地址带斜杠 /${locale}/`, `/${locale}/`, undefined, to(`/${locale}`)],
-  ),
+  ...LOCALES.map((locale): Case => [
+    `语言地址带斜杠 /${locale}/`,
+    `/${locale}/`,
+    undefined,
+    to(`/${locale}`),
+  ]),
   ['语言地址不看 cookie', '/ja', cookieKo, page('ja')],
   ['语言前缀 + 已删除的页面', '/ja/terms/?utm_source=x', undefined, to('/ja?utm_source=x')],
   ['语言前缀内部文件', '/en/index.html', undefined, to('/en')],

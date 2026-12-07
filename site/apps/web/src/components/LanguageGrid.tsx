@@ -105,10 +105,8 @@ export function LanguageGrid() {
         <div key={layer} className={`language-grid-layer language-grid-${layer}`}>
           <div className="language-grid-cells">
             {rows.map((glyphs, row) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: 行列就是格子的身份
               <div key={row}>
                 {glyphs.map((glyph, column) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: 行列就是格子的身份
                   <span key={column}>{glyph}</span>
                 ))}
               </div>

@@ -2,8 +2,8 @@
   "name": "umuo-web",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
   "description": "umuo 官网（Vite + React 19 + Tailwind v4）",
+  "type": "module",
   "scripts": {
     "dev": "vite --port 3000",
     "build": "bun run build:client && bun run build:ssr && bun run prerender && rm -rf dist-ssr",
