@@ -72,8 +72,8 @@ private struct FloatingSurface: ViewModifier {
 /// 增强对比度时回落系统色；其余地方仍用系统语义色。
 ///
 /// 例外：App 级强调色（侧栏选中、焦点环、选中文字、复选框这些不认 `.tint` 的系统绘制处）只能放在
-/// 资源目录里，见 `packaging/Assets.xcassets/AccentColor.colorset`：浅色 = 下面 `buttonTint` 的浅色值，
-/// 深色用 #B07852（白字与深色底的对比度都和系统深色蓝相当）。改色后用 Xcode 重编并提交 `packaging/Assets.car`：
+/// 资源目录里，见 `packaging/Assets.xcassets/AccentColor.colorset`，色值与下面 `buttonTint` 保持一致
+/// （深色 #B07852：白字与深色底的对比度都和系统深色蓝相当）。改色后用 Xcode 重编并提交 `packaging/Assets.car`：
 /// `xcrun actool apps/macos/packaging/Assets.xcassets --compile apps/macos/packaging --platform macosx
 ///  --minimum-deployment-target 14.0 --output-partial-info-plist /dev/null`
 enum CoffeeColor {
@@ -91,12 +91,12 @@ enum CoffeeColor {
             : Color(red: 252 / 255, green: 249 / 255, blue: 245 / 255)
     }
 
-    static func buttonTint(in scheme: ColorScheme, contrast: ColorSchemeContrast, prominent: Bool = false) -> Color? {
+    /// 强调色，与 App 级强调色（`Assets.xcassets/AccentColor`）取同一组值，系统绘制处和 SwiftUI 控件才是同一个咖啡色。
+    static func buttonTint(in scheme: ColorScheme, contrast: ColorSchemeContrast) -> Color? {
         guard contrast != .increased else { return nil }
-        if scheme == .dark, !prominent {
-            return Color(red: 224 / 255, green: 180 / 255, blue: 143 / 255)
-        }
-        return Color(red: 126 / 255, green: 82 / 255, blue: 54 / 255)
+        return scheme == .dark
+            ? Color(red: 176 / 255, green: 120 / 255, blue: 82 / 255)
+            : Color(red: 126 / 255, green: 82 / 255, blue: 54 / 255)
     }
 
     static func secondaryText(in scheme: ColorScheme, contrast: ColorSchemeContrast) -> Color {

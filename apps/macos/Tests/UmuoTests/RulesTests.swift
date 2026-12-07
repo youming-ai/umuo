@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Testing
 @testable import Umuo
 
@@ -124,6 +125,29 @@ struct HotkeyConflictTests {
 
 @Suite("外观（PRD §7.3）")
 struct ThemeTests {
+    /// App 级强调色在资源目录里，SwiftUI 的 tint 在 CoffeeColor：两边不一致时侧栏和开关会是两种咖啡色。
+    @Test func 资源目录的强调色与CoffeeColor一致() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("packaging/Assets.xcassets/AccentColor.colorset/Contents.json")
+        let json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let colors = try #require(json["colors"] as? [[String: Any]])
+        func hex(_ entry: [String: Any]) -> String {
+            let c = (entry["color"] as? [String: Any])?["components"] as? [String: String] ?? [:]
+            return ["red", "green", "blue"].map { (c[$0] ?? "").dropFirst(2) }.joined().uppercased()
+        }
+        func expected(_ scheme: ColorScheme) throws -> String {
+            let color = try #require(CoffeeColor.buttonTint(in: scheme, contrast: .standard))
+            let ns = try #require(NSColor(color).usingColorSpace(.sRGB))
+            return [ns.redComponent, ns.greenComponent, ns.blueComponent]
+                .map { String(format: "%02X", Int(($0 * 255).rounded())) }.joined()
+        }
+        let light = try #require(colors.first { $0["appearances"] == nil })
+        let dark = try #require(colors.first { $0["appearances"] != nil })
+        #expect(hex(light) == (try expected(.light)))
+        #expect(hex(dark) == (try expected(.dark)))
+    }
+
     @Test func 明选浅色深色_其余跟随系统() {
         #expect(ThemeChoice.appearanceName("light") == .aqua)
         #expect(ThemeChoice.appearanceName("dark") == .darkAqua)
