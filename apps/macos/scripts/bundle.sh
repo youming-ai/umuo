@@ -150,6 +150,8 @@ otool -l "$app/Contents/MacOS/$exe_name" | sed -n 's/^ *path \(.*\) (offset .*$/
 sed "s/@VERSION@/$VERSION/g" "$here/packaging/Info.plist" >"$app/Contents/Info.plist"
 printf 'APPL????' >"$app/Contents/PkgInfo"
 cp "$here/packaging/icon.icns" "$app/Contents/Resources/icon.icns"
+# App 强调色（Info.plist 的 NSAccentColorName）。预先编译好提交，打包不依赖 Xcode；改色后按 Theme.swift 的说明重编。
+cp "$here/packaging/Assets.car" "$app/Contents/Resources/Assets.car"
 # Bundle.module 先在 Bundle.main.resourceURL（Contents/Resources）里找 Umuo_Umuo.bundle（文案表与菜单栏图标）。
 # 新构建系统（本机 Swift 6.4）产出标准的 Contents/Resources + Info.plist；旧构建系统（CI 上 Xcode 26 的 swift build）
 # 产出平铺、没有 Info.plist 的目录，放进 .app 后 Foundation 不认，Bundle.module 会退回编译时的绝对路径。统一整理成标准结构
@@ -284,6 +286,7 @@ for f in Strings/Localizable.xcstrings Tray; do
   [ -e "$bundle_dest/Contents/Resources/$f" ] || fail "Contents/Resources/Umuo_Umuo.bundle/Contents/Resources/$f 缺了"
 done
 [ -e "$app/Contents/Resources/icon.icns" ] || fail "Contents/Resources/icon.icns 缺了"
+[ -e "$app/Contents/Resources/Assets.car" ] || fail "Contents/Resources/Assets.car 缺了（App 强调色）"
 codesign --verify --deep --strict --verbose=2 "$app" 2>/dev/null || { codesign --verify --deep --strict --verbose=2 "$app"; fail "codesign --verify 不通过"; }
 codesign -dv "$app" 2>&1 | grep -q 'flags=.*runtime' || fail "没开 hardened runtime"
 if [ "$quick" = 0 ]; then
