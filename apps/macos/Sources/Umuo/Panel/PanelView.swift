@@ -1,19 +1,25 @@
 import SwiftUI
 import UmuoCore
 
-/// 翻译浮窗：一张阅读面，原文在上（次要色）、译文在下（正文色加粗），右上角一排小图标。
+/// 翻译浮窗：一张阅读面，原文在上（次要色、小一号）、译文在下（正文色、常规字重），右上角一排小图标。
+/// 图标浮在正文右上角、不单独占一行：鼠标移进浮窗、钉住、刚复制、翻译中或开着读屏时才显示。
 /// 没有标题栏、分区小标题和底部工具栏；设置、撰写窗、计量与关闭收在右键菜单里，Esc 或点浮窗外部收起。
 /// 窗口行为由 AppKit 外壳负责，操作与请求归属仍由 `PanelSession` 决定。
 struct PanelView: View {
     @Bindable var session: PanelSession
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovering = false
+    /// 鼠标停在哪段译文上（语言代码）：多目标语言时那段才露出自己的朗读与复制。
+    @State private var hoveredBlock: String?
 
     private var t: Translate { session.t }
     private var state: PanelState { session.state }
 
     var body: some View {
-        VStack(spacing: 0) {
-            actionBar
-            ScrollView {
+        ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     content
                     notices
@@ -23,7 +29,10 @@ struct PanelView: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { session.measuredViewport($0) }
                 .frame(maxHeight: .infinity, alignment: .top)
-        }
+        // 顶上一条空白照旧可拖窗口；图标栏浮在右上角，不再单独占一行
+        .overlay(alignment: .top) { WindowDragHandle().frame(height: 12) }
+        .overlay(alignment: .topTrailing) { actionBar }
+        .background(HoverTracker { hovering = $0 })
         .readingSurface()
         .padding(6)
         .contextMenu { moreMenu }
@@ -63,14 +72,22 @@ struct PanelView: View {
 
     // MARK: - 右上角的图标：朗读、替换、复制、钉住
 
+    /// 主译文完成后附加译文可能还在流：一起算「还在翻」
+    private var translating: Bool {
+        state.status == .streaming || (state.status == .done && state.extras.contains { !$0.finished })
+    }
+
+    /// 图标栏何时露出：平时收起让出阅读面；读屏用户和可改原文时一直在。
+    private var showsActions: Bool {
+        hovering || session.pinned || session.copied || translating || voiceOver || session.editableSource
+    }
+
     private var actionBar: some View {
         HStack(spacing: 0) {
-            // 主译文完成后附加译文可能还在流：一起算「还在翻」
-            if state.status == .streaming || (state.status == .done && state.extras.contains { !$0.finished }) {
+            if translating {
                 ProgressView().controlSize(.mini).accessibilityLabel(t("panel.translating"))
-                    .padding(.leading, 8)
+                    .padding(.horizontal, 6)
             }
-            Spacer(minLength: 0)
             if session.hasContent { speakMenu }
             if session.canReplace {
                 PanelButton(t("panel.replace"), systemImage: "arrow.left.arrow.right") { session.replace() }
@@ -79,7 +96,8 @@ struct PanelView: View {
             }
             if session.canCopy {
                 PanelButton(session.copied ? t("panel.copied") : t("panel.copy"),
-                            systemImage: session.copied ? "checkmark" : "doc.on.doc") { session.copy() }
+                            systemImage: session.copied ? "checkmark" : "doc.on.doc",
+                            active: session.copied) { session.copy() }
                     .floatingControl("panel.copy")
                     // 浮窗成为 key（点进可改原文、或读屏聚焦）时才生效，不注册全局键、不抢源应用的 ⌘C；
                     // 原文可编辑时把 ⌘C 留给文本框复制选区
@@ -91,9 +109,14 @@ struct PanelView: View {
                 .help(t("panel.pinHint"))
                 .floatingControl("panel.pin")
         }
-        .padding(.horizontal, 6).padding(.top, 6)
-        // 拖动区垫在底下：只有直接按在空白处才拖窗口，按钮照常可点
+        .padding(.horizontal, 2)
+        // 盖在正文末尾时垫一块阅读面同色底，图标不和文字叠在一起；拖动区垫在最底下，按钮照常可点
+        .background(CoffeeColor.readingSurface(in: scheme), in: Capsule())
         .background(WindowDragHandle())
+        .padding(.trailing, 6).padding(.top, 6)
+        .opacity(showsActions ? 1 : 0)
+        .allowsHitTesting(showsActions)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: showsActions)
         .floatingControl("panel.actions")
     }
 
@@ -142,13 +165,15 @@ struct PanelView: View {
             translationBlock
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 16)
+        .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 16)
     }
 
     /// 主译文；多目标语言时下面依次是附加译文，每段上方一个小小的语言名（只有一种语言时不标）。
     @ViewBuilder private var translationBlock: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if !state.extras.isEmpty, !state.targetLang.isEmpty { languageTag(state.targetLang) }
+            if !state.extras.isEmpty, !state.targetLang.isEmpty {
+                languageTag(state.targetLang, text: state.card == nil ? state.translation : "")
+            }
             if state.status == .streaming, state.translation.isEmpty, state.card == nil {
                 Text(t("panel.translating")).font(.body).foregroundStyle(.secondary)
             }
@@ -159,6 +184,7 @@ struct PanelView: View {
             }
             if let error = session.errorText { errorBlock(error) }
         }
+        .background(HoverTracker { hoveredBlock = $0 ? state.targetLang : nil })
         ForEach(state.extras.indices, id: \.self) { index in
             extraBlock(state.extras[index])
         }
@@ -166,7 +192,7 @@ struct PanelView: View {
 
     private func extraBlock(_ extra: PanelExtra) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            languageTag(extra.targetLang)
+            languageTag(extra.targetLang, text: extra.finished ? extra.text : "")
             if extra.text.isEmpty, !extra.finished {
                 Text(t("panel.translating")).font(.body).foregroundStyle(.secondary)
             }
@@ -175,16 +201,33 @@ struct PanelView: View {
             if let warning = extra.warning { NoticeLine(text: warning, systemImage: "exclamationmark.triangle.fill") }
         }
         .padding(.top, 6)
+        .background(HoverTracker { hoveredBlock = $0 ? extra.targetLang : nil })
     }
 
-    private func languageTag(_ language: String) -> some View {
+    /// 语言名一行；多目标语言时这段译文自己的朗读与复制挂在行尾，鼠标停在这段上（或开着读屏）才出现。
+    /// 叠在行上、不参与布局，出现消失时正文不跳。
+    private func languageTag(_ language: String, text: String) -> some View {
         Text(Languages.label(language)).font(.caption).foregroundStyle(.secondary)
             .accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .trailing) {
+                if !text.isEmpty, hoveredBlock == language || voiceOver {
+                    let copied = session.isCopied(text)
+                    let label = Languages.label(language)
+                    HStack(spacing: 0) {
+                        PanelButton("\(t("panel.speakTranslation")) · \(label)", systemImage: "speaker.wave.2",
+                                    compact: true) { session.speak(text) }
+                        PanelButton("\(copied ? t("panel.copied") : t("panel.copy")) · \(label)",
+                                    systemImage: copied ? "checkmark" : "doc.on.doc",
+                                    compact: true, active: copied) { session.copy(text) }
+                    }
+                }
+            }
     }
 
     private func translationText(_ text: String) -> some View {
         Text(text)
-            .font(.body.weight(.semibold)).foregroundStyle(.primary)
+            .font(.body).foregroundStyle(.primary)
             .lineSpacing(5)
             .textSelection(.enabled)
             .fixedSize(horizontal: false, vertical: true)
@@ -194,14 +237,15 @@ struct PanelView: View {
     private var sourceText: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(state.source)
-                .font(.body).foregroundStyle(.secondary)
+                // 可选中的 Text 在 macOS 上不认层级色 `.secondary`，原文会显示成正文色：用阅读区的次要文字色
+                .font(.callout).foregroundStyle(CoffeeColor.secondaryText(in: scheme, contrast: contrast))
                 .lineSpacing(3)
                 .lineLimit(session.sourceExpanded ? nil : 3)
                 .textSelection(.enabled)
                 // 实测是否被截断：同宽下完整原文能装进这块高度就选第一个分支，否则落到第二个
                 .background {
                     ViewThatFits(in: .vertical) {
-                        Text(state.source).font(.body).lineSpacing(3)
+                        Text(state.source).font(.callout).lineSpacing(3)
                             .fixedSize(horizontal: false, vertical: true).hidden()
                             .onAppear { session.sourceTruncated = false }
                         Color.clear.onAppear { session.sourceTruncated = true }
@@ -284,7 +328,8 @@ struct ErrorLine: View {
 }
 
 /// 浮窗里的按钮：使用系统按钮样式与控件尺寸。给了 `systemImage` 就只显示图标（文字作为悬停提示与读屏标签），
-/// 否则是文字按钮（出错块里的「重试」等用带边框款）。`tint` 只给「已钉住」这类状态着色。
+/// 否则是文字按钮（出错块里的「重试」等用带边框款）。咖啡色只表示状态：已钉住（实心）、刚复制（`active`）；
+/// 平时的图标按钮一律次要色。`compact` 是段落行尾的小号图标。
 struct PanelButton: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -294,16 +339,20 @@ struct PanelButton: View {
     var iconOnly = true
     var bordered = false
     var prominent = false
+    var compact = false
+    var active = false
     let action: () -> Void
 
     init(_ title: String, systemImage: String? = nil, iconOnly: Bool = true, bordered: Bool = false,
-         prominent: Bool = false, action: @escaping () -> Void)
+         prominent: Bool = false, compact: Bool = false, active: Bool = false, action: @escaping () -> Void)
     {
         self.title = title
         self.systemImage = systemImage
         self.iconOnly = iconOnly
         self.bordered = bordered
         self.prominent = prominent
+        self.compact = compact
+        self.active = active
         self.action = action
     }
 
@@ -312,7 +361,8 @@ struct PanelButton: View {
         let button = Button(action: action) {
             if let systemImage, iconOnly {
                 Label(title, systemImage: systemImage).labelStyle(.iconOnly)
-                    .frame(width: 28, height: 28).contentShape(Rectangle())
+                    .font(compact ? .caption : nil)
+                    .frame(width: compact ? 22 : 28, height: compact ? 18 : 28).contentShape(Rectangle())
             } else if let systemImage {
                 Label(title, systemImage: systemImage).lineLimit(1).fixedSize()
             } else {
@@ -326,7 +376,7 @@ struct PanelButton: View {
         } else if bordered {
             button.buttonStyle(.bordered)
         } else {
-            button.buttonStyle(.borderless).foregroundStyle(buttonTint ?? .secondary)
+            button.buttonStyle(.borderless).foregroundStyle(active ? (buttonTint ?? .accentColor) : .secondary)
         }
     }
 }
