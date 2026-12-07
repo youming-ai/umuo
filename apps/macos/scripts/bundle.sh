@@ -8,7 +8,7 @@
 # 环境变量：
 #   APPLE_SIGNING_IDENTITY   默认使用 packaging/umuo-signing.pem 固定的自签名证书；也可指定 Developer ID Application 身份。
 #   APPLE_SIGNING_KEYCHAIN   可选的签名钥匙串；本机默认 ~/.config/umuo/signing/umuo.keychain-db（若存在）。
-#                            --quick 始终 ad-hoc；正式包缺证书就失败，不降级。密钥准备见 docs/SWIFTUI-MIGRATION.md。
+#                            --quick 始终 ad-hoc；正式包缺证书就失败，不降级。密钥准备见 docs/release/RELEASE.md。
 #   APPLE_API_KEY / APPLE_API_ISSUER / APPLE_API_KEY_PATH
 #                            三个都设了才公证（notarytool --wait）并 staple
 #   SPARKLE_PUBLIC_ED_KEY    Sparkle Ed25519 公钥（正式构建必填，generate_keys --account app.umuo.desktop 生成）
