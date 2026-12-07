@@ -39,6 +39,9 @@ private enum PreviewWindows {
         panel.apply(.done(PanelDone(requestId: 1, model: "gpt-4o-mini", inputTokens: 48,
                                    outputTokens: 42, estimated: false, firstTokenMs: 320,
                                    totalMs: 980, replaced: false)))
+        if CommandLine.arguments.contains("--preview-extras") {
+            panel.apply(.extra(requestId: 1, index: 0, PanelExtra(targetLang: "ja", text: "優れたデザインは、役立つ道具を楽に使えるものにする。", finished: true)))
+        }
         let result = PanelWindow(rootView: PanelView(session: panel))
         result.setContentSize(NSSize(width: PanelRules.initialSize.width, height: 300))
         result.setFrameOrigin(NSPoint(x: 40, y: 150))

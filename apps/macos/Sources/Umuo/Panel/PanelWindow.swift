@@ -53,6 +53,28 @@ struct WindowDragHandle: NSViewRepresentable {
     func updateNSView(_: View, context _: Context) {}
 }
 
+/// 鼠标进出检测。SwiftUI 的 `.onHover` 只在 App 处于前台时生效，而浮窗是非激活面板、弹出时用户还在别的 App 里，
+/// 所以用 `.activeAlways` 的跟踪区域。垫在视图底下、不参与点击，上面的文字与按钮照常可选可点。
+struct HoverTracker: NSViewRepresentable {
+    let onChange: (Bool) -> Void
+
+    final class View: NSView {
+        var onChange: ((Bool) -> Void)?
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            trackingAreas.forEach(removeTrackingArea)
+            addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                                           owner: self))
+        }
+        override func mouseEntered(with _: NSEvent) { onChange?(true) }
+        override func mouseExited(with _: NSEvent) { onChange?(false) }
+        override func hitTest(_: NSPoint) -> NSView? { nil }
+    }
+
+    func makeNSView(context _: Context) -> View { View() }
+    func updateNSView(_ view: View, context _: Context) { view.onChange = onChange }
+}
+
 /// 浮窗与撰写窗共用的系统外壳：带标题栏的面板，但标题栏透明、不显示标题与红绿灯，内容铺满整窗
 /// （`.fullSizeContentView`）。这样圆角、阴影、四边拖动缩放都是窗口框架自己的，与系统面板一致。
 ///
