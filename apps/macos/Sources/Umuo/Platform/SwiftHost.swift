@@ -35,7 +35,8 @@ final class SwiftHost: HostBridge {
     func writeTargetToken() -> String? { AXTextProbe().targetToken(AX.focusedElement()) }
 
     func writeBack(source: FocusSource, original: String, text: String, target: String? = nil) throws {
-        do { try AXWriteBack.replace(source, original: original, text: text, target: target) } catch {
+        do { try AXWriteBack.replace(source, original: original, text: text, target: target,
+                                    paster: ControlledPaste()) } catch {
             throw HostFailure.Failed(detail: t(error.text))
         }
     }

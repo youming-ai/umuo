@@ -54,6 +54,9 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
     init(app: AppModel) {
         self.app = app
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        // 显隐与位置按名字存：默认按序号（Item-0）存，会和隐藏的 MenuBarExtra、开发预览抢同一个键，
+        // 曾因此把正式版的图标记成隐藏、看起来「打不开」
+        item.autosaveName = "umuo.status"
         super.init()
         if let button = item.button {
             button.target = self
