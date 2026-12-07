@@ -308,7 +308,7 @@ struct PanelButton: View {
     }
 
     var body: some View {
-        let buttonTint = CoffeeColor.buttonTint(in: scheme, contrast: contrast, prominent: prominent)
+        let buttonTint = CoffeeColor.buttonTint(in: scheme, contrast: contrast)
         let button = Button(action: action) {
             if let systemImage, iconOnly {
                 Label(title, systemImage: systemImage).labelStyle(.iconOnly)
