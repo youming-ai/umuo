@@ -277,6 +277,40 @@ struct SilentWriteBackGuardTests {
         #expect(probe.strings[value] == "前面 译文 后面")
     }
 
+    /// Slack 一类：选区写不进时用受控粘贴替换选区；整框不粘（⌘V 只会插在光标处）。
+    @Test func 选区写不进_受控粘贴兜底_整框不粘() {
+        let selection = field(selected), board = Board("用户原来复制的")
+        selection.writeIgnored = true
+        let result = refusal { () throws(AXWriteBack.Refused) in
+            try AXWriteBack.replace(.selection, original: "原文", text: "译文", probe: selection,
+                                    paster: board.paster(), frontmost: { "7" })
+        }
+        #expect(result == nil)
+        #expect(board.pasted == ["译文"])
+        #expect(board.current == "用户原来复制的")
+
+        let whole = field(value), wholeBoard = Board("用户原来复制的")
+        whole.writeIgnored = true
+        let wholeResult = refusal { () throws(AXWriteBack.Refused) in
+            try AXWriteBack.replace(.wholeField, original: "原文", text: "译文", probe: whole,
+                                    paster: wholeBoard.paster(), frontmost: { "7" })
+        }
+        #expect(wholeResult == "error.writeRejected")
+        #expect(wholeBoard.pasted.isEmpty)
+    }
+
+    @Test func 粘贴前前台换了_不粘() {
+        let probe = field(selected), board = Board("用户原来复制的")
+        probe.writeIgnored = true
+        var calls = 0
+        let result = refusal { () throws(AXWriteBack.Refused) in
+            try AXWriteBack.replace(.selection, original: "原文", text: "译文", probe: probe,
+                                    paster: board.paster(), frontmost: { calls += 1; return calls == 1 ? "7" : "8" })
+        }
+        #expect(result == "error.targetChanged")
+        #expect(board.pasted.isEmpty)
+    }
+
     @Test func 选区写AXSelectedText_整框写AXValue() {
         let selection = field(selected)
         #expect(replace(.selection, selection) == nil)

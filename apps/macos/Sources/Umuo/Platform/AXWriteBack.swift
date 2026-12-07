@@ -4,8 +4,9 @@ import UmuoCore
 /// 静默翻译的写回：检查目标可写性、来源和原文，防止修改错误的输入框。
 ///
 /// 选区改 `AXSelectedText`，整框改 `AXValue`；写之前确认属性可写、原文还在原处。
-/// **没有 ⌘V 兜底**：粘贴只会插在光标处，在不可写的地方还会打进 shell。写不进去就报错，
-/// 流水线据此报 `WriteBackFailed`，浮窗不会假装替换成功。
+/// AX 写不进（Slack 等 Electron 富文本框回成功却不改内容）时，**只有选区**才用受控粘贴兜底：
+/// 此时选区读得到、仍是原文、不是明确只读，⌘V 替换的正是这段选区；按键前还要再核对一次（`ReplaceSelection.finalCheck`）。
+/// 整框没有兜底：⌘V 只会插在光标处。写不进去就报错，流水线据此报 `WriteBackFailed`，浮窗不会假装替换成功。
 ///
 /// 全是线程安全的 AX C API，直接在 Rust 的工作线程上调，不切主线程（§2.3）。
 /// 拒绝理由是文案键，由宿主（`SwiftHost`）或浮窗按界面语言取成句子。
@@ -45,11 +46,14 @@ enum AXWriteBack {
         }
     }
 
-    /// `probe` 可注入：测试换成假的，不碰真实 AX。
+    /// `probe` 可注入：测试换成假的，不碰真实 AX。`paster` 为 nil 时不做粘贴兜底（测试默认如此，不往真实应用里按键）。
     static func replace(_ source: FocusSource, original: String, text: String,
-                        target: String? = nil, probe: FocusedTextProbing = AXTextProbe()) throws(Refused)
+                        target: String? = nil, probe: FocusedTextProbing = AXTextProbe(),
+                        paster: ControlledPaste? = nil,
+                        frontmost: () -> String? = FrontmostApp.liveToken) throws(Refused)
     {
         guard probe.trusted() else { throw Refused("error.accessibilityRequired") }
+        let owner = frontmost()
         // 写回时再查一次：同一应用里焦点可能已经换到别的控件，前台 pid 守卫拦不住。
         // 没有聚焦元素时落到「问不出来 / 读不到」：两道检查会给出对应的拒绝理由。
         let element = probe.focusedElement()
@@ -61,9 +65,12 @@ enum AXWriteBack {
         if let target, probe.targetToken(element) != target {
             throw Refused(source == .selection ? "error.selectionChanged" : "error.fieldChanged")
         }
-        // 回了成功却没改（Slack 等 Electron 富文本框）也算写不进去，不假装替换成功
-        guard let element, probe.writeConfirmed(text, to: element, name, original: original) else {
-            throw Refused("error.writeRejected")
-        }
+        guard let element else { throw Refused("error.writeRejected") }
+        if probe.writeConfirmed(text, to: element, name, original: original) { return }
+        // 回了成功却没改、或被拒：选区走受控粘贴，整框如实报失败
+        guard source == .selection, let paster, let owner else { throw Refused("error.writeRejected") }
+        try ReplaceSelection.pasteFallback(text, owner: owner, paster: paster, frontmost: frontmost, validate: {
+            ReplaceSelection.finalCheck(element, original: original, target: target, probe: probe)
+        })
     }
 }
