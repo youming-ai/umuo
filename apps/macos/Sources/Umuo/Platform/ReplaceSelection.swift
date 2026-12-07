@@ -45,8 +45,8 @@ enum ReplaceSelection {
             throw AXWriteBack.Refused("error.selectionChanged")
         }
 
-        // 首选仍是 AX：直接改写选区，不碰剪贴板。
-        if let element, probe.write(text, to: element, name) { return }
+        // 首选仍是 AX：直接改写选区，不碰剪贴板。回了成功却没改（Slack 等 Electron 富文本框）照样走 ⌘V。
+        if let element, probe.writeConfirmed(text, to: element, name, original: original) { return }
 
         try pasteFallback(text, owner: owner, paster: paster, frontmost: frontmost, validate: {
             finalCheck(element, original: original, target: target, probe: probe)
