@@ -23,7 +23,7 @@ export const ko: SiteContent = {
       label: '보는 것도, 쓰는 것도, 말하는 것도 번역',
     },
     subtitle:
-      '선택한 글과 스크린샷을 번역하고, 입력한 글은 바로 바꿉니다. 말한 내용도 번역해 입력할 수 있습니다.',
+      '선택한 텍스트와 스크린샷을 번역하세요. 입력한 글을 그 자리에서 번역으로 바꾸거나, 말한 내용을 번역해 입력할 수도 있습니다.',
     providers: '지원 모델 제공업체',
     pauseMotion: '홈 화면 애니메이션 일시 정지',
     resumeMotion: '홈 화면 애니메이션 다시 시작',
@@ -32,7 +32,7 @@ export const ko: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '⇧를 두 번 누르면 제자리에서 바뀌는 걸 다시 볼 수 있어요',
+          hint: '⇧를 두 번 눌러 교체 데모를 다시 보세요.',
           name: '번개 교체',
           keys: ['⇧', '⇧'],
           before: '책임은 못 져도 설거지는 할게요.',
@@ -43,7 +43,7 @@ export const ko: SiteContent = {
         },
         {
           id: 'read',
-          hint: '⌥D를 눌러 선택 번역을 다시 보세요',
+          hint: '⌥D를 눌러 선택 번역 데모를 다시 보세요.',
           name: '선택 번역',
           keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
@@ -53,7 +53,7 @@ export const ko: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: '스크린샷은 Mac에서 ⌥S를 눌러 원하는 곳만 쓱 드래그하면 돼요',
+          hint: 'Mac에서 ⌥S를 누른 다음 번역할 영역을 드래그해 선택하세요.',
           name: '스크린샷 번역',
           keys: ['⌥', 'S'],
           before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
@@ -63,14 +63,14 @@ export const ko: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Fn을 누른 채 말하고 떼면 목표 언어로 번역해 써넣어요',
+          hint: 'Fn을 누른 채 말하세요. 키를 떼면 번역문이 입력됩니다.',
           name: '음성 입력',
           keys: ['Fn'],
           before: '음, 일단 커피부터 마시고, 그다음 계획 있는 척하자.',
           beforeLang: 'ko',
           after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
-          note: '음성은 내 Mac 안에서만 처리돼요. 처음 한 번만 약 560MB 모델을 받습니다.',
+          note: '음성은 Mac에서 텍스트로 변환됩니다. 처음 사용할 때 약 590 MB의 음성 모델을 다운로드합니다.',
         },
       ],
     },
@@ -84,9 +84,9 @@ export const ko: SiteContent = {
         title: '다운로드를 시작했습니다. 다음 단계:',
         fallback: '시작되지 않았나요? [GitHub Releases에서 받기]',
         steps: [
-          '받은 설치 파일을 열고 umuo를 「응용 프로그램」 폴더로 끌어 놓습니다.',
+          '다운로드한 디스크 이미지를 열고 umuo를 ‘응용 프로그램’ 폴더로 드래그하세요.',
           '처음 열 때 차단되면 「시스템 설정 › 개인정보 보호 및 보안」에서 「그래도 열기」를 누릅니다.',
-          '안내에 따라 모델 제공업체를 고르고 API 키를 입력합니다. 선택 번역에는 손쉬운 사용 권한이 필요합니다.',
+          '안내에 따라 모델 제공업체의 API 키를 입력하거나 로컬 모델을 연결하세요. 선택한 텍스트를 번역하려면 손쉬운 사용 권한이 필요합니다.',
         ],
       },
     },

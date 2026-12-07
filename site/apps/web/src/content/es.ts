@@ -26,7 +26,7 @@ export const es: SiteContent = {
       label: 'Traduce lo que ves, escribes y dices',
     },
     subtitle:
-      'Traduce texto seleccionado o capturas, reemplaza texto en el sitio o habla para escribir una traducción.',
+      'Traduce texto y capturas, sustituye lo que has escrito o dicta el texto que quieres traducir.',
     providers: 'Proveedores de modelos compatibles',
     pauseMotion: 'Pausar las animaciones',
     resumeMotion: 'Reanudar las animaciones',
@@ -35,7 +35,7 @@ export const es: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Pulsa ⇧ dos veces en esta página para probarlo',
+          hint: 'Pulsa ⇧ dos veces para volver a ver la sustitución.',
           name: 'Reemplazo relámpago',
           keys: ['⇧', '⇧'],
           before: '¿Podemos hacer la reunión mañana a las 3 de la tarde?',
@@ -46,7 +46,7 @@ export const es: SiteContent = {
         },
         {
           id: 'read',
-          hint: 'Pulsa ⌥D en esta página para probarlo',
+          hint: 'Pulsa ⌥D para volver a ver cómo se traduce el texto seleccionado.',
           name: 'Selección',
           keys: ['⌥', 'D'],
           before: 'The quick brown fox jumps over the lazy dog.',
@@ -56,7 +56,7 @@ export const es: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'La traducción de capturas se hace en tu Mac: pulsa ⌥S y selecciona un área',
+          hint: 'En tu Mac, pulsa ⌥S y arrastra para seleccionar la zona que quieres traducir.',
           name: 'Captura',
           keys: ['⌥', 'S'],
           before: '終電は 23:40、2 番線から発車します。',
@@ -66,14 +66,14 @@ export const es: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Mantén Fn y habla; al soltar, la traducción al idioma de destino se escribe en el campo',
+          hint: 'Mantén pulsada Fn mientras hablas. Al soltar la tecla, se inserta la traducción.',
           name: 'Voz',
           keys: ['Fn'],
           before: 'Eh, o sea, ¿podemos pasar la reunión al viernes?',
           beforeLang: 'es',
           after: 'Could we move the meeting to Friday?',
           afterLang: 'en',
-          note: 'La voz se transcribe en tu Mac; la primera vez se descarga un modelo de voz de unos 560 MB.',
+          note: 'Tu Mac transcribe el audio. La primera vez se descarga un modelo de voz de unos 590 MB.',
         },
       ],
     },
@@ -87,9 +87,9 @@ export const es: SiteContent = {
         title: 'La descarga ha comenzado. Ahora:',
         fallback: '¿No empezó? [Descárgala desde GitHub Releases]',
         steps: [
-          'Abre el archivo descargado y arrastra umuo a la carpeta Aplicaciones.',
+          'Abre la imagen de disco descargada y arrastra umuo a la carpeta Aplicaciones.',
           'Si macOS la bloquea al abrirla por primera vez, ve a Ajustes del Sistema › Privacidad y seguridad y haz clic en «Abrir igualmente».',
-          'Sigue la configuración para elegir un proveedor de modelos e introducir tu clave de API. La traducción de selección necesita el permiso de Accesibilidad.',
+          'Introduce tu clave de API o conecta un modelo local. Para traducir texto seleccionado, autoriza umuo en Accesibilidad.',
         ],
       },
     },

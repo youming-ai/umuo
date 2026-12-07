@@ -5682,55 +5682,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "umuo 常驻菜单栏。它不替你买模型额度——你用自己的 API Key（BYOK），请求从你的电脑直连厂商，也可以接本机的 Ollama 离线使用。"
+            "value": "umuo 常驻菜单栏。你可以用自己的 API Key 连接模型供应商，或用本机 Ollama 离线翻译。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "umuo 常駐選單列。它不替你買模型額度——你用自己的 API Key（BYOK），請求從你的電腦直連廠商，也可以接本機的 Ollama 離線使用。"
+            "value": "umuo 常駐選單列。你可以用自己的 API 金鑰連線到模型供應商，或用本機的 Ollama 離線翻譯。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "umuo lives in the menu bar. It does not sell you model quota — you bring your own API key (BYOK), requests go from your machine straight to the provider, and you can also use a local Ollama offline."
+            "value": "umuo lives in the menu bar. Connect to a model provider with your API key, or translate offline with Ollama on your Mac."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "umuo はメニューバーに常駐します。モデルの利用枠は売りません——自分の API キー（BYOK）を使い、リクエストはこの Mac からプロバイダーへ直接。ローカルの Ollama を繋いでオフラインで使うこともできます。"
+            "value": "umuo はメニューバーに常駐します。ご自身の API キーでモデル提供元に接続するか、Mac 上の Ollama でオフライン翻訳できます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "umuo는 메뉴 막대에 머무릅니다. 모델 사용량을 판매하지 않습니다. 내 API 키(BYOK)를 쓰며 요청은 Mac에서 공급자로 바로 전송됩니다. 로컬 Ollama로 오프라인에서도 쓸 수 있습니다."
+            "value": "umuo는 메뉴 막대에 있습니다. 내 API 키로 모델 제공업체에 연결하거나 Mac에서 Ollama로 오프라인 번역을 할 수 있습니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "umuo vit dans la barre des menus. Il ne vend pas de quota : vous utilisez votre propre clé API (BYOK), les requêtes partent directement de votre Mac vers le fournisseur, et vous pouvez aussi utiliser Ollama en local, hors ligne."
+            "value": "umuo s’ouvre depuis la barre des menus. Connectez-vous à un fournisseur avec votre clé API ou traduisez hors ligne avec Ollama sur votre Mac."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "umuo lebt in der Menüleiste. Es verkauft dir kein Modellkontingent – du nutzt deinen eigenen API-Schlüssel (BYOK), Anfragen gehen direkt von deinem Mac zum Anbieter, und mit einem lokalen Ollama geht es auch offline."
+            "value": "umuo sitzt in der Menüleiste. Nutze deinen API-Schlüssel für einen Modellanbieter oder übersetze offline mit Ollama auf deinem Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "umuo vive en la barra de menús. No te vende cuota de modelos: usas tu propia clave de API (BYOK), las solicitudes van directamente de tu Mac al proveedor y también puedes usar Ollama en local sin conexión."
+            "value": "umuo está en la barra de menús. Usa tu clave de API para conectarte a un proveedor o traduce sin conexión con Ollama en tu Mac."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "umuo nằm trên thanh menu. umuo không bán hạn mức mô hình: bạn dùng khóa API của riêng mình (BYOK), yêu cầu đi thẳng từ máy bạn tới nhà cung cấp, và bạn cũng có thể dùng Ollama cục bộ để dịch ngoại tuyến."
+            "value": "umuo nằm trên thanh menu. Dùng khóa API để kết nối với nhà cung cấp mô hình hoặc dịch ngoại tuyến bằng Ollama trên Mac."
           }
         }
       }
@@ -6037,55 +6037,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "填入自己的 API Key 即可使用。Key 存入系统钥匙串，只参与请求头，不写进配置文件、不进日志、也不会传给界面。"
+            "value": "使用云端模型时，请选择供应商并保存 API Key。umuo 将 Key 存在系统钥匙串中，用它向供应商验证请求。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "填入自己的 API Key 即可使用。Key 儲存於系統鑰匙圈，只參與請求標頭，不寫入設定檔、不進日誌、也不會傳給介面。"
+            "value": "若要使用雲端模型，請選擇供應商並儲存 API 金鑰。umuo 會將金鑰存入系統鑰匙圈，用來驗證送往供應商的請求。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paste your own API key to get started. The key is stored in the system Keychain and only used in request headers — never in config files, logs, or the interface."
+            "value": "For a cloud model, choose a provider and save your API key. umuo stores it in Keychain and uses it to authenticate requests to the provider."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "自分の API キーを入力すればすぐに使えます。キーはシステムのキーチェーンに安全に保存され、リクエストヘッダーにのみ使用されます（設定ファイル、ログ、画面に記録されることはありません）。"
+            "value": "クラウドモデルを使うには、提供元を選び、API キーを保存します。キーはキーチェーンに保存され、提供元へのリクエストの認証に使われます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "내 API 키를 붙여 넣으면 바로 쓸 수 있습니다. 키는 시스템 키체인에 저장되고 요청 헤더에만 쓰이며, 설정 파일·로그·화면에는 남지 않습니다."
+            "value": "클라우드 모델을 사용하려면 제공업체를 선택하고 API 키를 저장하세요. 키는 키체인에 저장되며 제공업체에 요청할 때 인증에 쓰입니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Collez votre propre clé API pour commencer. Elle est stockée dans le Trousseau du système et sert uniquement dans les en-têtes des requêtes : jamais dans les fichiers de configuration, les journaux ni l’interface."
+            "value": "Pour utiliser un modèle distant, choisissez un fournisseur et enregistrez votre clé API. umuo la conserve dans le trousseau et l’utilise pour authentifier les requêtes."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge deinen eigenen API-Schlüssel ein, um loszulegen. Er liegt im Schlüsselbund des Systems und wird nur in Anfrage-Headern verwendet – nie in Konfigurationsdateien, Protokollen oder der Oberfläche."
+            "value": "Wähle für ein Cloud-Modell einen Anbieter und speichere deinen API-Schlüssel. umuo hinterlegt ihn im Schlüsselbund und nutzt ihn zur Authentifizierung beim Anbieter."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pega tu propia clave de API para empezar. La clave se guarda en el Llavero del sistema y solo se usa en las cabeceras de las solicitudes: nunca en archivos de configuración, registros ni en la interfaz."
+            "value": "Para usar un modelo en la nube, elige un proveedor y guarda tu clave de API. umuo la guarda en el llavero y la usa para autenticar las solicitudes al proveedor."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dán khóa API của bạn để bắt đầu. Khóa được lưu trong Chuỗi khóa hệ thống và chỉ dùng trong tiêu đề yêu cầu: không ghi vào tệp cấu hình, nhật ký hay giao diện."
+            "value": "Để dùng mô hình đám mây, hãy chọn nhà cung cấp rồi lưu khóa API. umuo lưu khóa trong Chuỗi khóa và dùng để xác thực yêu cầu gửi đến nhà cung cấp."
           }
         }
       }
@@ -6628,55 +6628,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "点一下按钮，走一次真实的翻译：浮窗会出现在鼠标附近，译文以流式方式出来。"
+            "value": "点按按钮试译一句。译文会在鼠标指针附近的浮窗中逐步显示。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "點一下按鈕，走一次真實的翻譯：浮窗會出現在滑鼠附近，譯文以串流方式出來。"
+            "value": "按一下按鈕試譯一句。譯文會在滑鼠指標附近的浮動視窗中逐步顯示。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Press the button to run a real translation: the panel appears near your cursor and the text streams in."
+            "value": "Click the button to translate a sample sentence. A panel near your pointer shows the translation as it’s generated."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ボタンを押すと実際の翻訳が走ります：パネルがカーソルの近くに現れ、訳がストリーミング表示されます。"
+            "value": "ボタンを押して例文を翻訳してみましょう。ポインタの近くにパネルが開き、訳文が順次表示されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "버튼을 누르면 실제 번역이 실행됩니다. 포인터 근처에 패널이 나타나고 번역이 스트리밍으로 표시됩니다."
+            "value": "버튼을 눌러 예문을 번역해 보세요. 포인터 근처에 패널이 열리고 번역문이 차례로 표시됩니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cliquez sur le bouton pour lancer une vraie traduction : le panneau apparaît près du pointeur et le texte s’affiche au fil de l’eau."
+            "value": "Cliquez sur le bouton pour traduire une phrase d’exemple. La traduction s’affiche progressivement près du pointeur."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klick auf die Taste für eine echte Übersetzung: Das Fenster erscheint neben dem Mauszeiger, der Text wird live eingeblendet."
+            "value": "Klick auf die Taste, um einen Beispielsatz zu übersetzen. Die Übersetzung erscheint nach und nach neben dem Mauszeiger."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pulsa el botón para hacer una traducción real: el panel aparece junto al puntero y el texto llega en directo."
+            "value": "Pulsa el botón para traducir una frase de ejemplo. La traducción va apareciendo en un panel junto al puntero."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bấm nút để chạy một lần dịch thật: bảng nổi hiện gần con trỏ và bản dịch hiện dần."
+            "value": "Bấm nút để dịch một câu mẫu. Bản dịch sẽ hiện dần trong bảng nổi gần con trỏ."
           }
         }
       }
@@ -7101,55 +7101,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只在用截图 OCR（%1$@）时需要。不用截图功能就可以不授权，那时系统不会问、我们也不申请。授权后通常需要重启 umuo 才能生效。"
+            "value": "截图翻译（%1$@）需要此权限。授权后通常需要重新启动 umuo。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "只在用截圖 OCR（%1$@）時需要。不用截圖功能就可以不授權，那時系統不會問、我們也不申請。授權後通常需要重新啟動 umuo 才能生效。"
+            "value": "截圖翻譯（%1$@）需要這項權限。授權後通常需要重新啟動 umuo。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only needed for screenshot OCR (%1$@). If you don’t use screenshots you can skip it — the system won’t ask, and neither will we. After granting, you usually need to restart umuo."
+            "value": "Screenshot translation (%1$@) requires this permission. You’ll usually need to restart umuo after granting it."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "スクリーンショット OCR（%1$@）でのみ必要です。スクリーンショット機能を使わない場合は許可しなくても問題ありません。システムから確認されることも、アプリから要求することもありません。許可後は通常 umuo の再起動が必要です。"
+            "value": "スクリーンショット翻訳（%1$@）に必要です。許可したあと、通常は umuo の再起動が必要です。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "스크린샷 OCR(%1$@)을 쓸 때만 필요합니다. 스크린샷 기능을 쓰지 않으면 허용하지 않아도 되며, 그때는 시스템도 묻지 않고 umuo도 요청하지 않습니다. 허용한 뒤에는 보통 umuo를 다시 시작해야 적용됩니다."
+            "value": "스크린샷 번역(%1$@)에 필요한 권한입니다. 권한을 허용한 뒤에는 보통 umuo를 다시 실행해야 합니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requis uniquement pour l’OCR de capture d’écran (%1$@). Sans captures, vous pouvez l’ignorer : ni le système ni umuo ne la demanderont. Après l’avoir accordée, il faut souvent relancer umuo."
+            "value": "La traduction de captures d’écran (%1$@) nécessite cette autorisation. Vous devrez généralement relancer umuo après l’avoir accordée."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur für Screenshot-OCR nötig (%1$@). Nutzt du keine Screenshots, kannst du das überspringen – das System fragt nicht, und wir auch nicht. Nach dem Erlauben musst du umuo meist neu starten."
+            "value": "Die Screenshot-Übersetzung (%1$@) braucht diese Berechtigung. Danach musst du umuo in der Regel neu starten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo se necesita para el OCR de capturas (%1$@). Si no usas capturas, puedes omitirlo: el sistema no te lo pedirá y nosotros tampoco. Tras concederlo, normalmente hay que reiniciar umuo."
+            "value": "La traducción de capturas (%1$@) necesita este permiso. Una vez concedido, normalmente tendrás que reiniciar umuo."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chỉ cần khi dùng OCR ảnh chụp (%1$@). Nếu không dùng ảnh chụp, bạn có thể bỏ qua: hệ thống sẽ không hỏi, chúng tôi cũng không xin. Sau khi cấp quyền, thường cần khởi động lại umuo."
+            "value": "Cần quyền này để dịch ảnh chụp màn hình (%1$@). Sau khi cấp quyền, bạn thường cần khởi động lại umuo."
           }
         }
       },
@@ -8047,55 +8047,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "引导会走五步：语言、模型、权限、以及当场翻一句。每一步都可以跳过，之后在设置里改。"
+            "value": "接下来可以选择翻译语言、配置模型和权限，再试译一句。也可以跳过引导，稍后在设置中配置。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "引導會走五步：語言、模型、權限、以及當場翻一句。每一步都可以跳過，之後在設定裡改。"
+            "value": "接下來可以選擇翻譯語言、設定模型與權限，再試譯一句。也可以跳過，稍後再到設定調整。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Setup takes five steps: languages, model, permissions, and a quick practice translation. Every step can be skipped, and everything can be changed later in Settings."
+            "value": "Choose your translation languages, set up a model and permissions, then try translating a sentence. You can skip setup and adjust these options later in Settings."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "セットアップは 5 つのステップです：言語、モデル、権限、そして翻訳のお試し。すべてのステップはスキップ可能で、後から「設定」でいつでも変更できます。"
+            "value": "翻訳先の言語、モデル、権限を設定し、最後に一文翻訳してみましょう。スキップして、あとから設定することもできます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "안내는 언어, 모델, 권한, 그리고 바로 번역해 보기까지 다섯 단계입니다. 모든 단계는 건너뛸 수 있고 나중에 설정에서 바꿀 수 있습니다."
+            "value": "번역 언어, 모델, 권한을 설정하고 문장 하나를 번역해 보세요. 건너뛰고 나중에 설정에서 바꿀 수도 있습니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La configuration compte cinq étapes : langues, modèle, autorisations et une traduction d’essai. Chaque étape est facultative, et tout reste modifiable dans les Réglages."
+            "value": "Choisissez les langues de traduction, configurez le modèle et les autorisations, puis traduisez une phrase pour essayer. Vous pouvez aussi revenir à ces options dans les réglages."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Einrichtung führt durch Sprachen, Modell, Berechtigungen und eine Probeübersetzung. Jeder Schritt lässt sich überspringen und später in den Einstellungen ändern."
+            "value": "Wähle die Übersetzungssprachen, richte ein Modell und die Berechtigungen ein und übersetze einen Beispielsatz. Du kannst diese Optionen auch später in den Einstellungen ändern."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La configuración tiene cinco pasos: idiomas, modelo, permisos y una traducción de prueba. Puedes omitir cualquiera y cambiarlo todo después en Ajustes."
+            "value": "Elige los idiomas de traducción, configura un modelo y los permisos, y prueba a traducir una frase. También puedes configurar estas opciones más tarde en Ajustes."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hướng dẫn gồm năm bước: ngôn ngữ, mô hình, quyền và dịch thử một câu. Bước nào cũng có thể bỏ qua và đổi lại sau trong Cài đặt."
+            "value": "Chọn ngôn ngữ dịch, thiết lập mô hình và quyền truy cập, rồi thử dịch một câu. Bạn cũng có thể thiết lập các mục này sau trong Cài đặt."
           }
         }
       }
@@ -8165,55 +8165,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "居中撰写窗写母语；或用闪电替换把输入框里的文字直接换成译文"
+            "value": "在撰写窗里输入或粘贴文字来翻译，或用闪电替换直接把输入框里的文字换成译文"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "置中撰寫視窗寫母語；或用閃電替換把輸入框裡的文字直接換成譯文"
+            "value": "在撰寫視窗輸入或貼上文字來翻譯，或用閃電替換直接把輸入框裡的文字換成譯文"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A centered compose window for your language; or Lightning Replace swaps your text in place"
+            "value": "Type or paste text to translate in the compose window, or use Lightning Replace to swap text for its translation"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "中央の作成ウィンドウで母語で書く。または瞬間置換で入力欄の文章をそのまま訳文に"
+            "value": "作成ウインドウに入力またはペーストして翻訳するか、瞬間置換で入力欄の文章を訳文に置き換えます"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "가운데 입력 번역 창에 모국어로 쓰거나, 번개 교체로 입력란의 글을 바로 번역문으로 바꾸기"
+            "value": "입력 번역 창에 텍스트를 입력하거나 붙여 넣어 번역하세요. 번개 교체로 입력란의 글을 바로 번역문으로 바꿀 수도 있습니다"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une fenêtre de saisie centrée pour écrire dans votre langue, ou le Remplacement éclair sur place"
+            "value": "Saisissez ou collez du texte dans la fenêtre de saisie, ou utilisez le Remplacement éclair pour le remplacer par sa traduction"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im zentrierten Eingabefenster in deiner Sprache schreiben oder mit Blitz-Ersetzen direkt im Feld übersetzen"
+            "value": "Gib Text im Eingabefenster ein oder füge ihn ein. Mit Blitz-Ersetzen ersetzt du Text direkt im Eingabefeld durch die Übersetzung"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una ventana de escritura centrada en tu idioma, o el Reemplazo relámpago en el propio campo"
+            "value": "Escribe o pega texto en la ventana de escritura para traducirlo, o usa Reemplazo relámpago para sustituirlo por su traducción"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Viết bằng tiếng mẹ đẻ trong cửa sổ nhập ở giữa màn hình, hoặc dùng Thay tức thì ngay trong ô nhập"
+            "value": "Nhập hoặc dán văn bản vào cửa sổ nhập để dịch, hoặc dùng Thay tức thì để thay văn bản bằng bản dịch ngay trong ô nhập"
           }
         }
       }
@@ -20876,55 +20876,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选中文字时显示译文或词卡。"
+            "value": "选中文字后按快捷键，打开译文或词义浮窗。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "選取文字時顯示譯文或詞卡。"
+            "value": "選取文字後按下快速鍵，即可在浮動視窗中查看譯文或詞義。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shows a translation or word card for selected text."
+            "value": "Select text, then press the shortcut to see a translation or definition."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "選択した文字の訳文や単語カードを表示します。"
+            "value": "文字を選択してショートカットを押すと、訳文や単語の意味が表示されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "텍스트를 선택하면 번역이나 단어 카드를 표시합니다."
+            "value": "텍스트를 선택한 뒤 단축키를 누르면 번역문이나 단어 뜻이 표시됩니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Affiche une traduction ou une fiche de mot pour le texte sélectionné."
+            "value": "Sélectionnez du texte, puis utilisez le raccourci pour afficher sa traduction ou sa définition."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeigt eine Übersetzung oder Wortkarte für markierten Text."
+            "value": "Markiere Text und drück das Tastenkürzel, um die Übersetzung oder Wortbedeutung zu sehen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muestra la traducción o una ficha de palabra del texto seleccionado."
+            "value": "Selecciona texto y pulsa el atajo para ver la traducción o la definición."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hiển thị bản dịch hoặc thẻ từ cho văn bản đã chọn."
+            "value": "Chọn văn bản rồi nhấn phím tắt để xem bản dịch hoặc nghĩa của từ."
           }
         }
       }
@@ -24187,55 +24187,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "转写完成"
+            "value": "语音译文"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "轉寫完成"
+            "value": "語音譯文"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcribed"
+            "value": "Voice translation"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "変換完了"
+            "value": "音声の訳文"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "받아쓰기 완료"
+            "value": "음성 번역 결과"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcrit"
+            "value": "Traduction vocale"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transkribiert"
+            "value": "Sprachübersetzung"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcrito"
+            "value": "Traducción por voz"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã chuyển thành chữ"
+            "value": "Bản dịch giọng nói"
           }
         }
       }
@@ -25546,55 +25546,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "模型已就绪。按住 %1$@ 说话，松开即转写。"
+            "value": "模型已就绪。按住 %1$@ 说话，松开后插入译文。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "模型已就緒。按住 %1$@ 說話，放開即轉寫。"
+            "value": "模型已就緒。按住 %1$@ 說話，放開後即可插入譯文。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The model is ready. Hold %1$@ and speak; release to transcribe."
+            "value": "The model is ready. Hold %1$@ while you speak, then release to insert the translation."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "モデルの準備ができました。%1$@ を押したまま話し、離すと文字に変換します。"
+            "value": "モデルの準備ができました。%1$@ を押しながら話すと、キーを離したあとに訳文が入力されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "모델이 준비되었습니다. %1$@ 키를 누른 채 말하고 떼면 받아씁니다."
+            "value": "모델이 준비되었습니다. %1$@ 키를 누른 채 말한 다음 키를 떼면 번역문이 입력됩니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le modèle est prêt. Maintenez %1$@ et parlez ; relâchez pour transcrire."
+            "value": "Le modèle est prêt. Maintenez la touche %1$@ enfoncée pour parler, puis relâchez-la pour insérer la traduction."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Modell ist bereit. Halte %1$@ und sprich; loslassen zum Transkribieren."
+            "value": "Das Modell ist bereit. Halte beim Sprechen %1$@ gedrückt. Beim Loslassen wird die Übersetzung eingefügt."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El modelo está listo. Mantén %1$@ y habla; suelta para transcribir."
+            "value": "El modelo está listo. Mantén pulsada la tecla %1$@ mientras hablas y suéltala para insertar la traducción."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mô hình đã sẵn sàng. Giữ %1$@ và nói; thả ra để chuyển thành chữ."
+            "value": "Mô hình đã sẵn sàng. Giữ phím %1$@ trong lúc nói rồi thả ra để chèn bản dịch."
           }
         }
       },
@@ -25606,55 +25606,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "模型已就绪。现在没有可用的语音快捷键，请到「设置 → 翻译」的语音输入里录一个。"
+            "value": "模型已就绪。请在「设置 → 翻译」中为「语音翻译」设置快捷键。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "模型已就緒。目前沒有可用的語音快速鍵，請到「設定 → 翻譯」的語音輸入裡錄一個。"
+            "value": "模型已就緒。請在「設定 → 翻譯」中為「語音翻譯」設定快速鍵。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The model is ready. No voice shortcut is available; record one under Voice Input in Settings → Translation."
+            "value": "The model is ready. Set a shortcut for Dictate & Translate in Settings → Translation."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "モデルの準備ができました。使える音声ショートカットがありません。「設定 → 翻訳」の音声入力で記録してください。"
+            "value": "モデルの準備ができました。「設定 → 翻訳」で「音声翻訳」のショートカットを設定してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "모델이 준비되었습니다. 지금 쓸 수 있는 음성 단축키가 없습니다. 「설정 → 번역」의 음성 입력에서 단축키를 기록하세요."
+            "value": "모델이 준비되었습니다. ‘설정 → 번역’에서 ‘음성 번역’ 단축키를 설정하세요."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le modèle est prêt, mais aucun raccourci vocal n’est disponible ; enregistrez-en un sous Voix dans Réglages → Traduction."
+            "value": "Le modèle est prêt. Dans Réglages → Traduction, définissez un raccourci pour « Traduction vocale »."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Modell ist bereit, aber es gibt kein Sprachkürzel. Nimm eines unter Einstellungen → Übersetzung → Spracheingabe auf."
+            "value": "Das Modell ist bereit. Lege unter Einstellungen → Übersetzung ein Tastenkürzel für „Sprachübersetzung“ fest."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El modelo está listo. No hay ningún atajo de voz disponible; graba uno en Entrada de voz, en Ajustes → Traducción."
+            "value": "El modelo está listo. Configura un atajo para «Traducción por voz» en Ajustes → Traducción."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mô hình đã sẵn sàng. Chưa có phím tắt giọng nói nào; hãy ghi một phím ở mục Nhập bằng giọng nói trong Cài đặt → Dịch."
+            "value": "Mô hình đã sẵn sàng. Hãy đặt phím tắt cho mục “Dịch giọng nói” trong Cài đặt → Dịch."
           }
         }
       }
@@ -26256,55 +26256,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "结果没有说完（可能触到输出上限），可以复制或重试，不会自动输入。"
+            "value": "译文不完整。你可以复制当前译文或重试。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "結果沒有說完（可能觸到輸出上限），可以複製或重試，不會自動輸入。"
+            "value": "譯文不完整。你可以複製目前的譯文或重試。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The result was cut off (it may have hit the output limit). You can copy it or retry; it won’t be typed in automatically."
+            "value": "The translation is incomplete. Copy the partial translation or try again."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "結果が途中で切れています（出力上限に達した可能性があります）。コピーまたは再試行できます。自動では入力しません。"
+            "value": "訳文が途中で途切れました。表示されている訳文をコピーするか、もう一度お試しください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "결과가 끝까지 나오지 않았습니다(출력 한도에 닿았을 수 있음). 복사하거나 다시 시도할 수 있으며, 자동으로 입력하지 않습니다."
+            "value": "번역문이 중간에 끊겼습니다. 현재 번역문을 복사하거나 다시 시도하세요."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le résultat est tronqué (limite de sortie atteinte ?). Vous pouvez le copier ou réessayer ; il ne sera pas inséré automatiquement."
+            "value": "La traduction est incomplète. Copiez le texte disponible ou réessayez."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Ergebnis ist unvollständig (evtl. Ausgabelimit erreicht). Du kannst es kopieren oder neu versuchen; es wird nicht automatisch eingefügt."
+            "value": "Die Übersetzung ist unvollständig. Kopiere den vorhandenen Text oder versuch es erneut."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El resultado quedó cortado (puede que alcanzara el límite de salida). Puedes copiarlo o reintentar; no se escribirá automáticamente."
+            "value": "La traducción está incompleta. Copia el texto disponible o vuelve a intentarlo."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kết quả bị cắt ngang (có thể chạm giới hạn đầu ra). Bạn có thể sao chép hoặc thử lại; kết quả sẽ không tự được nhập."
+            "value": "Bản dịch chưa hoàn chỉnh. Bạn có thể sao chép phần đã dịch hoặc thử lại."
           }
         }
       }

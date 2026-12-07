@@ -461,7 +461,7 @@ private struct VoiceModelSection: View {
     }
 
     static func megabytes(_ bytes: Int64) -> String {
-        String(format: "%.0f MB", Double(bytes) / 1_048_576)
+        String(format: "%.0f MB", Double(bytes) / 1_000_000)
     }
 
     static func failureKey(_ failure: VoiceModelStore.Failure) -> String {

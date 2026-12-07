@@ -26,7 +26,7 @@ export const ja: SiteContent = {
       label: '見るものも、書くものも、話すことも翻訳',
     },
     subtitle:
-      '選択した文字やスクリーンショットを翻訳。入力した文はその場で置き換え、話した言葉は訳文として入力できます。',
+      '選択した文字やスクリーンショットを翻訳。入力した文章をその場で訳文に置き換えたり、話した内容を翻訳して入力したりできます。',
     providers: '対応モデルプロバイダー',
     pauseMotion: 'ホームのアニメーションを一時停止',
     resumeMotion: 'ホームのアニメーションを再開',
@@ -35,7 +35,7 @@ export const ja: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '⇧ を 2 回押すと、その場で入れ替わる様子をもう一回見られます',
+          hint: '⇧ を2回押すと、置換のデモをもう一度再生できます。',
           name: '瞬間置換',
           keys: ['⇧', '⇧'],
           before: '責任は取れないけど、皿洗いなら任せて。',
@@ -46,7 +46,7 @@ export const ja: SiteContent = {
         },
         {
           id: 'read',
-          hint: '⌥D を押すと、選択翻訳をもう一回再生します',
+          hint: '⌥D を押すと、選択翻訳のデモをもう一度再生できます。',
           name: '選択翻訳',
           keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
@@ -56,7 +56,7 @@ export const ja: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'スクショは Mac 上で ⌥S を押して囲むと試せます',
+          hint: 'Mac で ⌥S を押し、翻訳したい範囲をドラッグで選びます。',
           name: 'スクショ翻訳',
           keys: ['⌥', 'S'],
           before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
@@ -66,14 +66,14 @@ export const ja: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Fn を押しながら話し、離すと翻訳先の言語で入力されます',
+          hint: 'Fn を押しながら話します。キーを離すと訳文が入力されます。',
           name: '音声入力',
           keys: ['Fn'],
           before: 'えーと、まずコーヒー。それから計画があるふりをしよう。',
           beforeLang: 'ja',
           after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
-          note: '文字起こしはこの Mac の中だけで完結。初回だけ約 560 MB の音声モデルをダウンロードします。',
+          note: '文字起こしは Mac 上で行います。初回のみ約 590 MB の音声モデルをダウンロードします。',
         },
       ],
     },
@@ -88,9 +88,9 @@ export const ja: SiteContent = {
         title: 'ダウンロードを開始しました。次の手順：',
         fallback: '始まらない場合は [GitHub Releases から入手]',
         steps: [
-          'ダウンロードしたインストーラを開き、umuo を「アプリケーション」フォルダへドラッグします。',
+          'ダウンロードしたディスクイメージを開き、umuo を「アプリケーション」フォルダにドラッグします。',
           '初回起動がブロックされたら「システム設定 › プライバシーとセキュリティ」で「このまま開く」を押します。',
-          '案内に沿ってモデルプロバイダーを選び、API キーを入力します。選択翻訳にはアクセシビリティの許可が必要です。',
+          '案内に沿ってモデル提供元の API キーを入力するか、ローカルモデルに接続します。選択した文字の翻訳にはアクセシビリティの許可が必要です。',
         ],
       },
     },
