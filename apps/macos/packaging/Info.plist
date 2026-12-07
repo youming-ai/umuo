@@ -14,6 +14,8 @@
     bundle.sh 用文案表 voice.micUsage 的简体中文覆盖，其余三种语言写进 <语言>.lproj/InfoPlist.strings。
     其它能力（辅助功能、输入监控、屏幕录制经 screencapture 子进程、Vision、AVSpeechSynthesizer 朗读）
     都不读 Info.plist 的用途说明；不用的键不加。
+  - NSAccentColorName：App 级强调色用咖啡色，侧栏选中、焦点环、选中文字、复选框、菜单高亮这些不认 SwiftUI .tint
+    的系统绘制处才不是蓝色。颜色在 Assets.car（由 packaging/Assets.xcassets 编译，改色见 Theme.swift 的 CoffeeColor）。
 -->
 <plist version="1.0">
 <dict>
@@ -37,6 +39,8 @@
   <string>umuo</string>
   <key>CFBundleExecutable</key>
   <string>umuo</string>
+  <key>NSAccentColorName</key>
+  <string>AccentColor</string>
   <key>CFBundleIconFile</key>
   <string>icon.icns</string>
   <key>CFBundleIdentifier</key>
