@@ -166,7 +166,6 @@ function HeroDemo({ demo }: { demo: SiteContent['hero']['demo'] }) {
               <span className="demo-tab-name">{item.name}</span>
               <span className="demo-keys" aria-hidden="true">
                 {item.keys.map((key, keyIndex) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: 键帽是静态列表，且连按会出现两个相同的键
                   <kbd key={keyIndex} className="keycap keycap-xs">
                     {key}
                   </kbd>
@@ -270,7 +269,6 @@ function DemoStage({ mode, delay }: { mode: DemoMode; delay?: StreamDelay }) {
       <div className="demo-speak">
         <div className="demo-wave" aria-hidden="true">
           {WAVE.map((height, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: 固定序列，下标就是身份
             <span key={index} style={{ '--h': `${height}%`, '--i': index } as CSSProperties} />
           ))}
         </div>
@@ -300,7 +298,6 @@ function Stream({ text, delay }: { text: string; delay: StreamDelay }) {
       <span className="sr-only">{text}</span>
       <span aria-hidden="true" style={{ '--d': start } as CSSProperties}>
         {[...text].map((char, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: 字符序列固定，下标就是身份
           <span key={index} className="stream-char" style={{ '--i': index } as CSSProperties}>
             {char}
           </span>

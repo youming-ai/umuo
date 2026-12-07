@@ -42,7 +42,7 @@ jobs:
         # lockfile 与 package.json 不一致时直接失败，而不是悄悄改锁文件
         run: bun install --frozen-lockfile
 
-      - name: Lint (Biome)
+      - name: Lint (Oxlint + Oxfmt)
         run: bun run lint
 
       - name: Type check

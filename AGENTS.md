@@ -30,6 +30,6 @@ umuo 是 Apple Silicon、macOS 14+ 的菜单栏应用：文字翻译、OCR 截�
 
 ## 风格与测试
 
-- 注释与提交信息用中文，代码标识符用英文。PR 标题用英文：发版时 GitHub 按 PR 标题生成更新日志（GitHub Release 与 Sparkle 共用）。Rust 公共 API 写文档注释，过 `cargo fmt` 与 clippy；TS/JS 按 Biome 配置，包管理用 Bun。
+- 注释与提交信息用中文，代码标识符用英文。PR 标题用英文：发版时 GitHub 按 PR 标题生成更新日志（GitHub Release 与 Sparkle 共用）。Rust 公共 API 写文档注释，过 `cargo fmt` 与 clippy；TS/JS 用 Oxlint 与 Oxfmt（`bun run lint` / `bun run format`），包管理用 Bun。
 - Rust 单测与模块同文件；跨模块流水线回归与事件兼容快照在 `crates/umuo-app/tests/`。FFI 行为由 `crates/umuo-ffi/src/engine.rs` 和 `Umuo --selftest` 验证。Swift 视图模型与纯规则用 Swift Testing，官网用 Vitest。
 - 测试用替身和本地桩隔离用户 Keychain、剪贴板、系统按键与真实供应商端点。

@@ -30,7 +30,6 @@ function documentLocale(): Locale | null {
 
 /** 就地切换语言：记进 cookie（一年），更新 <html data-locale>；在 `/<locale>` 上把地址换成新语言，在 `/` 上不变 */
 export function switchLocale(locale: Locale) {
-  // biome-ignore lint/suspicious/noDocumentCookie: Worker 只能读 cookie，localStorage 它看不到
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`
   document.documentElement.dataset.locale = locale
   if (localeFromPath(window.location.pathname)) {

@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "no-unused-vars": "error",
+    "typescript/no-explicit-any": "warn",
+    "react/no-danger": "warn",
+    "jsx-a11y/prefer-tag-over-role": "warn"
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.void/**",
+    "**/.wrangler/**",
+    "**/coverage/**",
+    "**/gen/**",
+    "**/*.gen.ts"
+  ]
+}

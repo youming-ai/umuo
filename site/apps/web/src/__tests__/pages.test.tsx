@@ -21,7 +21,6 @@ beforeEach(() => {
   vi.stubGlobal('requestAnimationFrame', vi.fn())
   window.history.replaceState(null, '', '/')
   document.documentElement.dataset.locale = 'zh-cn'
-  // biome-ignore lint/suspicious/noDocumentCookie: 清掉上一个用例留下的语言 cookie
   document.cookie = 'umuo-lang=; max-age=0; path=/'
   window.localStorage.clear()
   document.documentElement.dataset.theme = 'dark'

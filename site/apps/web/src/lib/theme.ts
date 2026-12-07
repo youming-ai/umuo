@@ -34,6 +34,7 @@ export function useTheme(): { theme: Theme; toggleTheme: () => void } {
   // 渲染期固定暗色，与预渲染和 index.html 的 <html data-theme="dark"> 一致；
   // 挂载后在绘制前换成真实主题（颜色由 <html data-theme> 决定，这里只影响按钮标题）
   const [theme, setTheme] = useState<Theme>('dark')
+  // oxlint-disable-next-line react/set-state-in-effect -- 渲染期必须与预渲染一致，只能挂载后再读真实主题
   useLayoutEffect(() => setTheme(readInitialTheme()), [])
   const [manual, setManual] = useState(false)
 
