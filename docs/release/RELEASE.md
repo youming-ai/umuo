@@ -9,7 +9,7 @@
 
 - **触发**：[Release 工作流](../../.github/workflows/release.yml) 监听合入 `main` 的客户端相关路径。工作流的 `push.paths` 包含原生源码、Rust 源码及依赖、打包脚本和随包许可材料，并排除 Markdown 与原生测试目录。也可在 Actions 里为 `main` 手动运行并指定版本号，须高于当前 Latest。
 - **门禁**：发布前调用 [CI](../../.github/workflows/ci.yml)。更新发布路径时，同步检查 CI 的 push 过滤规则，确保每次合入都走对应的验证入口。
-- **版本**：`Cargo.toml` `[workspace.package]` 的主.次版本 + 本工作流的运行序号（如 `v0.2.12`）；手动运行可指定 `X.Y.Z`。
+- **版本**：`Cargo.toml` `[workspace.package]` 的主.次版本 + 本工作流的运行序号（如 `v0.2.12`）；手动运行可指定 `X.Y.Z`；须与 `Cargo.toml` 同一主.次版本、修订号不超过当次运行序号（否则之后的自动版本都不高于它），要跳号先提高 `Cargo.toml` 的次版本。
   Release 或同名 tag 已存在时直接失败。
 - **构建**：macos-15（Apple Silicon）runner，Xcode 26 正式版（`.github/scripts/select-xcode.sh`），Rust 版本由 `rust-toolchain.toml` 固定；
   `apps/macos/scripts/bundle.sh --version <版本>` 编 arm64 release、组装 `.app`、自检、打 `.dmg` 与 `.app.tar.gz`；

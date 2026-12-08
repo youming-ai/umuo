@@ -74,9 +74,8 @@ struct ExternalURLTests {
         app.opened(.success(engine), settingsJson: nil)
         let panel = PanelController(app: app)
 
-        panel.startAwaitingStart(TranslateRequest(text: "This is a whole sentence here.", mode: .selection,
-                                                  targetOverride: nil, sourceOverride: nil, focusSource: nil),
-                                 engine: engine)
+        panel.startTranslation(TranslateRequest(text: "This is a whole sentence here.", mode: .selection,
+                                                targetOverride: nil, sourceOverride: nil, focusSource: nil))
         // 等待 Start 期间 `PanelSession.escape` / `close` 按「还有请求在途」处理：取消请求，而不只是收起
         //（`PanelSessionTests` 的「Start之前按Esc也取消请求」）
         #expect(panel.session.pendingStart != nil)

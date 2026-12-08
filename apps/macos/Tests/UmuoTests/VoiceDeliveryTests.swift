@@ -380,6 +380,14 @@ struct FocusedFieldDeliveryTests {
         #expect(!captured.matchesContext(text: target.text, range: nil))
     }
 
+    @Test func AX回成功但内容没变_算没写进去() {
+        // Slack 一类：写入返回成功，AXValue 却没变；只信返回值会关掉浮层、结果丢失
+        #expect(!AXFocusProbe.confirmedInsert(before: "原文", write: { true }, read: { "原文" }, settle: 0))
+        #expect(AXFocusProbe.confirmedInsert(before: "原文", write: { true }, read: { "原文后天见。" }, settle: 0))
+        #expect(AXFocusProbe.confirmedInsert(before: nil, write: { true }, read: { nil }, settle: 0))
+        #expect(!AXFocusProbe.confirmedInsert(before: "原文", write: { false }, read: { "变了" }, settle: 0))
+    }
+
     @Test func AX声称可写却拒绝时退回粘贴() {
         let probe = FakeProbe()
         probe.checkResult.settable = true

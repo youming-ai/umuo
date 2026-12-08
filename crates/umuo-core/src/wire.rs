@@ -697,22 +697,25 @@ impl SseDecoder {
 
 /// 找到第一个事件边界，返回（块长度, 分隔符长度）。
 ///
-/// SSE 的事件分隔是**空行**，但空行有两种写法（`\n\n` 与 `\r\n\r\n`），
-/// 各家中转层不一致，必须都认。
+/// SSE 的事件分隔是**空行**：一个行尾紧跟另一个行尾。行尾有 `\n` 与 `\r\n` 两种，各家中转层不一致，
+/// 还有混着用的（`\r\n\n`、`\n\r\n`），都要认。
+// shortcut: 规范还允许单独的 `\r` 作行尾，没见过有服务这么发，遇到再加
 fn find_event_boundary(buf: &[u8]) -> Option<(usize, usize)> {
-    let mut i = 0;
-    while i < buf.len() {
-        if buf[i] == b'\n' {
-            if i >= 1 && buf[i - 1] == b'\r' {
-                // \r\n\r\n：空行其实从 i-1 处的 \r 就开始了，块要切在它之前。
-                if buf.len() > i + 2 && buf[i + 1] == b'\r' && buf[i + 2] == b'\n' {
-                    return Some((i - 1, 4));
-                }
-            } else if buf.len() > i + 1 && buf[i + 1] == b'\n' {
-                return Some((i, 2));
-            }
+    for i in 0..buf.len() {
+        if buf[i] != b'\n' {
+            continue;
         }
-        i += 1;
+        let block_end = if i >= 1 && buf[i - 1] == b'\r' {
+            i - 1
+        } else {
+            i
+        };
+        let sep_end = match (buf.get(i + 1), buf.get(i + 2)) {
+            (Some(b'\n'), _) => i + 2,
+            (Some(b'\r'), Some(b'\n')) => i + 3,
+            _ => continue,
+        };
+        return Some((block_end, sep_end - block_end));
     }
     None
 }
@@ -1041,6 +1044,16 @@ mod tests {
         // 流尾没有空行时，finish 必须把最后一条吐出来，否则最后一段译文会丢。
         assert!(decoder.push(b"data: last").is_empty());
         assert_eq!(decoder.finish(), vec!["last".to_string()]);
+    }
+
+    #[test]
+    fn sse_decoder_accepts_mixed_line_endings() {
+        let mut decoder = SseDecoder::new();
+        let events = decoder.push(b"data: a\r\n\ndata: b\n\r\ndata: c\n\ndata: [DONE]\r\n\r\n");
+        assert_eq!(events, vec!["a", "b", "c", "[DONE]"]);
+        // 空行切在两个分片之间也要等齐再切
+        assert!(decoder.push(b"data: d\r\n\r").is_empty());
+        assert_eq!(decoder.push(b"\n"), vec!["d"]);
     }
 
     #[test]

@@ -254,7 +254,7 @@ async fn translate(
         // PRD §6.3：超过模型上下文 70%，或译文装不进一次请求的输出上限时，
         // 按段落切分**并发**请求，结果按顺序合并。词卡模式永不切分：它处理的本来就是 ≤3 个词。
         let outcome = if !word_mode && chunk::needs_splitting(text, context_tokens) {
-            let budget = chunk::char_budget(context_tokens, chunk::cjk_ratio(text));
+            let budget = chunk::split_budget(text, context_tokens);
             // 每片原文单独放入 user 消息，使用相同的内部系统指令。
             // 分隔符随片一起带上，合并译文时还原原文的段间空行。
             let pieces = chunk::split(text, budget);
@@ -505,7 +505,7 @@ async fn run_extras(
             let mut sink = |delta: &str| event(delta.to_string(), false, None, None);
             let request = async {
                 if chunk::needs_splitting(job.text, context_tokens) {
-                    let budget = chunk::char_budget(context_tokens, chunk::cjk_ratio(job.text));
+                    let budget = chunk::split_budget(job.text, context_tokens);
                     let pieces = chunk::split(job.text, budget);
                     let requests: Vec<_> = pieces
                         .iter()

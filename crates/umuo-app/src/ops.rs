@@ -541,7 +541,7 @@ mod tests {
             std::fs::write(&path, glossary_bundle("imported", &core)).unwrap();
             let settings_path = Settings::path_in(&core.config_dir);
             let mut tmp = settings_path.clone().into_os_string();
-            tmp.push(".tmp");
+            tmp.push(format!(".{}.tmp", std::process::id()));
             std::fs::create_dir_all(&tmp).unwrap();
             let memory = core.settings.lock().unwrap().clone();
 

@@ -56,7 +56,7 @@ private struct FloatingSurface: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
-        let paper = CoffeeColor.paper(in: scheme)
+        let paper = CoffeeColor.paper(in: scheme, contrast: contrast)
         let tinted = content
             .coffeeTint()
             .background(paper.opacity(contrast == .increased || reduceTransparency ? 1 : 0.92))
@@ -78,15 +78,17 @@ private struct FloatingSurface: ViewModifier {
 ///  --minimum-deployment-target 14.0 --output-partial-info-plist /dev/null`
 enum CoffeeColor {
     /// 浮窗底色。
-    static func paper(in scheme: ColorScheme) -> Color {
-        scheme == .dark
+    static func paper(in scheme: ColorScheme, contrast: ColorSchemeContrast) -> Color {
+        guard contrast != .increased else { return Color(nsColor: .windowBackgroundColor) }
+        return scheme == .dark
             ? Color(red: 34 / 255, green: 27 / 255, blue: 23 / 255)
             : Color(red: 244 / 255, green: 236 / 255, blue: 225 / 255)
     }
 
     /// 浮窗内阅读区底色。
-    static func readingSurface(in scheme: ColorScheme) -> Color {
-        scheme == .dark
+    static func readingSurface(in scheme: ColorScheme, contrast: ColorSchemeContrast) -> Color {
+        guard contrast != .increased else { return Color(nsColor: .textBackgroundColor) }
+        return scheme == .dark
             ? Color(red: 41 / 255, green: 32 / 255, blue: 27 / 255)
             : Color(red: 252 / 255, green: 249 / 255, blue: 245 / 255)
     }

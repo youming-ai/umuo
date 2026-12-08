@@ -48,19 +48,6 @@ struct FocusIdentityTests {
         #expect(board.changeCount == before, "核对没过时剪贴板一次都不该写")
     }
 
-    @Test func 取词时没有聚焦元素_仍走粘贴兜底() {
-        // Electron / 部分网页视图：AX 查不到聚焦元素，原文靠 ⌘C 取到，替换只能靠 ⌘V
-        let probe = FakeTextProbe(), board = Board("用户原来复制的")
-        probe.hasFocus = false
-        let key = refusalKey { () throws(AXWriteBack.Refused) in
-            try ReplaceSelection.replace("译文", original: "原文", owner: "7", probe: probe, paster: board.paster(),
-                                         frontmost: { "7" })
-        }
-        #expect(key == nil)
-        #expect(board.pasted == ["译文"])
-        #expect(board.current == "用户原来复制的")
-    }
-
     @Test func 最后核对_焦点换了元素() {
         let probe = FakeTextProbe() // 现在聚焦的是 pid 42 的元素
         let earlier = AXUIElementCreateApplication(555_555)
@@ -70,21 +57,26 @@ struct FocusIdentityTests {
     @Test func 最后核对_进了密码框() {
         let probe = FakeTextProbe()
         probe.isSecure = true
-        #expect(ReplaceSelection.finalCheck(probe.focusedElement(), original: "原文", probe: probe)?.key
+        #expect(ReplaceSelection.finalCheck(probe.focusedElement()!, original: "原文", probe: probe)?.key
             == "error.secureInput")
-        #expect(ReplaceSelection.finalCheck(nil, original: "原文", probe: probe)?.key == "error.secureInput")
     }
 
     @Test func 最后核对_选区变了() {
         let probe = FakeTextProbe()
         probe.strings["AXSelectedText"] = "别的段落"
-        #expect(ReplaceSelection.finalCheck(probe.focusedElement(), original: "原文", probe: probe)?.key
+        #expect(ReplaceSelection.finalCheck(probe.focusedElement()!, original: "原文", probe: probe)?.key
+            == "error.selectionChanged")
+    }
+
+    @Test func 最后核对_选区读不出_算变了() {
+        let probe = FakeTextProbe()
+        #expect(ReplaceSelection.finalCheck(probe.focusedElement()!, original: "原文", probe: probe)?.key
             == "error.selectionChanged")
     }
 
     @Test func 最后核对_同一个元素且选区未变_放行() {
         let probe = FakeTextProbe()
         probe.strings["AXSelectedText"] = "原文"
-        #expect(ReplaceSelection.finalCheck(probe.focusedElement(), original: "原文", probe: probe) == nil)
+        #expect(ReplaceSelection.finalCheck(probe.focusedElement()!, original: "原文", probe: probe) == nil)
     }
 }

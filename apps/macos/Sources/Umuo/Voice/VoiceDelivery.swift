@@ -149,7 +149,9 @@ struct AXFocusProbe: VoiceFocusProbing {
         defer { AXUIElementSetMessagingTimeout(element, 0) }
         guard !AX.isSecureInput(element) else { return .unavailable }
         let range = AX.selectedRange(element)
-        let text = AX.string(element, kAXValueAttribute as CFString)
+        // 读不出文本就无法核验交付时还在原输入框（网页里同一个 web area 可能已换了框）：
+        // 记为「无法核验」，不在交付时误报成「换了输入框」
+        guard let text = AX.string(element, kAXValueAttribute as CFString) else { return .unavailable }
         let window = Self.window(element)
         guard VoiceTarget.sameRange(range, AX.selectedRange(element)),
               Self.focusedElement(pid: focus.pid).map({ CFEqual($0, element) }) == true else { return .unavailable }
@@ -185,7 +187,24 @@ struct AXFocusProbe: VoiceFocusProbing {
     }
 
     func insert(_ text: String, into element: AXUIElement) -> Bool {
-        AXUIElementSetAttributeValue(element, kAXSelectedTextAttribute as CFString, text as CFString) == .success
+        Self.confirmedInsert(
+            before: AX.string(element, kAXValueAttribute as CFString),
+            write: { AXUIElementSetAttributeValue(element, kAXSelectedTextAttribute as CFString, text as CFString) == .success },
+            read: { AX.string(element, kAXValueAttribute as CFString) }
+        )
+    }
+
+    /// Electron 富文本框（Slack 等）对 AX 写入常回「成功」却不改内容（同 `writeConfirmed`）：
+    /// 写前读得到 `AXValue` 就要看到它变了，否则算没写进去，交给受控粘贴；读不到时按写入结果算。
+    static func confirmedInsert(before: String?, write: () -> Bool, read: () -> String?,
+                                settle: TimeInterval = 0.05) -> Bool {
+        guard write() else { return false }
+        guard let before else { return true }
+        for attempt in 0 ..< 3 {
+            if attempt > 0 { Thread.sleep(forTimeInterval: settle) }
+            if read() != before { return true }
+        }
+        return false
     }
 
     func frontmostPid() -> pid_t? { FrontmostApp.liveToken().flatMap { pid_t($0) } }

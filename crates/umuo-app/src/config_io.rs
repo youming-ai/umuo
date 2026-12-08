@@ -156,15 +156,11 @@ pub fn summarize(
 pub fn export_json(settings: &Settings, glossaries: &Glossaries) -> String {
     let mut settings = settings.clone();
     settings.strip_secret_looking_extras();
-    for value in settings.model_endpoint_urls_mut() {
-        if let Ok(mut parsed) = reqwest::Url::parse(value.trim()) {
-            if umuo_core::transport::has_url_credentials(&parsed) {
-                let _ = parsed.set_username("");
-                let _ = parsed.set_password(None);
-                *value = parsed.into();
-            }
-        }
-    }
+    settings
+        .model_endpoint_urls_mut()
+        .for_each(strip_url_credentials);
+    // 代理账号同样不能随分享的文件流出去
+    strip_url_credentials(&mut settings.proxy_url);
     let bundle = Bundle {
         version: BUNDLE_VERSION,
         app_version: env!("CARGO_PKG_VERSION").to_string(),
@@ -264,6 +260,10 @@ pub fn prepare_import(
         return Err("导入的模型端点地址不能包含用户名或密码。".into());
     }
     keep_local_unknown_fields(&mut settings.extra, &current.extra);
+    // 旧导出文件没有这个键（读出 0）：照存的话下次启动会把刚导入的快捷键重置成默认值
+    settings.hotkey_defaults_version = settings
+        .hotkey_defaults_version
+        .max(current.hotkey_defaults_version);
     settings.prepare_for_save(current)?;
     let mut glossaries = bundle.glossaries;
     keep_local_unknown_fields(&mut glossaries.extra, &current_glossaries.extra);
@@ -287,6 +287,16 @@ fn keep_local_unknown_fields(
 ) {
     for (key, value) in local {
         incoming.entry(key.clone()).or_insert_with(|| value.clone());
+    }
+}
+
+fn strip_url_credentials(value: &mut String) {
+    if let Ok(mut parsed) = reqwest::Url::parse(value.trim()) {
+        if umuo_core::transport::has_url_credentials(&parsed) {
+            let _ = parsed.set_username("");
+            let _ = parsed.set_password(None);
+            *value = parsed.into();
+        }
     }
 }
 
@@ -620,6 +630,34 @@ mod tests {
         raw["settings"]["customAnonymousBaseUrl"] =
             serde_json::json!(settings.custom_anonymous_base_url);
         assert!(prepare_import(&raw.to_string(), &settings, &none).is_err());
+    }
+
+    #[test]
+    fn importing_an_old_bundle_does_not_reset_its_hotkeys_on_next_launch() {
+        let current = Settings::default();
+        let mut raw: serde_json::Value =
+            serde_json::from_str(&export_json(&current, &Glossaries::default())).unwrap();
+        raw["settings"]
+            .as_object_mut()
+            .unwrap()
+            .remove("hotkeyDefaultsVersion");
+        let prepared = prepare_import(&raw.to_string(), &current, &Glossaries::default()).unwrap();
+        assert_eq!(
+            prepared.settings.hotkey_defaults_version,
+            crate::settings::HOTKEY_DEFAULTS_VERSION
+        );
+    }
+
+    #[test]
+    fn proxy_credentials_are_stripped_on_export() {
+        let settings = Settings {
+            proxy_mode: "custom".into(),
+            proxy_url: "socks5://alice:s3cret@proxy.example:1080".into(),
+            ..Settings::default()
+        };
+        let exported = export_json(&settings, &Glossaries::default());
+        assert!(!exported.contains("s3cret") && !exported.contains("alice"));
+        assert!(exported.contains("socks5://proxy.example:1080"));
     }
 
     #[test]

@@ -111,7 +111,7 @@ struct PanelView: View {
         }
         .padding(.horizontal, 2)
         // 盖在正文末尾时垫一块阅读面同色底，图标不和文字叠在一起；拖动区垫在最底下，按钮照常可点
-        .background(CoffeeColor.readingSurface(in: scheme), in: Capsule())
+        .background(CoffeeColor.readingSurface(in: scheme, contrast: contrast), in: Capsule())
         .background(WindowDragHandle())
         .padding(.trailing, 6).padding(.top, 6)
         .opacity(showsActions ? 1 : 0)

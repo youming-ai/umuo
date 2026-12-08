@@ -220,7 +220,6 @@ final class PanelController: PanelBackend {
     private func fit() {
         guard window.isVisible, !userSized, !window.inLiveResize, neededHeight > 0,
               let visible = window.screen?.visibleFrame else { return }
-        let state = session.state
         let current = window.frame
         let width = PanelRules.initialSize.width
         let frame = PanelRules.fittedFrame(current: current, width: width,
@@ -423,7 +422,7 @@ final class PanelController: PanelBackend {
     ///
     /// 前台查询、切前台、AX 与受控粘贴可注入：测试换成假的，不碰真实系统。
     nonisolated static func replaceSource(
-        _ text: String, original: String, owner: String?, t: Translate, target: String? = nil,
+        _ text: String, original: String, owner: String?, t: Translate, target: String,
         frontmost: () -> String? = FrontmostApp.liveToken,
         refocus: (String) -> Void = ReplaceSelection.refocus,
         probe: FocusedTextProbing = AXTextProbe(), paster: ControlledPaste = ControlledPaste()

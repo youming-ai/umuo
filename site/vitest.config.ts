@@ -5,6 +5,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    // Node 25 起自带 localStorage 全局，会盖住 happy-dom 的；关掉它，Node 24 与 26 结果一致
+    execArgv: ['--no-experimental-webstorage'],
     include: [
       'apps/*/src/**/*.{test,spec}.{ts,tsx}',
       // umuo.app 的 Worker 路由；测试里用假的静态资源层，不打网络

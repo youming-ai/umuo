@@ -57,10 +57,11 @@ enum PanelSelfTest {
             return
         }
         var detail = ""
-        do { try ReplaceSelection.replace("译文", original: "原文", owner: "1") } catch { detail = error.text.key }
+        do { try ReplaceSelection.replace("译文", original: "原文", owner: "1", target: "") } catch { detail = error.text.key }
         check("ReplaceSelection.replace", detail == "error.accessibilityRequired", "没有辅助功能权限时拒绝：\(detail)")
         // 不知道源应用（没权限时 pid 也取不到）：直接拒绝，不碰写入
-        let refused = PanelController.replaceSource("译文", original: "原文", owner: nil, t: Translate(locale: .zhCN))
+        let refused = PanelController.replaceSource("译文", original: "原文", owner: nil, t: Translate(locale: .zhCN),
+                                                    target: "")
         check("PanelController.replaceSource", refused == Translate(locale: .zhCN)("panel.replaceUnknownSource"),
               refused ?? "nil")
     }

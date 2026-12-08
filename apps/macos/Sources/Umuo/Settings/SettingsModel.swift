@@ -246,6 +246,8 @@ final class SettingsModel {
     /// 存 / 删 Key 之后，由引擎页告诉外层（不必再查一遍）。
     func keyConfigured(_ configured: Bool, for providerId: String) {
         guard providerId == self.providerId else { return }
+        // 作废还在途中的 refreshKeyStatus：它晚到的旧结论不能盖掉刚存好的状态
+        keyCheck += 1
         let needsKey = values.requiresKey(for: provider)
         keyConfigured = needsKey ? configured : true
         keyStatusError = nil
@@ -379,6 +381,8 @@ final class EngineEditor {
             apiKey = ""
             model.keyConfigured(true, for: providerId)
         } catch {
+            // 等钥匙串期间换了供应商：这条错误不属于现在显示的那个 Key
+            guard model.providerId == providerId else { return }
             keyError = SettingsRules.message(error)
         }
     }
@@ -390,6 +394,7 @@ final class EngineEditor {
             try await model.backend.deleteApiKey(providerId)
             model.keyConfigured(false, for: providerId)
         } catch {
+            guard model.providerId == providerId else { return }
             keyError = SettingsRules.message(error)
         }
     }

@@ -18,8 +18,6 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'rust-toolchain.toml'
-      - 'package.json'
-      - 'bun.lock'
       - 'scripts/sparkle-appcast.ts'
       # 随包许可声明由它生成（bundle.sh 调用），变了包内容也变
       - 'scripts/third-party-licenses.ts'
@@ -87,13 +85,14 @@ jobs:
 
       - name: Validate and stamp version
         run: |
-          if [ -n "$VERSION_INPUT" ]; then
-            version="$VERSION_INPUT"
-          else
-            base=$(sed -nE '/^\[workspace.package\]/,/^\[/ s/^version = "([0-9]+\.[0-9]+)\..*"/\1/p' Cargo.toml)
-            version="$base.$GITHUB_RUN_NUMBER"
-          fi
+          base=$(sed -nE '/^\[workspace.package\]/,/^\[/ s/^version = "([0-9]+\.[0-9]+)\..*"/\1/p' Cargo.toml)
+          version="${VERSION_INPUT:-$base.$GITHUB_RUN_NUMBER}"
           echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+          # 手动版本须与 Cargo.toml 同一主.次版本、修订号不超过本次运行序号：否则之后每次合并算出的
+          # 「主.次.运行序号」都不高于它，全部被下面的 Latest 检查拦下。要跳号先提高 Cargo.toml 的次版本再发
+          if [ "${version%.*}" != "$base" ] || [ "${version##*.}" -gt "$GITHUB_RUN_NUMBER" ]; then
+            echo "版本 $version 须为 $base.N 且 N 不超过运行序号 $GITHUB_RUN_NUMBER，否则会挡住之后的自动发版" >&2; exit 1
+          fi
           # Release（含草稿）与 tag 任一已存在都不发：上次失败可能只留下其中之一，清理步骤见 docs/release/RELEASE.md「发布失败后的清理」
           if gh release view "v$version" >/dev/null 2>&1; then echo "Release v$version 已存在" >&2; exit 1; fi
           if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then echo "tag v$version 已存在" >&2; exit 1; fi

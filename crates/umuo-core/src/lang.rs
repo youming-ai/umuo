@@ -108,6 +108,16 @@ pub fn detect(text: &str) -> Option<&'static str> {
         .filter(|(count, _)| *count > latin)
         .max_by_key(|(count, _)| *count)
     {
+        // 西里尔、阿拉伯字母不只俄语、阿拉伯语在用：见到乌克兰语、塞尔维亚语、波斯语等特有的字母就不猜，
+        // 否则目标是俄语的用户翻乌克兰语时会被当成「原文已是目标语言」
+        let other_letters = match *code {
+            "ru" => "іїєґўђјљњћџѓќѕІЇЄҐЎЂЈЉЊЋЏЃЌЅ",
+            "ar" => "پچژگ",
+            _ => "",
+        };
+        if text.chars().any(|c| other_letters.contains(c)) {
+            return None;
+        }
         return Some(code);
     }
     // 拉丁字母为主时才去细分；混着认不出的文字时，猜一个只会把 {source_lang} 填错。
@@ -172,7 +182,8 @@ const LATIN_STOPWORDS: &[(&str, &[&str])] = &[
     (
         "pt",
         &[
-            "os", "não", "uma", "com", "é", "em", "mas", "você", "são", "isso", "muito", "eu",
+            // 不收 "com"：邮箱、域名里的 .com 会把英文判成葡萄牙语
+            "os", "não", "uma", "é", "em", "mas", "você", "são", "isso", "muito", "eu",
         ],
     ),
 ];
@@ -486,6 +497,21 @@ mod tests {
         assert_eq!(detect("שלום"), Some("he"));
         // 认不出的文字不再兜底成英文。
         assert_eq!(detect("გამარჯობა"), None);
+    }
+
+    #[test]
+    fn sister_languages_of_russian_and_arabic_are_not_guessed() {
+        assert_eq!(detect("Привіт, як справи? Дякую, все добре."), None);
+        assert_eq!(detect("سلام، حال شما چطور است؟"), None);
+        assert_eq!(detect("Привет, как дела? Спасибо, всё хорошо."), Some("ru"));
+    }
+
+    #[test]
+    fn email_addresses_do_not_make_english_portuguese() {
+        assert_eq!(
+            detect("Contact: sales@acme.com, support@acme.com"),
+            Some("en")
+        );
     }
 
     #[test]

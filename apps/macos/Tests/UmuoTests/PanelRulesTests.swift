@@ -185,39 +185,9 @@ struct PanelRulesTests {
         #expect(AppLocale.resolve(settingsJson: nil, systemLanguages: ["zh-Hant-TW"]) == .zhTW)
     }
 
-    // 「替换原文」的 ⌘V 兜底前的那道检查（规则在 Swift 的 `ReplaceSelection.checkPanelWritable`）。
-    @Test func 只拒绝明确只读的文本控件() {
-        // 终端 / 只读文本：能读选区，明确不可写 → 拒绝，免得 ⌘V 打进 shell
-        #expect(throws: AXWriteBack.Refused.self) {
-            try ReplaceSelection.checkPanelWritable(settable: false, selectionReadable: true)
-        }
-        #expect(throws: Never.self) { try ReplaceSelection.checkPanelWritable(settable: true, selectionReadable: true) }
-        #expect(throws: Never.self) { try ReplaceSelection.checkPanelWritable(settable: nil, selectionReadable: true) }
-        // Electron 等：读不出选区，它答的「不可写」不算数，留给 ⌘V 兜底
-        for settable in [false, true, nil] as [Bool?] {
-            #expect(throws: Never.self) {
-                try ReplaceSelection.checkPanelWritable(settable: settable, selectionReadable: false)
-            }
-        }
-    }
-
-    @Test func 读得出选区时必须仍是原文_读不出时不核对() {
-        #expect(throws: Never.self) { try ReplaceSelection.checkSelectionUnchanged(current: "Hello", original: "Hello") }
-        // Electron / 网页视图（原文是 ⌘C 取到的）：没有可比对的，照旧交给 ⌘V
-        #expect(throws: Never.self) { try ReplaceSelection.checkSelectionUnchanged(current: nil, original: "Hello") }
-        for current in ["", "Hel", "Hello world"] {
-            do {
-                try ReplaceSelection.checkSelectionUnchanged(current: current, original: "Hello")
-                Issue.record("选区塌成光标或换了内容，应当拒绝：\(current)")
-            } catch {
-                #expect(error.text.key == "error.selectionChanged")
-            }
-        }
-    }
-
     @Test func 只读拒绝按界面语言给出原因() {
         do {
-            try ReplaceSelection.checkPanelWritable(settable: false, selectionReadable: true)
+            try AXWriteBack.checkWritable(.selection, false)
             Issue.record("应当拒绝")
         } catch {
             #expect(Translate(locale: .zhCN)(error.text) == "当前位置不可写入：选中的内容是只读的")
@@ -249,9 +219,9 @@ struct PanelRulesTests {
         #expect(replaceTargetError(owner: nil, current: "100") != nil)
         let en = Translate(locale: .en)
         let board = Board("用户剪贴板")
-        #expect(PanelController.replaceSource("译文", original: "原文", owner: nil, t: en, frontmost: { "100" },
+        #expect(PanelController.replaceSource("译文", original: "原文", owner: nil, t: en, target: "t", frontmost: { "100" },
                                               probe: FakeTextProbe(), paster: board.paster()) == en("panel.replaceUnknownSource"))
-        #expect(PanelController.replaceSource("译文", original: "原文", owner: own, t: en, frontmost: { "100" },
+        #expect(PanelController.replaceSource("译文", original: "原文", owner: own, t: en, target: "t", frontmost: { "100" },
                                               probe: FakeTextProbe(), paster: board.paster())
             == "This text did not come from another app. There is no original text to replace.")
         #expect(replaceTargetError(owner: "100", current: "100") == nil)
