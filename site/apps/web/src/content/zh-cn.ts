@@ -26,7 +26,7 @@ export const zhCn: SiteContent = {
       after: '皆可译',
       label: '看见的、写下的、说出口的，都能译',
     },
-    subtitle: '划词、截图都能译。输入框里的文字可以原地换成译文，也可以开口说话，让译文直接填入。',
+    subtitle: '划词或截图就能翻译。刚打好的字可以直接换成译文，开口说话也能自动填入译文。',
     providers: '支持的模型供应商',
     pauseMotion: '暂停首页动画',
     resumeMotion: '继续首页动画',
@@ -42,7 +42,7 @@ export const zhCn: SiteContent = {
           beforeLang: 'zh-Hans',
           after: 'I won’t take the blame, but I’ll do the dishes.',
           afterLang: 'en',
-          note: '还在原来的输入框里才替你换；中途切走或取消，原文原封不动。',
+          note: '译文会替换原输入框里的文字。中途切到别处或取消，原文会保留。',
         },
         {
           id: 'read',

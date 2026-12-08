@@ -35,14 +35,14 @@ export const de: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Drück zweimal ⇧, um das Ersetzen noch einmal zu sehen.',
+          hint: 'Drück zweimal ⇧, um noch einmal zu sehen, wie die Übersetzung den Text ersetzt.',
           name: 'Blitz-Ersetzen',
           keys: ['⇧', '⇧'],
           before: 'Können wir das Meeting morgen um 15 Uhr machen?',
           beforeLang: 'de',
           after: 'Could we do the meeting at 3 p.m. tomorrow?',
           afterLang: 'en',
-          note: 'Ersetzt nur im selben Eingabefeld; bei Fehler oder Abbruch bleibt dein Text, wie er ist.',
+          note: 'Die Übersetzung ersetzt deinen Text im selben Eingabefeld. Wenn du das Feld wechselst oder abbrichst, bleibt der Originaltext erhalten.',
         },
         {
           id: 'read',

@@ -6,7 +6,7 @@ import type { SiteContent } from './types'
  */
 export const ja: SiteContent = {
   seo: {
-    title: 'umuo — 読む・書く・話すを翻訳 | Mac AI 翻訳',
+    title: 'umuo — 見て、書いて、話して翻訳 | Mac用AI翻訳',
     description:
       'umuo は macOS 向けの AI 翻訳アプリ。⌥D で選択範囲を翻訳、⌥A で入力翻訳、⇧⇧ で入力欄をその場で置き換え、⌥S でスクリーンショット翻訳。自分の API キー（GPT、Claude、Gemini など）やローカルモデルでそのまま使え、完全無料でサブスクリプションもアカウントも不要です。Fn を押したまま話せば、離すと訳文が入力されます。',
     ogLocale: 'ja_JP',
@@ -21,13 +21,13 @@ export const ja: SiteContent = {
   hero: {
     shortcutBadge: 'ショートカットで操作',
     title: {
-      words: ['見るもの', '書くもの', '話すこと'],
+      words: ['見たもの', '書いたもの', '話したこと'],
       after: 'を翻訳',
-      label: '見るものも、書くものも、話すことも翻訳',
+      label: '見たものも、書いたものも、話したことも翻訳',
     },
     subtitle:
       '選択した文字やスクリーンショットを翻訳。入力した文章をその場で訳文に置き換えたり、話した内容を翻訳して入力したりできます。',
-    providers: '対応モデルプロバイダー',
+    providers: '対応するモデル提供元',
     pauseMotion: 'ホームのアニメーションを一時停止',
     resumeMotion: 'ホームのアニメーションを再開',
     demo: {
@@ -35,18 +35,18 @@ export const ja: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '⇧ を2回押すと、置換のデモをもう一度再生できます。',
+          hint: '⇧ を2回押すと、書いた文章を訳文に置き換えるデモを再生できます。',
           name: '瞬間置換',
           keys: ['⇧', '⇧'],
           before: '責任は取れないけど、皿洗いなら任せて。',
           beforeLang: 'ja',
           after: 'I won’t take the blame, but I’ll do the dishes.',
           afterLang: 'en',
-          note: '同じ入力欄にいるときだけ置き換えます。途中で切り替えたりキャンセルしたら原文のまま。',
+          note: '元の入力欄にいる間だけ、文章を訳文に置き換えます。別の欄に移動したりキャンセルしたりすると、元の文章が残ります。',
         },
         {
           id: 'read',
-          hint: '⌥D を押すと、選択翻訳のデモをもう一度再生できます。',
+          hint: '⌥D を押すと、選んだテキストを翻訳するデモを再生できます。',
           name: '選択翻訳',
           keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
@@ -79,7 +79,7 @@ export const ja: SiteContent = {
     },
     platform: {
       offer:
-        '無料の[オープンソース]。ご自身の API キーかローカルモデルで使え、アカウントは不要です。',
+        '無料の[オープンソース]。お手持ちの API キーかローカルモデルで使えます。アカウント登録は不要です。',
       requirement: 'macOS 14 以降、Apple Silicon（M シリーズ）専用',
       actionLabel: 'macOS 版をダウンロード',
       statusLabel: 'プレビュー版',

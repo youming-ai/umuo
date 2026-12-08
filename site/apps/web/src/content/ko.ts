@@ -3,7 +3,7 @@ import type { SiteContent } from './types'
 /** 한국어 문안. 구조와 제품 정보는 zh-cn.ts를 기준으로 합니다. */
 export const ko: SiteContent = {
   seo: {
-    title: 'umuo: 보고 쓰고 말하는 모든 순간의 Mac AI 번역',
+    title: 'umuo: 보고, 쓰고, 말하는 모든 순간을 위한 Mac AI 번역',
     description:
       'umuo는 macOS용 AI 번역 앱입니다. ⌥D 선택 영역 번역, ⌥A 입력 번역, ⇧⇧ 입력란 제자리 교체, ⌥S 스크린샷 번역. 내 API 키(GPT, Claude, Gemini 등)나 로컬 모델을 연결해 쓰며, 완전 무료이며 구독이나 계정도 필요 없습니다. Fn을 누른 채 말하고 떼면 번역이 입력됩니다.',
     ogLocale: 'ko_KR',
@@ -23,8 +23,8 @@ export const ko: SiteContent = {
       label: '보는 것도, 쓰는 것도, 말하는 것도 번역',
     },
     subtitle:
-      '선택한 텍스트와 스크린샷을 번역하세요. 입력한 글을 그 자리에서 번역으로 바꾸거나, 말한 내용을 번역해 입력할 수도 있습니다.',
-    providers: '지원 모델 제공업체',
+      '선택한 텍스트와 스크린샷을 번역하세요. 입력한 글을 그 자리에서 번역문으로 바꾸거나, 말한 내용을 번역해 바로 입력할 수 있습니다.',
+    providers: '지원하는 모델 제공업체',
     pauseMotion: '홈 화면 애니메이션 일시 정지',
     resumeMotion: '홈 화면 애니메이션 다시 시작',
     demo: {
@@ -39,7 +39,7 @@ export const ko: SiteContent = {
           beforeLang: 'ko',
           after: 'I won’t take the blame, but I’ll do the dishes.',
           afterLang: 'en',
-          note: '같은 입력창에 있을 때만 바꿔요. 중간에 다른 데로 가거나 취소하면 원문은 그대로 둡니다.',
+          note: '같은 입력란에 있을 때만 원문을 번역문으로 바꿉니다. 다른 곳으로 이동하거나 취소하면 원문이 그대로 남습니다.',
         },
         {
           id: 'read',
@@ -75,7 +75,7 @@ export const ko: SiteContent = {
       ],
     },
     platform: {
-      offer: '무료 [오픈소스]. 내 API 키나 로컬 모델로 쓰며 계정이 필요 없습니다.',
+      offer: '무료 [오픈소스] 앱입니다. 계정 없이 내 API 키나 로컬 모델로 사용할 수 있습니다.',
       requirement: 'macOS 14 이상, Apple Silicon(M 시리즈) 전용',
       actionLabel: 'macOS용 다운로드',
       statusLabel: '프리뷰',

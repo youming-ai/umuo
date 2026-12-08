@@ -6,7 +6,7 @@ import type { SiteContent } from './types'
  */
 export const fr: SiteContent = {
   seo: {
-    title: 'umuo – Traduisez ce que vous voyez, écrivez, dites',
+    title: 'umuo – Traduisez ce que vous voyez, écrivez et dites',
     description:
       'umuo traduit dans n’importe quelle app de votre Mac : ⌥D pour le texte sélectionné, ⌥A pour saisir et traduire, ⇧⇧ pour remplacer sur place, ⌥S pour les captures d’écran. Avec votre propre clé API (GPT, Claude, Gemini…) ou un modèle local : gratuit, sans abonnement ni compte. Dictée traduite en maintenant Fn.',
     ogLocale: 'fr_FR',
@@ -35,14 +35,14 @@ export const fr: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Appuyez deux fois sur ⇧ pour revoir le remplacement.',
+          hint: 'Appuyez deux fois sur ⇧ pour revoir comment la traduction remplace le texte.',
           name: 'Remplacement éclair',
           keys: ['⇧', '⇧'],
           before: 'On peut faire la réunion demain à 15 h ?',
           beforeLang: 'fr',
           after: 'Could we do the meeting at 3 p.m. tomorrow?',
           afterLang: 'en',
-          note: 'Remplace uniquement dans le même champ ; en cas d’échec ou d’annulation, rien ne change.',
+          note: 'La traduction remplace le texte dans le champ d’origine. Si vous changez de champ ou annulez, le texte d’origine est conservé.',
         },
         {
           id: 'read',

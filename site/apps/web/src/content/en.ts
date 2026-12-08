@@ -26,7 +26,7 @@ export const en: SiteContent = {
       label: 'Translate what you see, write, and say',
     },
     subtitle:
-      'Translate selected text or screenshots. Replace what you type with a translation, or speak to insert one.',
+      'Translate selected text or screenshots. Replace what you type with its translation, or speak and insert the translated text.',
     providers: 'Supported model providers',
     pauseMotion: 'Pause homepage animations',
     resumeMotion: 'Resume homepage animations',
@@ -42,7 +42,7 @@ export const en: SiteContent = {
           beforeLang: 'en',
           after: '这锅我不背，但碗我可以洗。',
           afterLang: 'zh-Hans',
-          note: 'Only swaps if you’re still in the same box. Switch away or cancel, and your text stays put.',
+          note: 'The translation replaces your text in the same field. If you switch fields or cancel, your original text stays put.',
         },
         {
           id: 'read',
