@@ -4,7 +4,7 @@
 
 **macOS 번역·음성 입력 도구 · 무료 오픈소스 · 내 모델 API 키 사용**
 
-macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 공유 코어 · 순수 BYOK · MIT 오픈소스
+macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 공유 코어 · 순수 BYOK · GPL-3.0 오픈소스
 
 [简体中文](../../README.md) · [English](README.en.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · **한국어** · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Tiếng Việt](README.vi.md)
 
@@ -12,7 +12,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 공유 코어 · 
 
 [![Release](https://img.shields.io/github/v/release/youming-ai/umuo?label=release)](https://github.com/youming-ai/umuo/releases/latest)
 [![CI](https://github.com/youming-ai/umuo/actions/workflows/ci.yml/badge.svg)](https://github.com/youming-ai/umuo/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](../../LICENSE)
 ![Platform](https://img.shields.io/badge/platform-macOS%2014%2B%20%C2%B7%20Apple%20Silicon-lightgrey)
 
 </div>
@@ -75,4 +75,4 @@ Issue와 Pull Request를 환영합니다. 절차는 [기여 가이드](../../CON
 
 ## 라이선스
 
-[MIT](../../LICENSE), 저장소 전체(웹사이트 `site/` 포함)에 적용됩니다. 「umuo」 이름과 수달 아이콘은 MIT 라이선스 대상이 아닙니다. 수정본을 배포할 때는 다른 이름과 아이콘을 사용하세요. 서드파티 구현은 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES)에 있습니다.
+[GPL-3.0](../../LICENSE), 저장소 전체(웹사이트 `site/` 포함)에 적용됩니다. 「umuo」 이름과 수달 아이콘은 GPL-3.0 라이선스 대상이 아닙니다. 수정본을 배포할 때는 다른 이름과 아이콘을 사용하세요. 서드파티 구현은 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES)에 있습니다.

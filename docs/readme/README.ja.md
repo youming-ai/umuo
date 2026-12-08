@@ -4,7 +4,7 @@
 
 **macOS 向け翻訳・音声入力ツール · 無料のオープンソース · 自分のモデル API キーで使う**
 
-macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共有コア · BYOK のみ · MIT ライセンス
+macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共有コア · BYOK のみ · GPL-3.0 ライセンス
 
 [简体中文](../../README.md) · [English](README.en.md) · [繁體中文](README.zh-TW.md) · **日本語** · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Tiếng Việt](README.vi.md)
 
@@ -12,7 +12,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共有コア · B
 
 [![Release](https://img.shields.io/github/v/release/youming-ai/umuo?label=release)](https://github.com/youming-ai/umuo/releases/latest)
 [![CI](https://github.com/youming-ai/umuo/actions/workflows/ci.yml/badge.svg)](https://github.com/youming-ai/umuo/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](../../LICENSE)
 ![Platform](https://img.shields.io/badge/platform-macOS%2014%2B%20%C2%B7%20Apple%20Silicon-lightgrey)
 
 </div>
@@ -75,4 +75,4 @@ Issue や Pull Request を歓迎します。手順は[コントリビューシ�
 
 ## ライセンス
 
-[MIT](../../LICENSE)。リポジトリ全体（公式サイト `site/` を含む）が対象です。「umuo」の名称とカワウソのアイコンは MIT ライセンスの対象外です。改変版を配布する場合は別の名称とアイコンを使ってください。サードパーティの実装は [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES) に記載しています。
+[GPL-3.0](../../LICENSE)。リポジトリ全体（公式サイト `site/` を含む）が対象です。「umuo」の名称とカワウソのアイコンは GPL-3.0 ライセンスの対象外です。改変版を配布する場合は別の名称とアイコンを使ってください。サードパーティの実装は [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES) に記載しています。

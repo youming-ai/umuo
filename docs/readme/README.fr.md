@@ -4,7 +4,7 @@
 
 **Traduction et expression vocale pour macOS · Gratuit et open source · Avec votre propre clé de modèle**
 
-macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Cœur partagé en Rust · BYOK uniquement · Licence MIT
+macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Cœur partagé en Rust · BYOK uniquement · Licence GPL-3.0
 
 [简体中文](../../README.md) · [English](README.en.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **Français** · [Deutsch](README.de.md) · [Español](README.es.md) · [Tiếng Việt](README.vi.md)
 
@@ -12,7 +12,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Cœur partagé en Rust
 
 [![Release](https://img.shields.io/github/v/release/youming-ai/umuo?label=release)](https://github.com/youming-ai/umuo/releases/latest)
 [![CI](https://github.com/youming-ai/umuo/actions/workflows/ci.yml/badge.svg)](https://github.com/youming-ai/umuo/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](../../LICENSE)
 ![Platform](https://img.shields.io/badge/platform-macOS%2014%2B%20%C2%B7%20Apple%20Silicon-lightgrey)
 
 </div>
@@ -75,4 +75,4 @@ Issues et pull requests sont les bienvenues ; la marche à suivre est dans le 
 
 ## Licence
 
-[MIT](../../LICENSE), pour tout le dépôt (y compris le site `site/`). Le nom « umuo » et l’icône de la loutre ne sont pas couverts par la licence MIT : si vous distribuez une version modifiée, utilisez un autre nom et une autre icône. Le code tiers est répertorié dans [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES).
+[GPL-3.0](../../LICENSE), pour tout le dépôt (y compris le site `site/`). Le nom « umuo » et l’icône de la loutre ne sont pas couverts par la licence GPL-3.0 : si vous distribuez une version modifiée, utilisez un autre nom et une autre icône. Le code tiers est répertorié dans [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES).

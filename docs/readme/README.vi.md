@@ -4,7 +4,7 @@
 
 **Công cụ dịch và nhập bằng giọng nói cho macOS · Miễn phí, mã nguồn mở · Dùng khóa API của riêng bạn**
 
-macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Lõi Rust dùng chung · Chỉ BYOK · Giấy phép MIT
+macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Lõi Rust dùng chung · Chỉ BYOK · Giấy phép GPL-3.0
 
 [简体中文](../../README.md) · [English](README.en.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · **Tiếng Việt**
 
@@ -12,7 +12,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Lõi Rust dùng chung 
 
 [![Release](https://img.shields.io/github/v/release/youming-ai/umuo?label=release)](https://github.com/youming-ai/umuo/releases/latest)
 [![CI](https://github.com/youming-ai/umuo/actions/workflows/ci.yml/badge.svg)](https://github.com/youming-ai/umuo/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](../../LICENSE)
 ![Platform](https://img.shields.io/badge/platform-macOS%2014%2B%20%C2%B7%20Apple%20Silicon-lightgrey)
 
 </div>
@@ -75,4 +75,4 @@ Chào đón Issue và Pull Request; quy trình xem [hướng dẫn đóng góp](
 
 ## Giấy phép
 
-[MIT](../../LICENSE), áp dụng cho toàn bộ kho mã (kể cả trang web `site/`). Tên “umuo” và biểu tượng rái cá không thuộc phạm vi giấy phép MIT: nếu phân phối bản đã sửa đổi, hãy dùng tên và biểu tượng khác. Mã của bên thứ ba được liệt kê trong [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES).
+[GPL-3.0](../../LICENSE), áp dụng cho toàn bộ kho mã (kể cả trang web `site/`). Tên “umuo” và biểu tượng rái cá không thuộc phạm vi giấy phép GPL-3.0: nếu phân phối bản đã sửa đổi, hãy dùng tên và biểu tượng khác. Mã của bên thứ ba được liệt kê trong [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES).

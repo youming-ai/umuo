@@ -4,7 +4,7 @@
 
 **macOS 翻譯與語音表達工具 · 免費開源 · 自備模型金鑰**
 
-macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共用核心 · 純 BYOK · MIT 開源
+macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共用核心 · 純 BYOK · GPL-3.0 開源
 
 [简体中文](../../README.md) · [English](README.en.md) · **繁體中文** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Tiếng Việt](README.vi.md)
 
@@ -12,7 +12,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共用核心 · �
 
 [![Release](https://img.shields.io/github/v/release/youming-ai/umuo?label=release)](https://github.com/youming-ai/umuo/releases/latest)
 [![CI](https://github.com/youming-ai/umuo/actions/workflows/ci.yml/badge.svg)](https://github.com/youming-ai/umuo/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](../../LICENSE)
 ![Platform](https://img.shields.io/badge/platform-macOS%2014%2B%20%C2%B7%20Apple%20Silicon-lightgrey)
 
 </div>
@@ -75,4 +75,4 @@ bun run verify                 # 提交前的完整檢查，與 CI 一致
 
 ## 授權
 
-[MIT](../../LICENSE)，涵蓋整個儲存庫（含官網 `site/`）。「umuo」名稱與水獺圖示不隨 MIT 授權：散布修改版請改用其他名稱與圖示。第三方實作見 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES)。
+[GPL-3.0](../../LICENSE)，涵蓋整個儲存庫（含官網 `site/`）。「umuo」名稱與水獺圖示不隨 GPL-3.0 授權：散布修改版請改用其他名稱與圖示。第三方實作見 [THIRD_PARTY_NOTICES](../../THIRD_PARTY_NOTICES)。

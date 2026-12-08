@@ -1,6 +1,6 @@
 # umuo 项目指引
 
-umuo 是 Apple Silicon、macOS 14+ 的菜单栏应用：文字翻译、OCR 截图翻译、语音输入。客户端免费、MIT 开源、纯 BYOK；账号、收费、官方额度和 AI 网关已不在产品范围内。
+umuo 是 Apple Silicon、macOS 14+ 的菜单栏应用：文字翻译、OCR 截图翻译、语音输入。客户端免费、GPL-3.0 开源、纯 BYOK；账号、收费、官方额度和 AI 网关已不在产品范围内。
 
 ## 按改动查阅
 
