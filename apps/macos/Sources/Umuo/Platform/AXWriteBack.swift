@@ -66,11 +66,12 @@ enum AXWriteBack {
             throw Refused(source == .selection ? "error.selectionChanged" : "error.fieldChanged")
         }
         guard let element else { throw Refused("error.writeRejected") }
+        let valueBefore = probe.string(element, kAXValueAttribute)
         if probe.writeConfirmed(text, to: element, name, original: original) { return }
         // 回了成功却没改、或被拒：选区走受控粘贴，整框如实报失败
         guard source == .selection, let paster, let owner else { throw Refused("error.writeRejected") }
         try ReplaceSelection.pasteFallback(text, owner: owner, paster: paster, frontmost: frontmost, validate: {
             ReplaceSelection.finalCheck(element, original: original, target: target, probe: probe)
-        })
+        }, landed: { ReplaceSelection.writeLanded(text, in: element, valueBefore: valueBefore, probe: probe) })
     }
 }

@@ -54,9 +54,6 @@ pub enum ReplacePlan {
     Write,
 }
 
-/// 「没有可替换的原文」的提示（`ReplacePlan::NoSource`），两个客户端同一句。
-pub const NO_SOURCE_MESSAGE: &str = "这段文字不是从别的应用里取的，没有可替换的原文";
-
 pub fn plan_replace(owner: Option<&str>, current: Option<&str>, own: &str) -> ReplacePlan {
     match owner {
         None => ReplacePlan::UnknownSource,
@@ -77,14 +74,6 @@ pub fn plan_replace(owner: Option<&str>, current: Option<&str>, own: &str) -> Re
 pub fn replace_target_error(owner: Option<&str>, current: Option<String>) -> Option<String> {
     let matches = owner.is_some() && target_still_matches(owner, current);
     (!matches).then(|| CoreError::WriteTargetChanged.to_string())
-}
-
-/// 写入本身失败（AX 与 ⌘V 都没写进去）时给用户看的话，与静默翻译的 `WriteBackFailed` 同一句式。
-pub fn write_back_failed_message(detail: &str) -> String {
-    CoreError::WriteBackFailed {
-        detail: detail.to_owned(),
-    }
-    .to_string()
 }
 
 /// 取词黑名单（PRD §7.3）拦下时给用户看的话；没拦下为 `None`。
@@ -214,14 +203,6 @@ mod replace_guard_tests {
         // 之前就拿不到：浮窗替换不放行（与静默翻译的取舍不同，见 `ReplacePlan::UnknownSource`）。
         assert!(replace_target_error(None, None).is_some());
         assert!(replace_target_error(None, Some("42".into())).is_some());
-    }
-
-    #[test]
-    fn write_failures_say_what_went_wrong() {
-        assert_eq!(
-            write_back_failed_message("应用拒绝了写入"),
-            "写回原文失败：应用拒绝了写入"
-        );
     }
 }
 

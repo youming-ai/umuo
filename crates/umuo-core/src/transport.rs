@@ -28,6 +28,9 @@ pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(8);
 pub const STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// 读错误体的上限（审查 L9）。错误体只用来分类，服务端拖着不发完时宁可按空体分类。
+/// 一次回答的上限。输入已按块切小，正常输出远小于它；服务端不停输出（比如 JSON 模式吐空白）时到此截断，
+/// 不让结果无限长、闪电替换永远不结束。截断的结果本来就不写回、不进历史。
+const MAX_STREAM_TEXT_BYTES: usize = 256 * 1024;
 const ERROR_BODY_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// 等待期间多久看一次取消标志。取消是 `AtomicBool`，没有通知可等，只能轮询；
@@ -374,9 +377,16 @@ pub async fn stream_chat(
             if apply(protocol, &payload, &mut outcome, started, on_delta)? {
                 finished = true;
             }
+            if outcome.text.len() > MAX_STREAM_TEXT_BYTES {
+                break;
+            }
         }
         if finished {
             sentinel = true;
+            break;
+        }
+        if outcome.text.len() > MAX_STREAM_TEXT_BYTES {
+            outcome.truncated = true;
             break;
         }
     }
@@ -531,11 +541,22 @@ fn parse_retry_after(headers: &reqwest::header::HeaderMap) -> Option<Duration> {
 }
 
 /// 读错误体，最多等 [`ERROR_BODY_TIMEOUT`]；超时或读失败都按空体处理。
-async fn read_error_body(response: reqwest::Response) -> String {
-    tokio::time::timeout(ERROR_BODY_TIMEOUT, response.text())
+async fn read_error_body(mut response: reqwest::Response) -> String {
+    // 分类只看开头；异常的超长错误体不全读进内存，也不让后面的脱敏扫描变慢
+    const MAX_ERROR_BODY_BYTES: usize = 64 * 1024;
+    let read = async {
+        let mut body = Vec::new();
+        while let Ok(Some(chunk)) = response.chunk().await {
+            body.extend_from_slice(&chunk);
+            if body.len() >= MAX_ERROR_BODY_BYTES {
+                body.truncate(MAX_ERROR_BODY_BYTES);
+                break;
+            }
+        }
+        String::from_utf8_lossy(&body).into_owned()
+    };
+    tokio::time::timeout(ERROR_BODY_TIMEOUT, read)
         .await
-        .ok()
-        .and_then(Result::ok)
         .unwrap_or_default()
 }
 
@@ -1139,6 +1160,20 @@ mod tests {
             &mut sink,
         )
         .await
+    }
+
+    #[tokio::test]
+    async fn an_endless_answer_is_cut_off_and_marked_truncated() {
+        let event = format!(
+            "data: {{\"choices\":[{{\"delta\":{{\"content\":\"{}\"}}}}]}}\n\n",
+            "a".repeat(1024)
+        );
+        let body = event.repeat(MAX_STREAM_TEXT_BYTES / 1024 + 64) + "data: [DONE]\n\n";
+        let outcome = stream_against(&fixed_sse_server(body.leak()), false)
+            .await
+            .unwrap();
+        assert!(outcome.truncated);
+        assert!(outcome.text.len() < MAX_STREAM_TEXT_BYTES + 64 * 1024);
     }
 
     #[tokio::test]

@@ -77,7 +77,7 @@ struct PanelReplaceGuardTests {
             try AXWriteBack.replace(.selection, original: "原文", text: "译文", target: target, probe: probe)
         } == "error.selectionChanged")
         #expect(refusal { () throws(AXWriteBack.Refused) in
-            try ReplaceSelection.replace("译文", original: "原文", owner: "7", target: target,
+            try ReplaceSelection.replace("译文", original: "原文", owner: "7", target: target ?? "",
                                          probe: probe, paster: board.paster(), frontmost: { "7" })
         } == "error.selectionChanged")
         #expect(probe.writes.isEmpty)
@@ -103,10 +103,16 @@ struct PanelReplaceGuardTests {
 
     /// 浮窗替换原文：前台恒为 "7"（源应用），选区可写、仍是原文，除非测试改掉。
     private func replace(_ probe: FakeTextProbe, _ board: Board) -> String? {
-        refusal { () throws(AXWriteBack.Refused) in
-            try ReplaceSelection.replace("译文", original: "原文", owner: "7", probe: probe, paster: board.paster(),
-                                         frontmost: { "7" })
+        let target = target(probe)
+        return refusal { () throws(AXWriteBack.Refused) in
+            try ReplaceSelection.replace("译文", original: "原文", owner: "7", target: target, probe: probe,
+                                         paster: board.paster(), frontmost: { "7" })
         }
+    }
+
+    /// 取词时记下的凭据（浮窗只有记下了它才给「替换原文」）。
+    private func target(_ probe: FakeTextProbe) -> String {
+        Selection.selectionWriteTarget(probe.focusedElement(), probe: probe) ?? "无凭据"
     }
 
     private func readableSelection(settable: Bool? = true, current: String = "原文") -> FakeTextProbe {
@@ -137,7 +143,7 @@ struct PanelReplaceGuardTests {
         let probe = readableSelection(), board = Board("用户原来复制的")
         // 第一次（计划）还是源应用，第二次（写入前的守卫）已经切走
         var answers = ["7", "9"]
-        let result = PanelController.replaceSource("译文", original: "原文", owner: "7", t: en,
+        let result = PanelController.replaceSource("译文", original: "原文", owner: "7", t: en, target: target(probe),
                                                    frontmost: { answers.isEmpty ? "9" : answers.removeFirst() },
                                                    refocus: { _ in }, probe: probe, paster: board.paster())
         #expect(result == "The active app changed. The original text was left unchanged.")
@@ -165,7 +171,7 @@ struct PanelReplaceGuardTests {
     @Test func AX写入被拒_退回受控粘贴() {
         let probe = readableSelection(), board = Board("用户原来复制的")
         probe.writeSucceeds = false
-        let result = PanelController.replaceSource("译文", original: "原文", owner: "7", t: en,
+        let result = PanelController.replaceSource("译文", original: "原文", owner: "7", t: en, target: target(probe),
                                                    frontmost: { "7" }, refocus: { _ in }, probe: probe,
                                                    paster: board.paster())
         #expect(result == nil)
@@ -178,7 +184,7 @@ struct PanelReplaceGuardTests {
     @Test func AX写入回成功但内容没变_退回受控粘贴() {
         let probe = readableSelection(), board = Board("用户原来复制的")
         probe.writeIgnored = true
-        let result = PanelController.replaceSource("译文", original: "原文", owner: "7", t: en,
+        let result = PanelController.replaceSource("译文", original: "原文", owner: "7", t: en, target: target(probe),
                                                    frontmost: { "7" }, refocus: { _ in }, probe: probe,
                                                    paster: board.paster())
         #expect(result == nil)
@@ -189,7 +195,7 @@ struct PanelReplaceGuardTests {
     @Test func AX写入成功_不粘贴不碰剪贴板() {
         let probe = readableSelection(), board = Board("用户原来复制的")
         let changeCount = board.pasteboard.changeCount
-        let result = PanelController.replaceSource("译文", original: "原文", owner: "7", t: en,
+        let result = PanelController.replaceSource("译文", original: "原文", owner: "7", t: en, target: target(probe),
                                                    frontmost: { "7" }, refocus: { _ in }, probe: probe,
                                                    paster: board.paster())
         #expect(result == nil)
@@ -297,6 +303,25 @@ struct SilentWriteBackGuardTests {
         }
         #expect(wholeResult == "error.writeRejected")
         #expect(wholeBoard.pasted.isEmpty)
+    }
+
+    /// 写入过了确认窗口才生效：粘贴前看到整框已含译文，不再 ⌘V（否则出现两遍），也不报失败。
+    @Test func 写入晚到_不再粘贴也不报失败() {
+        let probe = field(selected), board = Board("用户原来复制的")
+        probe.strings[value] = "前面 原文 后面"
+        probe.writeIgnored = true
+        var calls = 0
+        let result = refusal { () throws(AXWriteBack.Refused) in
+            try AXWriteBack.replace(.selection, original: "原文", text: "译文", probe: probe,
+                                    paster: board.paster(), frontmost: {
+                                        calls += 1
+                                        if calls == 2 { probe.strings[value] = "前面 译文 后面"; probe.strings[selected] = "" }
+                                        return "7"
+                                    })
+        }
+        #expect(result == nil)
+        #expect(board.pasted.isEmpty)
+        #expect(board.current == "用户原来复制的")
     }
 
     @Test func 粘贴前前台换了_不粘() {

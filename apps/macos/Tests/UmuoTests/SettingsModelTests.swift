@@ -59,10 +59,16 @@ private final class FakeBackend: SettingsBackend {
                               keysUrl: "", requiresKey: true, requiresBaseUrl: true, local: false)
     }
 
+    /// 置 true 时 keyStatus 先按当时的 Key 得出结论，再挂起到 `pendingKeyStatus` 被放行（模拟慢的钥匙串读取）。
+    var holdKeyStatus = false
+    var pendingKeyStatus: CheckedContinuation<Void, Never>?
+
     func keyStatus(_ providerId: String) async throws -> Bool {
         keyChecks.append(providerId)
         if let keyError { throw keyError }
-        return keys[providerId] != nil
+        let configured = keys[providerId] != nil
+        if holdKeyStatus { await withCheckedContinuation { pendingKeyStatus = $0 } }
+        return configured
     }
 
     func authorizeApiKey(_ providerId: String) async throws {
@@ -174,6 +180,19 @@ struct SettingsModelTests {
         await model.refreshKeyStatus()
         #expect(model.keyConfigured == true)
         #expect(model.keyStatusError == nil)
+    }
+
+    @Test func 存Key时旧的状态查询晚到_不盖掉已配置() async {
+        let backend = FakeBackend(base)
+        let model = await loaded(backend)
+        #expect(model.keyConfigured == false)
+        backend.holdKeyStatus = true
+        let refresh = Task { await model.refreshKeyStatus() }
+        while backend.pendingKeyStatus == nil { await Task.yield() }
+        model.keyConfigured(true, for: model.providerId)
+        backend.pendingKeyStatus?.resume()
+        await refresh.value
+        #expect(model.keyConfigured == true)
     }
 
     @Test func 授权后重查旧Key且不回填_被拒绝后仍可重试() async {

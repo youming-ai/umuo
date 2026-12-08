@@ -45,22 +45,10 @@ pub fn plan_replace(owner: Option<String>, current: Option<String>, own: String)
     rules::plan_replace(owner.as_deref(), current.as_deref(), &own).into()
 }
 
-/// `ReplacePlan::NoSource` 时给用户看的话。
-#[uniffi::export]
-pub fn no_source_message() -> String {
-    rules::NO_SOURCE_MESSAGE.to_owned()
-}
-
 /// 写回守卫：前台已经换掉时返回拒绝理由，放行时为空。
 #[uniffi::export]
 pub fn replace_target_error(owner: Option<String>, current: Option<String>) -> Option<String> {
     rules::replace_target_error(owner.as_deref(), current)
-}
-
-/// 写入失败（AX 与 ⌘V 都没写进去）时给用户看的话。
-#[uniffi::export]
-pub fn write_back_failed_message(detail: String) -> String {
-    rules::write_back_failed_message(&detail)
 }
 
 #[uniffi::export]

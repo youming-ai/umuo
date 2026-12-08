@@ -385,6 +385,13 @@ pub fn redact_secrets(input: &str) -> String {
             prev_word = false;
             continue;
         }
+        if token_len > 0 {
+            // 不是 Key 的词整个跳过：逐字重扫会是平方级，还会从词中间认出 `sk-`（`disk-…`、模型名）
+            out.push_str(token);
+            rest = &rest[token_len..];
+            prev_word = true;
+            continue;
+        }
         let ch = rest.chars().next().unwrap();
         out.push(ch);
         rest = &rest[ch.len_utf8()..];
@@ -733,6 +740,19 @@ mod tests {
         let sha = "a".repeat(64);
         let text = format!("model gpt-4o-mini status 429 hash {sha} id deadbeef");
         assert_eq!(redact_secrets(&text), text);
+    }
+
+    #[test]
+    fn words_that_merely_contain_a_key_prefix_are_kept_and_long_input_stays_fast() {
+        assert_eq!(
+            redact_secrets("disk-12345678 whisk-large-v3"),
+            "disk-12345678 whisk-large-v3"
+        );
+        assert_eq!(redact_secrets("key sk-abcdefgh1234"), "key [REDACTED]");
+        let long = "a".repeat(200_000);
+        let started = std::time::Instant::now();
+        assert_eq!(redact_secrets(&long), long);
+        assert!(started.elapsed() < std::time::Duration::from_millis(500));
     }
 
     #[test]

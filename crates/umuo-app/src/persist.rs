@@ -19,13 +19,14 @@ use serde::de::DeserializeOwned;
 
 /// 原子写：临时文件 + `sync_all` + `rename`。
 ///
-/// 临时文件名是固定的 `<文件名>.tmp`：设置只在设置锁里写；术语表只在导入配置时写，
-/// 而导入同样在设置锁里（见 `AppCore::apply_settings_patch_with`），不会有两个写入方同时用这个名字。
+/// 临时文件名是 `<文件名>.<进程号>.tmp`：进程内设置只在设置锁里写；术语表只在导入配置时写，
+/// 而导入同样在设置锁里（见 `AppCore::apply_settings_patch_with`）。带进程号是为了共用配置目录的另一个进程
+/// （开发版与正式版同时开着）：固定名字时它会截断这边写到一半的临时文件，再被 rename 成半截的设置。
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let tmp = with_suffix(path, ".tmp");
+    let tmp = with_suffix(path, &format!(".{}.tmp", std::process::id()));
     let result = (|| {
         let mut file = fs::File::create(&tmp)?;
         file.write_all(bytes)?;
@@ -156,7 +157,11 @@ mod tests {
             load_or_backup::<Sample>(&dir, "a.json"),
             Sample { value: 7 }
         );
-        assert!(!dir.join("a.json.tmp").exists(), "临时文件应已被 rename 掉");
+        let leftovers = fs::read_dir(&dir)
+            .unwrap()
+            .filter(|entry| entry.as_ref().unwrap().path().extension() == Some("tmp".as_ref()))
+            .count();
+        assert_eq!(leftovers, 0, "临时文件应已被 rename 掉");
     }
 
     #[test]

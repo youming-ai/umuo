@@ -138,7 +138,7 @@ final class PanelSession {
     /// 只写回一次：写回进行中、这次译文已替换过（包括静默替换已经自动写回的）都不再给。
     /// OCR 结果窗没有源应用（归属是本应用自己），没有原文可替换，也不给。
     var canReplace: Bool {
-        writeTarget != nil && state.warning == nil && pendingStart == nil
+        writeTarget != nil && state.warning == nil && !awaitingStart
             && !state.translation.isEmpty && state.status == .done && state.mode != .ocr
             && !(state.mode == .silentReplace && state.replaced)
             && !replacing && replacedRequestId != state.requestId
@@ -170,7 +170,10 @@ final class PanelSession {
     var capturesGlobalEscape: Bool { !pinned || inFlight }
 
     /// 还有没出结果的请求：流式中，或已开始翻译、Start 还没到（这时状态仍是上一次的）。
-    private var inFlight: Bool { state.status == .streaming || pendingStart != nil }
+    private var inFlight: Bool { state.status == .streaming || awaitingStart }
+    /// 只认比当前状态新的请求：中途插进来的提示（`showNotice`）已占了更新的请求号时，旧的等待不再算数，
+    /// 否则它永远等不到自己的 Start，Esc 就只会「取消」而收不起浮窗。
+    private var awaitingStart: Bool { pendingStart.map { $0 > state.requestId } ?? false }
 
     /// 翻译中按 Esc = 取消请求；空闲时按 Esc = 收起浮窗。
     func escape() {
@@ -201,6 +204,8 @@ final class PanelSession {
         let requestId = state.requestId
         Task {
             if let failure = await backend?.copy(text) {
+                // 等剪贴板锁期间可能已换成新的译文：旧的失败不挂到新结果下面
+                guard state.requestId == requestId else { return }
                 actionNotice = failure
                 copiedRequestId = nil
             } else {

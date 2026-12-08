@@ -178,6 +178,16 @@ struct PanelSessionTests {
         #expect(backend.hidden == 0)
     }
 
+    @Test func 等待的请求已被更新的提示顶掉_Esc照样收起() {
+        // 取词慢时中途插进一条提示（showNotice 占了更新的请求号），取词完成才记下等待：它永远等不到 Start
+        let (session, backend) = translatedSession()
+        session.apply(route: route(3), event: start(3))
+        session.apply(route: route(3), event: doneEvent)
+        session.pendingStart = 2
+        session.escape()
+        #expect(backend.hidden == 1 && backend.cancelled == 0)
+    }
+
     @Test func 点叉收起时放弃还没出结果的请求() {
         let (session, backend) = translatedSession()
         session.close()

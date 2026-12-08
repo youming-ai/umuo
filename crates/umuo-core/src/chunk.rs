@@ -78,6 +78,13 @@ pub fn needs_splitting(text: &str, context_tokens: usize) -> bool {
     text.chars().count() > char_budget(context_tokens, cjk_ratio(text))
 }
 
+/// 切分时每片的字符预算。按**最偏中日韩的那一段**算，而不是全文平均：中英混排时按平均算，
+/// 纯中文的那一片会到纯中文文章的约两倍长，译文撞上输出上限被截断。宁可英文段多切一片。
+pub fn split_budget(text: &str, context_tokens: usize) -> usize {
+    let ratio = text.split("\n\n").map(cjk_ratio).fold(0.0, f64::max);
+    char_budget(context_tokens, ratio)
+}
+
 /// 把文本切成不超过 `max_chars` 的分片。
 ///
 /// 切分优先级：段落 → 行 → 句子 → 硬切。**不丢字符**：每一片都是原文的一段连续子串，
@@ -261,6 +268,17 @@ fn merge_pieces<'a>(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn mixed_text_is_split_by_its_most_cjk_paragraph() {
+        let text = format!("{}\n\n{}", "word ".repeat(1200), "中".repeat(9000));
+        let budget = split_budget(&text, 128_000);
+        assert_eq!(budget, char_budget(128_000, 1.0));
+        assert!(split(&text, budget)
+            .iter()
+            .all(|piece| piece.text.chars().count() <= char_budget(128_000, 1.0)));
+    }
+
     use super::*;
 
     /// 按各片自己的原文分隔符拼回去。

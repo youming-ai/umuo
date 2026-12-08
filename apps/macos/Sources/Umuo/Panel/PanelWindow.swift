@@ -142,9 +142,10 @@ extension View {
 
 private struct ReadingSurface: ViewModifier {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
-        let color = CoffeeColor.readingSurface(in: scheme)
+        let color = CoffeeColor.readingSurface(in: scheme, contrast: contrast)
         let shape = RoundedRectangle(cornerRadius: 12)
         content.background(color, in: shape).clipShape(shape)
     }
