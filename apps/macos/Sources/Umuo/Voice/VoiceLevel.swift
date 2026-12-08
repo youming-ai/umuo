@@ -36,6 +36,11 @@ final class VoiceLevel: @unchecked Sendable {
         lock.withLock { history = [Float](repeating: 0, count: Self.capacity) }
     }
 
+    /// 静态预览用：直接给一组电平（截图里看得到波形的样子）。
+    func show(_ levels: [Float]) {
+        lock.withLock { history = Array((Array(repeating: 0, count: Self.capacity) + levels).suffix(Self.capacity)) }
+    }
+
     /// 最近 `capacity` 格电平，旧的在前。
     func recent() -> [Float] { lock.withLock { history } }
 

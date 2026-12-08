@@ -12,8 +12,9 @@ import UmuoCore
 @MainActor
 final class VoicePanelController: VoiceOverlayPresenting {
     static let width: CGFloat = 360
-    /// 录音与处理中的胶囊尺寸：只放波形或加载点，悬停时露出取消。
-    nonisolated static let capsuleSize = CGSize(width: 148, height: 40)
+    /// 录音与处理中的胶囊尺寸：左边状态图标、中间波形或加载点、右边计时（悬停时换成取消）。
+    /// 高度 32 = 系统窗口圆角（约 16pt）的两倍，窗口框架自己就裁成药丸形，不用另画外壳。
+    nonisolated static let capsuleSize = CGSize(width: 176, height: 32)
 
     /// 这一阶段是不是胶囊：录音、转写、翻译、写入中。首次加载引擎要说明「约需 45 秒」，仍用卡片。
     nonisolated static func isCapsule(_ phase: VoicePhase, preparingEngine: Bool) -> Bool {
@@ -167,32 +168,50 @@ struct VoiceOverlayView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// 录音与处理中的胶囊：录音时是随音量起伏的波形，之后是三个起伏的点；悬停时右侧露出取消（Esc 同样取消）。
+    /// 录音与处理中的胶囊：左边是状态图标（录音时咖啡色麦克风轻轻呼吸），中间录音时是随音量起伏的波形、之后是三个起伏的点，
+    /// 右边是录音时长；悬停时时长换成取消（Esc 同样取消）。
     private var capsule: some View {
-        ZStack {
-            if isListening {
-                VoiceWaveform(reduceMotion: reduceMotion)
-            } else {
-                ProcessingDots(reduceMotion: reduceMotion)
-            }
-        }
-        .frame(width: VoicePanelController.capsuleSize.width, height: VoicePanelController.capsuleSize.height)
-        .overlay(alignment: .trailing) {
-            if model.capsuleHovered {
-                Button { model.onCancel?() } label: {
-                    Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.hierarchical)
+        HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(isListening ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .symbolEffect(.pulse, isActive: isRecording && !reduceMotion)
+                .frame(width: 16)
+            Group {
+                if isListening {
+                    VoiceWaveform(reduceMotion: reduceMotion)
+                } else {
+                    ProcessingDots(reduceMotion: reduceMotion)
                 }
-                .buttonStyle(.borderless).foregroundStyle(.secondary)
-                .help(t("voice.close"))
-                .padding(.trailing, 8)
             }
+            .frame(maxWidth: .infinity)
+            trailing.frame(width: 30, alignment: .trailing)
         }
+        .padding(.horizontal, 12)
+        .frame(width: VoicePanelController.capsuleSize.width, height: VoicePanelController.capsuleSize.height)
         .contentShape(Rectangle())
-        .onHover { model.capsuleHovered = $0 }
+        // 非激活面板里 `.onHover` 只在 umuo 在前台时生效，而录音时用户在别的应用里
+        .background(HoverTracker { model.capsuleHovered = $0 })
         .floatingControl("voice.capsule")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityAction(named: t("voice.close")) { model.onCancel?() }
+    }
+
+    @ViewBuilder private var trailing: some View {
+        if model.capsuleHovered {
+            Button { model.onCancel?() } label: {
+                Image(systemName: "xmark.circle.fill").font(.body).symbolRenderingMode(.hierarchical)
+            }
+            .buttonStyle(.borderless).foregroundStyle(.secondary)
+            .help(t("voice.close"))
+        } else if isRecording, let since = model.recordingSince {
+            TimelineView(.periodic(from: since, by: 1)) { context in
+                Text(Self.elapsed(from: since, to: context.date))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 
     private var header: some View {
@@ -481,15 +500,24 @@ struct VoiceWaveform: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 30)) { _ in
             let levels = VoiceLevel.shared.recent()
-            HStack(spacing: 3) {
+            HStack(spacing: 2) {
                 ForEach(levels.indices, id: \.self) { index in
-                    Capsule().fill(.primary)
-                        .frame(width: 3, height: 3 + CGFloat(levels[index]) * 20)
+                    let level = CGFloat(levels[index])
+                    // 安静时是一排低矮的竖条，说话时上下对称地长高、变实；两端渐隐，像声音从中间传出来
+                    Capsule().fill(.tint)
+                        .frame(width: 2.5, height: 3 + level * 15)
+                        .opacity((0.35 + 0.65 * level) * Self.edgeFade(index, count: levels.count))
                 }
             }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: levels)
         }
         .accessibilityHidden(true)
+    }
+
+    /// 两端各三格渐隐。
+    static func edgeFade(_ index: Int, count: Int) -> Double {
+        let distance = min(index, count - 1 - index)
+        return distance >= 3 ? 1 : 0.4 + 0.2 * Double(distance)
     }
 }
 
@@ -503,8 +531,8 @@ struct ProcessingDots: View {
             HStack(spacing: 6) {
                 ForEach(0 ..< 3, id: \.self) { index in
                     let wave = reduceMotion ? 0.5 : (sin(phase - Double(index) * 0.9) + 1) / 2
-                    Circle().fill(.primary)
-                        .frame(width: 6, height: 6)
+                    Circle().fill(.tint)
+                        .frame(width: 5, height: 5)
                         .scaleEffect(0.8 + 0.4 * wave)
                         .opacity(0.35 + 0.65 * wave)
                 }
