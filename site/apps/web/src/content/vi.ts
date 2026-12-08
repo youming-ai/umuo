@@ -35,14 +35,14 @@ export const vi: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Nhấn ⇧ hai lần để xem lại cách thay văn bản.',
+          hint: 'Nhấn ⇧ hai lần để xem lại cách bản dịch thay thế văn bản.',
           name: 'Thay tức thì',
           keys: ['⇧', '⇧'],
           before: 'Mình họp lúc 3 giờ chiều mai được không?',
           beforeLang: 'vi',
           after: 'Could we do the meeting at 3 p.m. tomorrow?',
           afterLang: 'en',
-          note: 'Chỉ thay trong đúng ô nhập đó; lỗi hoặc hủy thì văn bản gốc giữ nguyên.',
+          note: 'Bản dịch thay thế văn bản ngay trong ô nhập ban đầu. Nếu bạn chuyển sang ô khác hoặc hủy, văn bản gốc sẽ được giữ nguyên.',
         },
         {
           id: 'read',

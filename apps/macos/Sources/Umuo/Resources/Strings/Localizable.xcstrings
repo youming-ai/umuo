@@ -24482,55 +24482,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "翻译失败，已保留转写原文。"
+            "value": "翻译失败，下方保留了语音转写的原文。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "翻譯失敗，已保留轉寫原文。"
+            "value": "翻譯失敗，下方保留了語音轉成的文字。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Translation failed. The transcript is kept below."
+            "value": "Couldn’t translate your speech. The transcript is still available below."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "翻訳に失敗しました。書き起こしはそのまま残しています。"
+            "value": "音声を翻訳できませんでした。文字起こしは下に残っています。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "번역에 실패했습니다. 받아쓴 원문은 남겨 두었습니다."
+            "value": "음성을 번역하지 못했습니다. 음성을 받아쓴 원문은 아래에서 확인할 수 있습니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Échec de la traduction. La transcription est conservée."
+            "value": "Impossible de traduire votre voix. La transcription reste disponible ci-dessous."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Übersetzung fehlgeschlagen. Das Transkript bleibt erhalten."
+            "value": "Deine Aufnahme konnte nicht übersetzt werden. Der transkribierte Text steht weiterhin unten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo traducir. Se conserva la transcripción."
+            "value": "No se ha podido traducir lo que has dicho. La transcripción sigue disponible más abajo."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dịch thất bại. Bản ghi được giữ bên dưới."
+            "value": "Không dịch được lời bạn nói. Bản chép lời vẫn hiển thị bên dưới."
           }
         }
       }
@@ -24600,55 +24600,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按得太短了：按住快捷键说话，说完再松开。"
+            "value": "按住快捷键说话，说完再松开。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "按得太短了：按住快速鍵說話，說完再放開。"
+            "value": "按住快速鍵說話，說完再放開。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That was too short. Hold the shortcut while you speak, then release."
+            "value": "Keep holding the shortcut while you speak. Release it when you’re done."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "短すぎます。ショートカットを押したまま話し、話し終えたら離してください。"
+            "value": "話し終わるまでショートカットキーを押したままにしてください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "너무 짧게 눌렀습니다. 단축키를 누른 채 말하고 다 말한 뒤 떼세요."
+            "value": "단축키를 누른 채 말하고, 말을 마친 뒤 키를 떼세요."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trop court : maintenez le raccourci pendant que vous parlez, puis relâchez."
+            "value": "Gardez la touche du raccourci enfoncée pendant que vous parlez, puis relâchez-la."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zu kurz. Halte das Kürzel, während du sprichst, und lass dann los."
+            "value": "Halte das Tastenkürzel beim Sprechen gedrückt und lass es erst danach los."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Demasiado corto: mantén pulsado el atajo mientras hablas y suéltalo al terminar."
+            "value": "Mantén pulsado el atajo mientras hablas y suéltalo al terminar."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nhấn quá ngắn. Hãy giữ phím tắt trong lúc nói, nói xong mới thả."
+            "value": "Giữ phím tắt trong lúc nói. Nói xong rồi thả phím."
           }
         }
       }

@@ -35,14 +35,14 @@ export const es: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Pulsa ⇧ dos veces para volver a ver la sustitución.',
+          hint: 'Pulsa ⇧ dos veces para ver de nuevo cómo la traducción sustituye el texto.',
           name: 'Reemplazo relámpago',
           keys: ['⇧', '⇧'],
           before: '¿Podemos hacer la reunión mañana a las 3 de la tarde?',
           beforeLang: 'es',
           after: 'Could we do the meeting at 3 p.m. tomorrow?',
           afterLang: 'en',
-          note: 'Solo reemplaza en el mismo campo; si falla o lo cancelas, tu texto no cambia.',
+          note: 'La traducción sustituye el texto en el mismo campo. Si cambias de campo o cancelas, se conserva el original.',
         },
         {
           id: 'read',
