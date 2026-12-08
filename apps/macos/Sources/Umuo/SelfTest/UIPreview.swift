@@ -84,7 +84,10 @@ private enum PreviewWindows {
             previewModelState = VoicePreviewFixture.download
         case "--preview-voice=error":
             voiceModel.phase = .failed(failure: VoiceFailure(kind: .postProcess, detail: "请检查模型连接后重试。"), transcript: voiceText)
-        default: voiceModel.phase = .recording
+        default:
+            voiceModel.phase = .recording
+            VoiceLevel.shared.show([0.1, 0.2, 0.35, 0.6, 0.8, 0.55, 0.7, 0.95, 0.75, 0.5,
+                                    0.65, 0.85, 0.6, 0.4, 0.55, 0.3, 0.45, 0.25, 0.15, 0.1])
         }
         let voice = VoicePanelController.makePanel(origin: CGPoint(x: 40, y: 80))
         let voiceHosting = FloatingPanelChrome.apply(
