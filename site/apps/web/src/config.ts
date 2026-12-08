@@ -22,7 +22,7 @@ export const SITE_URL = 'https://umuo.app'
  */
 export const MACOS_DOWNLOAD_URL: string | null = '/download/macos'
 
-/** umuo 的源码仓库（MIT 许可证，2026-11-02 公开）。 */
+/** umuo 的源码仓库（GPL-3.0 许可证，2026-11-02 公开）。 */
 export const SOURCE_URL = 'https://github.com/youming-ai/umuo'
 
 /**

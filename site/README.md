@@ -33,4 +33,4 @@ bun run dev:worker
 
 ## 许可
 
-官网源码采用 [MIT](../LICENSE) 许可证。「umuo」名称与图标不随 MIT 授权。第三方字体按各自条款授权。 [Open Sans 字体许可](apps/web/public/fonts/open-sans/OFL.txt)
+官网源码采用 [GPL-3.0](../LICENSE) 许可证。「umuo」名称与图标不随 GPL-3.0 授权。第三方字体按各自条款授权。 [Open Sans 字体许可](apps/web/public/fonts/open-sans/OFL.txt)

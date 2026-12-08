@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "umuo.app 官网与官网 API（Cloudflare Worker）",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "workspaces": [
     "apps/*"
   ],
