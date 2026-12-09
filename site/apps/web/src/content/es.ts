@@ -26,7 +26,7 @@ export const es: SiteContent = {
       label: 'Traduce lo que ves, escribes y dices',
     },
     subtitle:
-      'Traduce texto y capturas, sustituye lo que has escrito o dicta el texto que quieres traducir.',
+      'Sustituye lo que escribes por su traducción en el mismo campo o dicta para insertarla. Traduce también texto seleccionado y capturas de pantalla.',
     providers: 'Proveedores de modelos compatibles',
     pauseMotion: 'Pausar las animaciones',
     resumeMotion: 'Reanudar las animaciones',
@@ -35,7 +35,7 @@ export const es: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Pulsa ⇧ dos veces para ver de nuevo cómo la traducción sustituye el texto.',
+          hint: 'Pulsa ⇧ dos veces para repetir la demostración de sustitución.',
           name: 'Reemplazo relámpago',
           keys: ['⇧', '⇧'],
           before: '¿Podemos hacer la reunión mañana a las 3 de la tarde?',
@@ -46,7 +46,7 @@ export const es: SiteContent = {
         },
         {
           id: 'read',
-          hint: 'Pulsa ⌥D para volver a ver cómo se traduce el texto seleccionado.',
+          hint: 'Pulsa ⌥D para volver a ver la traducción del texto seleccionado.',
           name: 'Selección',
           keys: ['⌥', 'D'],
           before: 'The quick brown fox jumps over the lazy dog.',
@@ -73,19 +73,20 @@ export const es: SiteContent = {
           beforeLang: 'es',
           after: 'Could we move the meeting to Friday?',
           afterLang: 'en',
-          note: 'Tu Mac transcribe el audio. La primera vez se descarga un modelo de voz de unos 590 MB.',
+          note: 'Tu Mac transcribe el audio. La primera vez se descarga un modelo de voz.',
         },
       ],
     },
     platform: {
-      offer: 'Gratis y de [código abierto]. Tu propia clave de API o un modelo local, sin cuenta.',
+      offer:
+        'Gratis y de [código abierto]. Usa tu clave de API o un modelo local, sin crear una cuenta.',
       requirement: 'macOS 14 o posterior, solo Apple Silicon (chips M)',
       actionLabel: 'Descargar para macOS',
       statusLabel: 'Versión preliminar',
       note: 'Aún sin notarizar. Si macOS la bloquea: Privacidad y seguridad › «Abrir igualmente».',
       afterDownload: {
-        title: 'La descarga ha comenzado. Ahora:',
-        fallback: '¿No empezó? [Descárgala desde GitHub Releases]',
+        title: 'Instala y configura umuo',
+        fallback: '¿No empieza la descarga? [Descarga umuo desde GitHub Releases]',
         steps: [
           'Abre la imagen de disco descargada y arrastra umuo a la carpeta Aplicaciones.',
           'Si macOS la bloquea al abrirla por primera vez, ve a Ajustes del Sistema › Privacidad y seguridad y haz clic en «Abrir igualmente».',

@@ -26,7 +26,7 @@ export const ja: SiteContent = {
       label: '見たものも、書いたものも、話したことも翻訳',
     },
     subtitle:
-      '選択した文字やスクリーンショットを翻訳。入力した文章をその場で訳文に置き換えたり、話した内容を翻訳して入力したりできます。',
+      '入力欄の文章をその場で訳文に置き換え。話した内容も翻訳して入力できます。選択したテキストやスクリーンショットの翻訳にも対応。',
     providers: '対応するモデル提供元',
     pauseMotion: 'ホームのアニメーションを一時停止',
     resumeMotion: 'ホームのアニメーションを再開',
@@ -35,7 +35,7 @@ export const ja: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '⇧ を2回押すと、書いた文章を訳文に置き換えるデモを再生できます。',
+          hint: '⇧ を2回押すと、訳文への置き換えをもう一度見られます。',
           name: '瞬間置換',
           keys: ['⇧', '⇧'],
           before: '責任は取れないけど、皿洗いなら任せて。',
@@ -46,7 +46,7 @@ export const ja: SiteContent = {
         },
         {
           id: 'read',
-          hint: '⌥D を押すと、選んだテキストを翻訳するデモを再生できます。',
+          hint: '⌥D を押すと、選択したテキストの翻訳をもう一度見られます。',
           name: '選択翻訳',
           keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
@@ -73,20 +73,20 @@ export const ja: SiteContent = {
           beforeLang: 'ja',
           after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
-          note: '文字起こしは Mac 上で行います。初回のみ約 590 MB の音声モデルをダウンロードします。',
+          note: '文字起こしは Mac 上で行います。初回のみ音声モデルをダウンロードします。',
         },
       ],
     },
     platform: {
       offer:
-        '無料の[オープンソース]。お手持ちの API キーかローカルモデルで使えます。アカウント登録は不要です。',
+        '無料の[オープンソース]アプリ。お手持ちの API キーかローカルモデルで使えます。アカウントは不要です。',
       requirement: 'macOS 14 以降、Apple Silicon（M シリーズ）専用',
       actionLabel: 'macOS 版をダウンロード',
       statusLabel: 'プレビュー版',
       note: '未公証です。開けない場合は「プライバシーとセキュリティ」で「このまま開く」を押してください。',
       afterDownload: {
-        title: 'ダウンロードを開始しました。次の手順：',
-        fallback: '始まらない場合は [GitHub Releases から入手]',
+        title: 'umuo のインストールと設定',
+        fallback: 'ダウンロードできない場合は [GitHub Releases へ]',
         steps: [
           'ダウンロードしたディスクイメージを開き、umuo を「アプリケーション」フォルダにドラッグします。',
           '初回起動がブロックされたら「システム設定 › プライバシーとセキュリティ」で「このまま開く」を押します。',

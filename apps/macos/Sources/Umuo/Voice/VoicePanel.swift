@@ -439,24 +439,21 @@ private struct VoiceModelSection: View {
     var body: some View {
         switch state {
         case .missing:
-            Text(t("voice.model.needed", ["size": Self.megabytes(store.spec.sizeBytes)]))
+            Text(t("voice.model.needed"))
                 .fixedSize(horizontal: false, vertical: true)
             Button(t("voice.model.download")) { store.download() }
                 .buttonStyle(.borderedProminent)
         case let .downloading(received, total):
             let fraction = min(max(Double(received) / Double(max(total, 1)), 0), 1)
-            let amount = t("voice.model.progress", ["received": Self.megabytes(received), "total": Self.megabytes(total)])
             let percentage = fraction.formatted(.percent.precision(.fractionLength(0)).locale(Locale(identifier: t.locale.rawValue)))
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    Text(amount).font(.callout)
-                    Spacer(minLength: 8)
-                    Text(percentage).font(.headline).fixedSize()
-                }
-                .monospacedDigit()
-                .accessibilityHidden(true)
+                Text(percentage)
+                    .font(.headline.monospacedDigit())
+                    .fixedSize()
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .accessibilityHidden(true)
                 ProgressView(value: fraction)
-                    .accessibilityLabel(amount)
+                    .accessibilityLabel(t("voice.model.downloading"))
                     .accessibilityValue(percentage)
             }
             .padding(12)
@@ -477,10 +474,6 @@ private struct VoiceModelSection: View {
             Text(t(Self.failureKey(failure))).fixedSize(horizontal: false, vertical: true)
             Button(t("voice.model.retry")) { store.download() }
         }
-    }
-
-    static func megabytes(_ bytes: Int64) -> String {
-        String(format: "%.0f MB", Double(bytes) / 1_000_000)
     }
 
     static func failureKey(_ failure: VoiceModelStore.Failure) -> String {

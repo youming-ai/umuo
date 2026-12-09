@@ -26,7 +26,7 @@ export const vi: SiteContent = {
       label: 'Dịch những gì bạn thấy, viết và nói',
     },
     subtitle:
-      'Dịch văn bản đã chọn hoặc ảnh chụp màn hình, thay nội dung vừa nhập bằng bản dịch hoặc đọc thành tiếng để nhập bản dịch.',
+      'Thay văn bản ngay trong ô nhập bằng bản dịch, hoặc nói để chèn bản dịch. Bạn cũng có thể dịch văn bản đã chọn và ảnh chụp màn hình.',
     providers: 'Các nhà cung cấp mô hình được hỗ trợ',
     pauseMotion: 'Tạm dừng hiệu ứng động',
     resumeMotion: 'Tiếp tục hiệu ứng động',
@@ -35,7 +35,7 @@ export const vi: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Nhấn ⇧ hai lần để xem lại cách bản dịch thay thế văn bản.',
+          hint: 'Nhấn ⇧ hai lần để xem lại cách thay văn bản bằng bản dịch.',
           name: 'Thay tức thì',
           keys: ['⇧', '⇧'],
           before: 'Mình họp lúc 3 giờ chiều mai được không?',
@@ -46,7 +46,7 @@ export const vi: SiteContent = {
         },
         {
           id: 'read',
-          hint: 'Nhấn ⌥D để xem lại cách dịch văn bản đã chọn.',
+          hint: 'Nhấn ⌥D để xem lại bản dịch của văn bản đã chọn.',
           name: 'Dịch đoạn chọn',
           keys: ['⌥', 'D'],
           before: 'The quick brown fox jumps over the lazy dog.',
@@ -73,7 +73,7 @@ export const vi: SiteContent = {
           beforeLang: 'vi',
           after: 'Could we move the meeting to Friday?',
           afterLang: 'en',
-          note: 'Giọng nói được chuyển thành văn bản trên Mac. Lần đầu sử dụng, umuo tải mô hình nhận dạng giọng nói khoảng 590 MB.',
+          note: 'Giọng nói được chuyển thành văn bản trên Mac. Lần đầu sử dụng, umuo tải mô hình nhận dạng giọng nói.',
         },
       ],
     },
@@ -85,8 +85,8 @@ export const vi: SiteContent = {
       statusLabel: 'Bản xem trước',
       note: 'Chưa được Apple công chứng. Nếu bị chặn: Quyền riêng tư & Bảo mật › “Vẫn mở”.',
       afterDownload: {
-        title: 'Đã bắt đầu tải về. Tiếp theo:',
-        fallback: 'Chưa thấy tải? [Tải từ GitHub Releases]',
+        title: 'Cài đặt và thiết lập umuo',
+        fallback: 'Chưa tải xuống được? [Tải từ GitHub Releases]',
         steps: [
           'Mở tệp ảnh đĩa đã tải xuống rồi kéo umuo vào thư mục Ứng dụng.',
           'Nếu macOS chặn ở lần mở đầu tiên, vào Cài đặt hệ thống › Quyền riêng tư & Bảo mật và bấm “Vẫn mở”.',

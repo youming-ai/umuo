@@ -26,7 +26,7 @@ export const fr: SiteContent = {
       label: 'Traduisez ce que vous voyez, écrivez et dites',
     },
     subtitle:
-      'Traduisez une sélection ou une capture. Remplacez le texte saisi ou parlez pour insérer la traduction.',
+      'Remplacez votre texte par sa traduction ou dictez votre message. Traduisez aussi vos sélections et captures d’écran.',
     providers: 'Fournisseurs de modèles pris en charge',
     pauseMotion: 'Mettre en pause les animations',
     resumeMotion: 'Reprendre les animations',
@@ -35,7 +35,7 @@ export const fr: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Appuyez deux fois sur ⇧ pour revoir comment la traduction remplace le texte.',
+          hint: 'Appuyez deux fois sur ⇧ pour revoir le remplacement du texte par sa traduction.',
           name: 'Remplacement éclair',
           keys: ['⇧', '⇧'],
           before: 'On peut faire la réunion demain à 15 h ?',
@@ -73,19 +73,20 @@ export const fr: SiteContent = {
           beforeLang: 'fr',
           after: 'Could we move the meeting to Friday?',
           afterLang: 'en',
-          note: 'Votre Mac transcrit la voix. À la première utilisation, un modèle vocal d’environ 590 Mo est téléchargé.',
+          note: 'Votre Mac transcrit la voix. À la première utilisation, un modèle vocal est téléchargé.',
         },
       ],
     },
     platform: {
-      offer: 'Gratuit et [open source]. Votre propre clé API ou un modèle local, sans compte.',
+      offer:
+        'Gratuit et [open source]. Utilisez votre clé API ou un modèle local, sans créer de compte.',
       requirement: 'macOS 14 ou plus récent, Apple Silicon (puces M) uniquement',
       actionLabel: 'Télécharger pour macOS',
       statusLabel: 'Préversion',
       note: 'Pas encore notarisée. Si macOS la bloque : Confidentialité et sécurité › « Ouvrir quand même ».',
       afterDownload: {
-        title: 'Le téléchargement a commencé. Ensuite :',
-        fallback: 'Rien ne se passe ? [Téléchargez-la depuis GitHub Releases]',
+        title: 'Installer et configurer umuo',
+        fallback: 'Le téléchargement ne démarre pas ? [Télécharger depuis GitHub Releases]',
         steps: [
           'Ouvrez l’image disque téléchargée, puis faites glisser umuo dans le dossier Applications.',
           'Si macOS la bloque au premier lancement, ouvrez Réglages Système › Confidentialité et sécurité et cliquez sur « Ouvrir quand même ».',

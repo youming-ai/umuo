@@ -26,8 +26,8 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共用核心 · �
 | 劃詞翻譯 | ⌥D | 選取文字，譯文出現在滑鼠旁的浮窗 |
 | 閃電替換 | ⇧⇧ | 把輸入框裡的文字直接換成譯文 |
 | 輸入翻譯 | ⌥A | 開啟小視窗，輸入後翻譯，可複製或貼回 |
-| 截圖翻譯 | ⌥S | 框選螢幕，Apple Vision 本機辨識後翻譯 |
-| 語音輸入 | 按住 Fn | 說完翻譯成目標語言，寫回輸入框 |
+| 截圖翻譯 | ⌥S | 框選螢幕上的區域，Apple Vision 會在本機辨識文字，再翻譯 |
+| 語音輸入 | 按住 Fn | 按住 Fn 說話，放開後譯成目標語言並填入原輸入欄位 |
 
 快捷鍵都可在「設定」裡修改。umuo 免費使用，模型用你自己的金鑰，付費模型的用量由供應商直接計費。
 
@@ -45,7 +45,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共用核心 · �
 2. 依引導授予權限：**輔助使用**（取詞與寫回）、**輸入監控**（連按 Shift、按住 Fn）。截圖翻譯另需**螢幕錄製**，語音另需**麥克風**。
 3. 在任一 App 裡選取文字，按 Option+D（⌥D）。
 
-首次使用語音時會從 Hugging Face 下載約 560 MB 的本機轉寫模型。
+首次使用語音時會從 Hugging Face 下載本機轉寫模型。
 
 裝有 [PopClip](https://www.popclip.app/)（2024.12+）時，執行 `open scripts/popclip/umuo.popclipext` 安裝擴充功能，選取文字後點 umuo 圖示即可翻譯。
 

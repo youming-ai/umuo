@@ -26,8 +26,8 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Cœur partagé en Rust
 | Traduction de la sélection | ⌥D | Sélectionnez du texte : la traduction s’affiche dans un panneau près du pointeur |
 | Remplacement éclair | ⇧⇧ | Remplace directement le texte du champ par sa traduction |
 | Fenêtre de saisie | ⌥A | Ouvre une petite fenêtre : tapez, traduisez, puis copiez ou recollez |
-| Capture d’écran | ⌥S | Sélectionnez une zone de l’écran : Apple Vision la reconnaît sur votre Mac, puis elle est traduite |
-| Dictée | Maintenir Fn | Parlez : la traduction dans la langue cible est écrite dans le champ de saisie |
+| Capture d’écran | ⌥S | Sélectionnez une zone de l’écran : Apple Vision lit le texte sur votre Mac, puis umuo le traduit |
+| Dictée | Maintenir Fn | Parlez en maintenant Fn enfoncée, puis relâchez la touche pour insérer la traduction dans la langue cible dans le champ d’origine |
 
 Tous les raccourcis se modifient dans les Réglages. umuo est gratuit ; il utilise votre propre clé de modèle, et les fournisseurs payants vous facturent directement.
 
@@ -45,7 +45,7 @@ Après chaque mise à jour, macOS vous demande une fois d’autoriser la nouvell
 2. Accordez les autorisations demandées : **Accessibilité** (lecture et réécriture du texte) et **Surveillance de l’entrée** (appui double sur Maj, appui prolongé sur Fn). La capture d’écran requiert aussi **Enregistrement de l’écran**, et la voix le **Micro**.
 3. Sélectionnez du texte dans n’importe quelle app et appuyez sur Option+D (⌥D).
 
-À la première utilisation de la voix, umuo télécharge depuis Hugging Face un modèle de transcription local d’environ 560 Mo.
+À la première utilisation de la voix, umuo télécharge depuis Hugging Face un modèle de transcription local.
 
 Si [PopClip](https://www.popclip.app/) (2024.12+) est installé, lancez `open scripts/popclip/umuo.popclipext` pour installer l’extension, puis cliquez sur l’icône umuo après avoir sélectionné du texte.
 
