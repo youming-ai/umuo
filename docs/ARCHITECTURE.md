@@ -334,6 +334,6 @@ Bundle ID 保持 `app.umuo.desktop`；配置目录、历史库、Keychain 服务
 
 免费、GPL-3.0 开源、纯 BYOK，没有许可证或收费路径。客户端只发 Apple Silicon（arm64）、macOS 14+ 的包：
 客户端改动合入 main 由 `release.yml` 发布到 GitHub Releases，应用内更新用 Sparkle（appcast 随 Release 发布），
-正式包用固定的自签名证书签名（PR 门禁与 `--quick` 冒烟为 ad-hoc），未经 Apple 公证；自签名包需关闭库校验，换 Developer ID 时 Key 要重新保存。Developer ID 公证、真实 N → N+1 更新与 Homebrew Cask 待做，详见 [发布手册](release/RELEASE.md)。
+正式包用 Developer ID 签名并经 Apple 公证、保留库校验（PR 门禁与 `--quick` 冒烟为 ad-hoc，本机自测可用自签名证书）；从自签名版升级到首个 Developer ID 版可能要重新授权 Keychain。真实 N → N+1 更新与 Homebrew Cask 待做，详见 [发布手册](release/RELEASE.md)。
 真机权限、焦点、语音交付与原生 release 性能仍需按 [真机走查](release/NATIVE-WALKTHROUGH.md) 验收；旧 Tauri 性能数字只是历史基线。
 浮窗优先贴着选区或截图框选区域定位。划词通过 AX 字符范围或网页文本标记取坐标，走 ⌘C 取词也会尝试定位；应用没有提供可用坐标时退回鼠标旁。截图采用系统框选，覆盖模式未做。

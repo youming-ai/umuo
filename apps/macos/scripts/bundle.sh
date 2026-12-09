@@ -9,8 +9,8 @@
 #   APPLE_SIGNING_IDENTITY   默认使用 packaging/umuo-signing.pem 固定的自签名证书；也可指定 Developer ID Application 身份。
 #   APPLE_SIGNING_KEYCHAIN   可选的签名钥匙串；本机默认 ~/.config/umuo/signing/umuo.keychain-db（若存在）。
 #                            --quick 始终 ad-hoc；正式包缺证书就失败，不降级。密钥准备见 docs/release/RELEASE.md。
-#   APPLE_API_KEY / APPLE_API_ISSUER / APPLE_API_KEY_PATH
-#                            三个都设了才公证（notarytool --wait）并 staple
+#   APPLE_ID / APPLE_APP_PASSWORD / APPLE_TEAM_ID
+#                            三个都设了才公证（notarytool --wait，Apple ID + App 专用密码）并 staple
 #   SPARKLE_PUBLIC_ED_KEY    Sparkle Ed25519 公钥（正式构建必填，generate_keys --account app.umuo.desktop 生成）
 #   OUT_DIR                  产物目录，默认 apps/macos/dist.noindex（--quick 时 .build/bundle-smoke）
 #
@@ -49,14 +49,14 @@ fi
 # CFBundleVersion 只认点分数字；更新通道（semver 比较）也只认这种
 echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || fail "版本号要是 X.Y.Z：$VERSION"
 
-# 冒烟一律 ad-hoc、不公证：为发版 export 过 APPLE_SIGNING_IDENTITY / APPLE_API_* 的机器上，
+# 冒烟一律 ad-hoc、不公证：为发版 export 过 APPLE_SIGNING_IDENTITY 与公证变量的机器上，
 # verify 也要保持离线、无 Keychain 弹框（Developer ID + --timestamp 要连 Apple 的时间戳服务、会请求用私钥）
 identity="-"
 signing_kind=adhoc
 signing_keychain=""
 notarize=0
 if [ "$quick" = 1 ]; then
-  [ -z "${APPLE_SIGNING_IDENTITY:-}" ] || echo "（--quick 忽略 APPLE_SIGNING_IDENTITY / APPLE_API_*：冒烟只做 ad-hoc 签名）"
+  [ -z "${APPLE_SIGNING_IDENTITY:-}" ] || echo "（--quick 忽略 APPLE_SIGNING_IDENTITY 与公证变量：冒烟只做 ad-hoc 签名）"
 else
   certificate="$here/packaging/umuo-signing.pem"
   fingerprint="$(openssl x509 -in "$certificate" -noout -fingerprint -sha1 | cut -d= -f2 | tr -d ':')"
@@ -77,9 +77,9 @@ else
     identities="$(security find-identity -v -p codesigning)"
   fi
   printf '%s\n' "$identities" | grep -Fq "$identity" || fail "找不到签名身份；请导入固定证书及私钥并解锁签名钥匙串"
-  if [ -n "${APPLE_API_KEY:-}${APPLE_API_ISSUER:-}${APPLE_API_KEY_PATH:-}" ]; then
+  if [ -n "${APPLE_ID:-}${APPLE_APP_PASSWORD:-}${APPLE_TEAM_ID:-}" ]; then
     [ "$signing_kind" = developer-id ] || fail "自签名证书不能用于 Apple 公证"
-    [ -n "${APPLE_API_KEY:-}" ] && [ -n "${APPLE_API_ISSUER:-}" ] && [ -n "${APPLE_API_KEY_PATH:-}" ] || fail "公证必须同时设置三个 APPLE_API_* 变量"
+    [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_APP_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ] || fail "公证必须同时设置 APPLE_ID、APPLE_APP_PASSWORD、APPLE_TEAM_ID"
     notarize=1
   fi
 fi
@@ -312,7 +312,7 @@ echo "✓ 自检通过：$(grep -c '^✓' "$log") 项 ✓，$(grep -ci 'skipped'
 
 # ---- 公证：先公证 .app 并 staple，.dmg / .tar.gz 都从 staple 过的 .app 打
 notary() {
-  xcrun notarytool submit "$1" --key "$APPLE_API_KEY_PATH" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" --wait
+  xcrun notarytool submit "$1" --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait --timeout 60m
 }
 if [ "$notarize" = 1 ]; then
   step "公证 umuo.app"

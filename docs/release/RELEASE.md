@@ -2,7 +2,7 @@
 
 > 开发命令见 [README](../../README.md)，真机走查见 [原生真机走查](NATIVE-WALKTHROUGH.md)。
 
-客户端只发 Apple Silicon（arm64）、macOS 14+ 的包。正式包使用固定的 `umuo Self-Signed` 自签名证书签名、**未经 Apple 公证**；Developer ID 公证（暂缓：需付费开发者账号）、
+客户端只发 Apple Silicon（arm64）、macOS 14+ 的包。正式包用 Developer ID Application 证书签名并经 **Apple 公证**（`.app` 与 `.dmg` 都已 staple）；
 真实 N → N+1 更新实测与 Homebrew Cask 是待办（见 [开发计划](../IMPLEMENTATION-PLAN.md) 阶段 G）。
 
 ## 自动发布（`.github/workflows/release.yml`）
@@ -14,8 +14,8 @@
 - **构建**：macos-15（Apple Silicon）runner，Xcode 26 正式版（`.github/scripts/select-xcode.sh`），Rust 版本由 `rust-toolchain.toml` 固定；
   `apps/macos/scripts/bundle.sh --version <版本>` 编 arm64 release、组装 `.app`、自检、打 `.dmg` 与 `.app.tar.gz`；
   `scripts/sparkle-appcast.ts` 签更新包并生成 appcast。
-- **发布**：`gh release create` 发**正式版并标 Latest**（不是预发布），说明里写明 Apple Silicon、macOS 14+ 与未公证的放行方法。
-- **更新说明**：GitHub 按上一正式版的 tag 和本次提交生成 Markdown，Sparkle 清单与 GitHub 发布页共用这份变更说明。安装与未公证提示放在发布页。
+- **发布**：`gh release create` 发**正式版并标 Latest**（不是预发布），说明里写明 Apple Silicon、macOS 14+ 与安装方式。
+- **更新说明**：GitHub 按上一正式版的 tag 和本次提交生成 Markdown，Sparkle 清单与 GitHub 发布页共用这份变更说明。安装提示放在发布页。
 - **并发**：同一时间只发一个版本，进行中的不取消。GitHub 并发组最多只留一个排队中的运行：前一次还在跑时又合入两次，
   先排队的那次会被顶掉，只有最新一次出包（它已包含中间的改动）。
 - **权限**：工作流默认 `contents: read`，只有构建发布的 job 有 `contents: write`。
@@ -52,7 +52,7 @@ git push origin --delete v0.2.N              # 只剩 tag、没有 Release 时
 
 - 正式组装需要 `SPARKLE_PUBLIC_ED_KEY`（写进包内 `SUPublicEDKey`）；编一次 arm64 release（独立 scratch 目录 `.build/bundle-arm64`），
   以 macOS 14 为部署目标，嵌入 Sparkle.framework 与 CTranscribe.framework（两者是上游的通用框架，原样嵌入），
-  按 Sparkle 官方顺序由内向外重签；默认固定自签名证书，缺证书或私钥就失败，不降级到 ad-hoc。
+  按 Sparkle 官方顺序由内向外重签；未设 `APPLE_SIGNING_IDENTITY` 时用固定自签名证书（本机自测），缺证书或私钥就失败，不降级到 ad-hoc。
 - 组装后自检：codesign、Info.plist 关键值、主程序为 arm64、框架含 arm64 切片、资源包与许可文件位置，再从 `.app` 里跑 `--selftest`。
 - `--quick` 复用 `verify.sh` 刚编好的 debug 产物，只做 ad-hoc、不公证、不打 `.dmg`，是 `bun run verify` 里的打包冒烟。
 
@@ -97,66 +97,47 @@ Release 工作流使用 repository variable `SPARKLE_PUBLIC_ED_KEY` 与 secret `
 [手动签名顺序](https://sparkle-project.org/documentation/sandboxing/#code-signing)、
 [发布与 appcast](https://sparkle-project.org/documentation/publishing/)。
 
-## 固定自签名证书
+## Developer ID 签名与公证
 
-正式包与 Tinycast 一样使用自行签发的代码签名证书，开启 hardened runtime，没有 Apple Team ID，
-不请求 Apple 安全时间戳，也没有 Apple 公证。Gatekeeper 首次下载放行提示仍需保留。
-自签名与 Sparkle 的 Ed25519 更新包签名是两套独立密钥；原有 Sparkle 密钥保持不变。
+Release 用 `Developer ID Application: Youming Tang (C4ZMU8RNA3)` 签名（SHA-1 `34E3EAB879D8D79566805F625BD193EDA3A3860C`，
+与 Fetchly 同一张证书），开启 hardened runtime、请求 Apple 安全时间戳并保留库校验。
+`bundle.sh` 在 `APPLE_ID`、`APPLE_APP_PASSWORD`（Apple ID 的 App 专用密码）、`APPLE_TEAM_ID` 都设了时用 `notarytool --wait` 公证，
+先公证并 staple `.app`，再从它打 `.app.tar.gz` 与 `.dmg`，`.dmg` 再单独公证并 staple；只设了其中一部分或身份不是 Developer ID 会被提前拒绝。
+Sparkle 的 Ed25519 更新包签名是另一套密钥，保持不变。
 
-- 公钥证书：`apps/macos/packaging/umuo-signing.pem`，名称 `umuo Self-Signed`，有效期十年。
-- 打包脚本从这张证书读取 SHA-1 指纹，按指纹选择身份，不仅按名称匹配，防止误用同名新证书。
-- 每次版本发布复用同一份证书与私钥；默认 designated requirement 绑定 Bundle ID 与证书，不能每次生成新证书。
-- 首次从 ad-hoc 升级到自签名属于身份变化，TCC 权限与 Keychain 可能需要重新授权/保存 Key；真实升级仍需验收。
-- 自签名不等于 Apple 认证；不让用户安装或信任根证书，不关闭用户的 Gatekeeper。
+- 每次发版复用同一张证书：designated requirement 与 Keychain 访问分区（Team ID）因此在升级间保持不变。
+- 从自签名版本升级到首个 Developer ID 版本属于身份变化，TCC 权限与 Keychain 可能需要用户重新授权一次；之后同 Team ID 升级应无需再授权，需按走查 §7.17 验收。
+- 证书与私钥（`.p12`，含 Developer ID G2 中间证书）及其密码只在仓库外保存，并存入密码管理器备份。
 
-### 本机与备份
+### GitHub Actions
 
-本机私密材料在 `~/.config/umuo/signing/`（目录 700，私密文件 600）：
-`identity.p12`、`p12-password`、`private-key.pem`、`certificate.pem`、`umuo.keychain-db` 与 `keychain-password`。
-这是仓库外的凭据目录，不进 git。请将 `.p12` 与密码存入密码管理器作为独立备份；GitHub Secrets 无法读回备份。
-不要重新制证替代丢失的私钥，证书改名也不会恢复原签名身份。
+仓库 Secrets：`UMUO_SIGNING_P12_BASE64`（Developer ID `.p12` 的 Base64）、`UMUO_SIGNING_P12_PASSWORD`，
+以及公证用的 `APPLE_ID`、`APPLE_APP_PASSWORD`、`APPLE_TEAM_ID`。
+Release 构建前调用 `.github/scripts/import-signing-identity.sh`：用随机密码创建临时钥匙串、导入身份，
+按工作流里写死的 `SIGNING_CERT_SHA1` 核对是同一张证书，把临时钥匙串加入 runner 搜索列表（保留原有路径），
+再用同一身份试签临时程序并验证，成功后才导出 `APPLE_SIGNING_KEYCHAIN`；导入后删除临时 `.p12`，构建后 `always()` 删除临时钥匙串。
+Developer ID 证书链到 Apple 根证书，不需要修改任何信任设置。导入步骤限制两分钟；公证通常几分钟，job 上限 90 分钟。
+缺 Secrets 或证书对不上时发布失败，不发布身份变化的包。PR 门禁与 `--quick` 不访问发布密钥，仍用 ad-hoc。
 
-打包默认使用这个本机专用钥匙串（存在时），可通过 `APPLE_SIGNING_KEYCHAIN` 指定其他钥匙串。
-锁定后先解锁（不在终端或日志显示密码）：
+## 本机自签名证书
+
+未设 `APPLE_SIGNING_IDENTITY` 时，`bundle.sh` 用固定的 `umuo Self-Signed` 证书（`apps/macos/packaging/umuo-signing.pem`，按 SHA-1 选身份），
+只用于本机自测：没有 Team ID、没有安全时间戳、不能公证。
+本机私密材料在 `~/.config/umuo/signing/`（目录 700，私密文件 600），打包默认使用其中的 `umuo.keychain-db`（存在时），
+可通过 `APPLE_SIGNING_KEYCHAIN` 指定其他钥匙串。锁定后先解锁（不在终端或日志显示密码）：
 
 ```bash
 security unlock-keychain -p "$(cat ~/.config/umuo/signing/keychain-password)" ~/.config/umuo/signing/umuo.keychain-db
 ```
 
-换机时从备份导入同一份 `.p12`，创建专用钥匙串、允许 codesign 访问私钥，
-并仅对公钥证书设置用户域的 `codeSign` 信任；这一步需要本机用户确认认证框。无需修改系统域或 TLS 信任。
 `.github/scripts/import-signing-identity.sh` 专供临时 CI runner，不在本机运行。
 
-### GitHub Actions
-
-仓库 Secrets：`UMUO_SIGNING_P12_BASE64`（`.p12` 文件的 Base64）与 `UMUO_SIGNING_P12_PASSWORD`。
-Release 构建前调用 `.github/scripts/import-signing-identity.sh`，使用随机密码创建临时钥匙串、
-导入固定身份并核对证书指纹；导入后删除临时 `.p12`，构建后 `always()` 删除临时钥匙串。
-用户域信任修改会弹认证框，因此 runner 通过 `sudo -n security add-trusted-cert -d -p codeSign`
-在管理员域授权这张公钥证书，不改变 TLS 信任；无非交互 sudo 权限时立即失败。
-导入步骤记录阶段且限制两分钟，避免再次静默等待到整个发布 job 的一小时上限。
-临时钥匙串加入 runner 用户搜索列表并保留原有路径，供 `codesign` 构建证书链；
-导入阶段用同一指纹、同一钥匙串试签临时程序并验证，成功后才导出构建配置，避免只查到身份却无法签名。
-2026-11-06：[Release 第 17 次运行](https://github.com/youming-ai/umuo/actions/runs/42180270826)
-已验证上述导入与试签、主应用及嵌套框架签名、Sparkle 更新包公钥验签，正式发布 `v0.2.17`，三份附件均上传成功。
-不设置这两个 Secrets 时发布失败，不发布身份变化的包。PR 门禁与 `--quick` 不访问发布密钥，仍用 ad-hoc。
-
-## 以后接 Developer ID 签名与公证
-
-`bundle.sh` 保留 Developer ID 路径：设置 `APPLE_SIGNING_IDENTITY="Developer ID Application: …"`，
-并通过 `APPLE_SIGNING_KEYCHAIN` 指定导入 Apple 证书与私钥的钥匙串；这一路径保留库校验并请求安全时间戳。
-`APPLE_API_KEY`、`APPLE_API_ISSUER`、`APPLE_API_KEY_PATH` 三个都设了才用 `notarytool --wait` 公证并 staple `.app` 与 `.dmg`；
-自签名身份或只填部分 API 变量会被提前拒绝。
-
-接入时将 Release 的自签名导入步骤替换为 Developer ID `.p12` 导入，再安全写入 App Store Connect `.p8` 并传上述变量。
-完成后才能移除 Release 说明的未公证提示，并按阶段 G 验收 Gatekeeper、DMG 拖装及升级后的 TCC/Keychain。
-
-### 为什么要尽快接：自签名包关闭了库校验
+### 自签名包关闭了库校验
 
 无 Team ID 的自签名与 ad-hoc 包由 `bundle.sh` 加上 `com.apple.security.cs.disable-library-validation`，
 否则嵌套框架加载不了；而 umuo 同时持有辅助功能、输入监控、屏幕录制与麦克风授权。
 现有缓解是删掉指向构建机的绝对 rpath（组装与自检两处都查），hardened runtime 也不允许 DYLD 环境变量注入；
-但只有 Developer ID 签名才能重新打开库校验。这一项在接入前不改，也不要为省事把 Developer ID 路径的库校验关掉。
+正式发布的 Developer ID 包保留库校验；本机自签名包只用于自测，不分发。不要为省事把 Developer ID 路径的库校验关掉。
 
 ### 升级后的 Keychain 访问
 
