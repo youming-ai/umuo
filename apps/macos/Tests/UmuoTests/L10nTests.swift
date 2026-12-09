@@ -67,6 +67,17 @@ struct CatalogTests {
         }
     }
 
+    @Test func 语音模型下载提示不带文件大小() throws {
+        for key in ["voice.model.needed", "voice.model.downloading"] {
+            let entry = try #require(catalog.entries[key])
+            #expect(entry.names.isEmpty)
+            for (code, value) in entry.values {
+                #expect(value.range(of: #"\d\s*(?:[KMGT]i?B|[KMGT]o)"#, options: .regularExpression) == nil,
+                        "\(code) 的 \(key) 不应显示下载大小")
+            }
+        }
+    }
+
     @Test func 各语言的占位符一致且与名字表对得上() {
         // 少一个占位符会让错误信息断在半句话上。
         for (key, entry) in catalog.entries {

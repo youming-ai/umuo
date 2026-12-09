@@ -26,8 +26,8 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Núcleo compartido en 
 | Traducir selección | ⌥D | Selecciona texto y la traducción aparece en un panel junto al puntero |
 | Reemplazo relámpago | ⇧⇧ | Cambia el texto del campo por su traducción, en el mismo sitio |
 | Ventana de escritura | ⌥A | Abre una ventana pequeña: escribe, traduce y copia o pega el resultado |
-| Traducir captura | ⌥S | Selecciona un área de la pantalla; Apple Vision la reconoce en tu Mac y se traduce |
-| Dictado | Mantén Fn | Habla y la traducción al idioma de destino se escribe en el campo |
+| Traducir captura | ⌥S | Selecciona una zona de la pantalla. Apple Vision reconoce el texto en tu Mac y umuo lo traduce |
+| Dictado | Mantén Fn | Habla con Fn pulsada y suelta la tecla para insertar la traducción al idioma de destino en el campo original |
 
 Puedes cambiar todos los atajos en Ajustes. umuo es gratis; usa tu propia clave de modelo y los modelos de pago te los cobra directamente el proveedor.
 
@@ -45,7 +45,7 @@ Tras cada actualización, macOS te pedirá una vez que permitas a la nueva versi
 2. Concede los permisos que se te indiquen: **Accesibilidad** (leer y escribir texto) y **Monitorización de entrada** (doble pulsación de Mayús, mantener Fn). La traducción de capturas necesita además **Grabación de pantalla**, y la voz, el **Micrófono**.
 3. Selecciona texto en cualquier app y pulsa Opción+D (⌥D).
 
-La primera vez que uses la voz, umuo descargará de Hugging Face un modelo de transcripción local de unos 560 MB.
+La primera vez que uses la voz, umuo descargará de Hugging Face un modelo de transcripción local.
 
 Si tienes [PopClip](https://www.popclip.app/) (2024.12+), ejecuta `open scripts/popclip/umuo.popclipext` para instalar la extensión y, tras seleccionar texto, haz clic en el icono de umuo para traducirlo.
 

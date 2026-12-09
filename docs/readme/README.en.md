@@ -26,8 +26,8 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Shared Rust core · BY
 | Translate selection | ⌥D | Select text; the translation appears in a panel next to the pointer |
 | Lightning Replace | ⇧⇧ | Replaces the text in the current field with its translation |
 | Text Translation | ⌥A | Opens a small window: type, translate, then copy or paste back |
-| Screenshot translation | ⌥S | Select a screen region; Apple Vision recognizes it on your Mac, then it is translated |
-| Dictate & Translate | Hold Fn | Speak, and the translation is written into the field you were typing in |
+| Screenshot translation | ⌥S | Select an area of the screen. Apple Vision reads the text on your Mac before umuo translates it |
+| Dictate & Translate | Hold Fn | Speak while holding Fn, then release it to insert the translation into the same field |
 
 All shortcuts can be changed in Settings. umuo is free; it uses your own model API key, and paid providers bill you directly.
 
@@ -45,7 +45,7 @@ After each update, macOS asks you once to let the new version read your saved ke
 2. Grant permissions as guided: **Accessibility** (reading and writing text) and **Input Monitoring** (double-tap Shift and hold Fn). Screenshot translation also needs **Screen Recording**, and voice needs the **Microphone**.
 3. Select text in any app and press Option+D (⌥D).
 
-The first time you use voice, umuo downloads a speech model of about 560 MB from Hugging Face; transcription then runs on your Mac.
+The first time you use voice, umuo downloads a speech model from Hugging Face; transcription then runs on your Mac.
 
 With [PopClip](https://www.popclip.app/) (2024.12+) installed, run `open scripts/popclip/umuo.popclipext` to install the extension, then click the umuo icon after selecting text.
 

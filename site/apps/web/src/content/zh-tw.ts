@@ -27,7 +27,7 @@ export const zhTw: SiteContent = {
       label: '看見的、寫下的、說出口的，都能譯',
     },
     subtitle:
-      '選取文字或截圖即可翻譯。你可以直接用譯文取代打好的文字，也可以開口說話，讓譯文自動填入。',
+      '直接把輸入欄位裡的文字換成譯文，也可以開口說話，讓譯文自動填入。選取文字或截圖也能翻譯。',
     providers: '支援的模型供應商',
     pauseMotion: '暫停首頁動畫',
     resumeMotion: '繼續首頁動畫',
@@ -36,7 +36,7 @@ export const zhTw: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '連按兩下 ⇧，重播替換示範。',
+          hint: '連按兩下 ⇧，重播原地替換示範。',
           name: '閃電替換',
           keys: ['⇧', '⇧'],
           before: '這鍋我不背，但碗我可以洗。',
@@ -74,19 +74,19 @@ export const zhTw: SiteContent = {
           beforeLang: 'zh-Hant',
           after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
-          note: '語音會在 Mac 上轉成文字。第一次使用時需下載約 590 MB 的語音模型。',
+          note: '語音會在 Mac 上轉成文字。第一次使用時需下載語音模型。',
         },
       ],
     },
     platform: {
-      offer: '免費[開源]，使用自己的 API 金鑰或本機模型，不必註冊帳號。',
+      offer: '免費、[開源]，不需要帳號。使用自己的 API 金鑰或本機模型。',
       requirement: 'macOS 14+，僅支援 Apple Silicon（M 系列晶片）',
       actionLabel: '下載 macOS 版',
       statusLabel: '預覽版',
       note: '預覽版未經 Apple 公證，首次打開若被攔下，到「隱私權與安全性」點「仍要打開」。',
       afterDownload: {
-        title: '下載已開始，接下來：',
-        fallback: '沒有開始下載？[前往 GitHub Releases]',
+        title: '安裝並設定 umuo',
+        fallback: '下載沒開始？[前往 GitHub Releases 下載]',
         steps: [
           '打開下載的磁碟映像檔，把 umuo 拖到「應用程式」資料夾。',
           '首次打開若被攔下，到「系統設定 › 隱私權與安全性」點「仍要打開」。',

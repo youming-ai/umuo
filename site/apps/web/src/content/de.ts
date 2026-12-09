@@ -26,7 +26,7 @@ export const de: SiteContent = {
       label: 'Übersetze, was du siehst, schreibst und sagst',
     },
     subtitle:
-      'Übersetze markierten Text und Screenshots, ersetze deine Eingabe oder sprich den Text ein.',
+      'Ersetze deine Eingabe direkt durch die Übersetzung oder sprich, um die Übersetzung einzufügen. Übersetze auch markierten Text und Screenshots.',
     providers: 'Unterstützte Modellanbieter',
     pauseMotion: 'Animationen pausieren',
     resumeMotion: 'Animationen fortsetzen',
@@ -35,7 +35,7 @@ export const de: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Drück zweimal ⇧, um noch einmal zu sehen, wie die Übersetzung den Text ersetzt.',
+          hint: 'Drück zweimal ⇧, um den Austausch durch die Übersetzung erneut zu sehen.',
           name: 'Blitz-Ersetzen',
           keys: ['⇧', '⇧'],
           before: 'Können wir das Meeting morgen um 15 Uhr machen?',
@@ -46,7 +46,7 @@ export const de: SiteContent = {
         },
         {
           id: 'read',
-          hint: 'Drück ⌥D, um die Übersetzung der Markierung noch einmal zu sehen.',
+          hint: 'Drück ⌥D, um die Übersetzung des markierten Textes erneut zu sehen.',
           name: 'Markierung',
           keys: ['⌥', 'D'],
           before: 'The quick brown fox jumps over the lazy dog.',
@@ -73,20 +73,20 @@ export const de: SiteContent = {
           beforeLang: 'de',
           after: 'Could we move the meeting to Friday?',
           afterLang: 'en',
-          note: 'Dein Mac wandelt die Aufnahme in Text um. Beim ersten Mal lädt umuo ein Sprachmodell von etwa 590 MB.',
+          note: 'Dein Mac wandelt die Aufnahme in Text um. Beim ersten Mal lädt umuo ein Sprachmodell.',
         },
       ],
     },
     platform: {
       offer:
-        'Kostenlos und [Open Source]. Dein eigener API-Schlüssel oder ein lokales Modell, kein Konto.',
+        'Kostenlos und [Open Source]. Nutze deinen API-Schlüssel oder ein lokales Modell. Du brauchst kein Konto.',
       requirement: 'macOS 14 oder neuer, nur Apple Silicon (M-Chips)',
       actionLabel: 'Für macOS laden',
       statusLabel: 'Vorschau',
       note: 'Noch nicht notarisiert. Bei einer Sperre: „Datenschutz & Sicherheit“ › „Dennoch öffnen“.',
       afterDownload: {
-        title: 'Der Download hat begonnen. Als Nächstes:',
-        fallback: 'Startet nicht? [Von GitHub Releases laden]',
+        title: 'umuo installieren und einrichten',
+        fallback: 'Der Download startet nicht? [Von GitHub Releases laden]',
         steps: [
           'Öffne das geladene Disk-Image und zieh umuo in den Ordner „Programme“.',
           'Blockiert macOS den ersten Start, öffne Systemeinstellungen › Datenschutz & Sicherheit und klicke auf „Dennoch öffnen“.',

@@ -190,15 +190,19 @@ describe('官网内容完整性', () => {
     }
   })
 
-  it('各语言的语音演示显示默认快捷键与模型下载大小', () => {
+  it('各语言的语音演示显示默认快捷键，但不显示下载大小', () => {
     for (const locale of LOCALES) {
       const voice = getContent(locale).hero.demo.modes.find((mode) => mode.id === 'speak')
       // 默认语音输入是按住 Fn，松开即翻译写入：一枚键帽；同语言整理已删除，不再提右 ⌘
       expect(voice?.keys, locale).toEqual(['Fn'])
       expect(voice?.hint, locale).toContain('Fn')
       expect(voice?.hint, locale).not.toContain('⌘')
-      // 客户端默认模型约 590 MB（589,560,480 字节）。
-      expect(voice?.note, locale).toMatch(/590 (?:MB|Mo)/)
+      expect(voice?.note, locale).toBeTruthy()
+      const strings: Array<[string, string]> = []
+      collectStrings(getContent(locale), locale, strings)
+      for (const [path, value] of strings) {
+        expect(value, path).not.toMatch(/\d\s*(?:[KMGT]i?B|[KMGT]o)\b/i)
+      }
       expect(getContent(locale).seo.description, locale).not.toMatch(/⌃⌃|⌥⌥|⌥⌘O/)
       expect(getContent(locale).seo.description, locale).not.toMatch(
         /experimental|实验|實驗|試験|실험/i,

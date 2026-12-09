@@ -26,8 +26,8 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Gemeinsamer Rust-Kern 
 | Übersetzung der Markierung | ⌥D | Text markieren; die Übersetzung erscheint in einem Fenster neben dem Mauszeiger |
 | Blitz-Ersetzen | ⇧⇧ | Ersetzt den Text im Eingabefeld direkt durch die Übersetzung |
 | Eingabefenster | ⌥A | Öffnet ein kleines Fenster: eintippen, übersetzen, dann kopieren oder zurück einfügen |
-| Screenshot-Übersetzung | ⌥S | Bildschirmbereich aufziehen; Apple Vision erkennt den Text auf deinem Mac, dann wird übersetzt |
-| Spracheingabe | Fn halten | Sprechen; die Übersetzung in die Zielsprache wird ins Eingabefeld geschrieben |
+| Screenshot-Übersetzung | ⌥S | Wähle einen Bildschirmbereich aus. Apple Vision erkennt den Text auf deinem Mac, dann übersetzt ihn umuo |
+| Spracheingabe | Fn halten | Halte Fn beim Sprechen gedrückt. Beim Loslassen wird die Übersetzung in der Zielsprache ins ursprüngliche Eingabefeld eingefügt |
 
 Alle Tastenkürzel lassen sich in den Einstellungen ändern. umuo ist kostenlos; es nutzt deinen eigenen API-Schlüssel, und kostenpflichtige Anbieter rechnen direkt mit dir ab.
 
@@ -45,7 +45,7 @@ Nach jedem Update fragt macOS einmal, ob die neue Version deinen gespeicherten S
 2. Erteile die Berechtigungen wie angeleitet: **Bedienungshilfen** (Text lesen und zurückschreiben) und **Eingabeüberwachung** (zweimal Shift drücken, Fn halten). Die Screenshot-Übersetzung braucht zusätzlich **Bildschirmaufnahme**, die Spracheingabe das **Mikrofon**.
 3. Markiere in einer beliebigen App Text und drück Option+D (⌥D).
 
-Bei der ersten Spracheingabe lädt umuo ein Transkriptionsmodell von etwa 560 MB von Hugging Face; die Transkription läuft danach auf deinem Mac.
+Bei der ersten Spracheingabe lädt umuo ein Transkriptionsmodell von Hugging Face; die Transkription läuft danach auf deinem Mac.
 
 Ist [PopClip](https://www.popclip.app/) (2024.12+) installiert, führe `open scripts/popclip/umuo.popclipext` aus, um die Erweiterung zu installieren. Danach markierst du Text und klickst auf das umuo-Symbol.
 

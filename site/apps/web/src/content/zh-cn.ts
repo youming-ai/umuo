@@ -26,7 +26,7 @@ export const zhCn: SiteContent = {
       after: '皆可译',
       label: '看见的、写下的、说出口的，都能译',
     },
-    subtitle: '划词或截图就能翻译。刚打好的字可以直接换成译文，开口说话也能自动填入译文。',
+    subtitle: '把输入框里的文字直接换成译文，也可以开口说话，让译文自动填入。划词、截图也能翻译。',
     providers: '支持的模型供应商',
     pauseMotion: '暂停首页动画',
     resumeMotion: '继续首页动画',
@@ -35,7 +35,7 @@ export const zhCn: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '连按两下 ⇧，重播替换演示。',
+          hint: '连按两下 ⇧，重播原地替换演示。',
           name: '闪电替换',
           keys: ['⇧', '⇧'],
           before: '这锅我不背，但碗我可以洗。',
@@ -46,7 +46,7 @@ export const zhCn: SiteContent = {
         },
         {
           id: 'read',
-          hint: '按 ⌥D，重播划词演示。',
+          hint: '按 ⌥D，重播划词翻译演示。',
           name: '划词翻译',
           keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
@@ -73,19 +73,19 @@ export const zhCn: SiteContent = {
           beforeLang: 'zh-Hans',
           after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
-          note: '语音在 Mac 上转写。首次使用需下载约 590 MB 的语音模型。',
+          note: '语音在 Mac 上转写。首次使用需下载语音模型。',
         },
       ],
     },
     platform: {
-      offer: '免费[开源]，接你自己的 API Key 或本地模型，无需账号。',
+      offer: '免费、[开源]，无需账号。使用自己的 API Key 或本地模型。',
       requirement: 'macOS 14+，仅支持 Apple Silicon（M 系列芯片）',
       actionLabel: '下载 macOS 版',
       statusLabel: '预览版',
       note: '预览版未经 Apple 公证，首次打开如被拦截，到「隐私与安全性」点「仍要打开」。',
       afterDownload: {
-        title: '下载已开始，接下来：',
-        fallback: '没有开始下载？[前往 GitHub Releases]',
+        title: '接下来：安装并设置 umuo',
+        fallback: '下载没开始？[前往 GitHub Releases]',
         steps: [
           '打开下载的磁盘映像，把 umuo 拖进「应用程序」文件夹。',
           '首次打开如被拦截，到「系统设置 › 隐私与安全性」点「仍要打开」。',

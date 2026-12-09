@@ -23,7 +23,7 @@ export const ko: SiteContent = {
       label: '보는 것도, 쓰는 것도, 말하는 것도 번역',
     },
     subtitle:
-      '선택한 텍스트와 스크린샷을 번역하세요. 입력한 글을 그 자리에서 번역문으로 바꾸거나, 말한 내용을 번역해 바로 입력할 수 있습니다.',
+      '입력란의 글을 그 자리에서 번역문으로 바꾸거나, 말한 내용을 번역해 바로 입력하세요. 선택한 텍스트와 스크린샷도 번역할 수 있습니다.',
     providers: '지원하는 모델 제공업체',
     pauseMotion: '홈 화면 애니메이션 일시 정지',
     resumeMotion: '홈 화면 애니메이션 다시 시작',
@@ -32,7 +32,7 @@ export const ko: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '⇧를 두 번 눌러 교체 데모를 다시 보세요.',
+          hint: '⇧를 두 번 눌러 번역문으로 바꾸는 과정을 다시 보세요.',
           name: '번개 교체',
           keys: ['⇧', '⇧'],
           before: '책임은 못 져도 설거지는 할게요.',
@@ -43,7 +43,7 @@ export const ko: SiteContent = {
         },
         {
           id: 'read',
-          hint: '⌥D를 눌러 선택 번역 데모를 다시 보세요.',
+          hint: '⌥D를 눌러 선택한 텍스트의 번역을 다시 보세요.',
           name: '선택 번역',
           keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
@@ -70,7 +70,7 @@ export const ko: SiteContent = {
           beforeLang: 'ko',
           after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
-          note: '음성은 Mac에서 텍스트로 변환됩니다. 처음 사용할 때 약 590 MB의 음성 모델을 다운로드합니다.',
+          note: '음성은 Mac에서 텍스트로 변환됩니다. 처음 사용할 때 음성 모델을 다운로드합니다.',
         },
       ],
     },
@@ -81,8 +81,8 @@ export const ko: SiteContent = {
       statusLabel: '프리뷰',
       note: '아직 Apple 공증 전인 프리뷰입니다. 차단되면 「개인정보 보호 및 보안」에서 「그래도 열기」를 누르세요.',
       afterDownload: {
-        title: '다운로드를 시작했습니다. 다음 단계:',
-        fallback: '시작되지 않았나요? [GitHub Releases에서 받기]',
+        title: 'umuo 설치 및 설정',
+        fallback: '다운로드가 시작되지 않나요? [GitHub Releases에서 받기]',
         steps: [
           '다운로드한 디스크 이미지를 열고 umuo를 ‘응용 프로그램’ 폴더로 드래그하세요.',
           '처음 열 때 차단되면 「시스템 설정 › 개인정보 보호 및 보안」에서 「그래도 열기」를 누릅니다.',

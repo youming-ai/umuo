@@ -6983,55 +6983,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选中任何地方的文字，译文出现在附近的浮窗里"
+            "value": "选中文字后按快捷键，译文会显示在附近的浮窗里"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "選取任何地方的文字，譯文出現在附近的浮窗裡"
+            "value": "選取文字後按快捷鍵，譯文會顯示在附近的浮動視窗中"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Select text anywhere and the translation appears in a nearby panel"
+            "value": "Select text and press the shortcut to see the translation in a nearby panel"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "どこでもテキストを選ぶと、近くのパネルに訳が表示されます"
+            "value": "テキストを選んでショートカットを押すと、近くのパネルに訳文が表示されます"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "어디서든 텍스트를 선택하면 근처 패널에 번역이 표시됩니다"
+            "value": "텍스트를 선택하고 단축키를 누르면 근처 패널에 번역문이 표시됩니다"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sélectionnez du texte n’importe où : la traduction s’affiche dans un panneau tout proche"
+            "value": "Sélectionnez du texte et utilisez le raccourci pour afficher la traduction dans un panneau à proximité"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text irgendwo markieren – die Übersetzung erscheint in einem Fenster daneben"
+            "value": "Markiere Text und drück das Tastenkürzel. Die Übersetzung erscheint in einem Fenster daneben"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Selecciona texto en cualquier sitio y la traducción aparece en un panel cercano"
+            "value": "Selecciona texto y pulsa el atajo para ver la traducción en un panel cercano"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chọn văn bản ở bất kỳ đâu, bản dịch hiện trong bảng nổi ngay cạnh"
+            "value": "Chọn văn bản rồi nhấn phím tắt để xem bản dịch trong bảng nổi gần đó"
           }
         }
       }
@@ -7338,55 +7338,55 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按住说话，松开后自动翻译并填入输入框"
+            "value": "按住快捷键说话，松开后自动翻译并填入原输入框"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "按住說話，放開後自動翻譯並填入輸入框"
+            "value": "按住快捷鍵說話，放開後自動翻譯並填入原輸入欄位"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hold to speak, then release to translate and enter the result"
+            "value": "Hold the shortcut while you speak, then release it to insert the translation into the same field"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "押したまま話し、離すと自動で翻訳して入力します"
+            "value": "ショートカットを押したまま話し、離すと訳文が元の入力欄に入ります"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "누른 채 말하고 떼면 자동으로 번역해 입력합니다"
+            "value": "단축키를 누른 채 말하세요. 키를 떼면 번역문이 원래 입력란에 들어갑니다"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Maintenez pour parler, puis relâchez pour traduire et insérer le résultat"
+            "value": "Maintenez le raccourci enfoncé pour parler, puis relâchez-le pour insérer la traduction dans le champ d’origine"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zum Sprechen gedrückt halten, zum Übersetzen und Einfügen loslassen"
+            "value": "Halte das Tastenkürzel beim Sprechen gedrückt. Beim Loslassen wird die Übersetzung ins ursprüngliche Eingabefeld eingefügt"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantén pulsado para hablar y suelta para traducir e insertar el resultado"
+            "value": "Habla con el atajo pulsado y suéltalo para insertar la traducción en el campo original"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Giữ phím để nói, rồi thả ra để dịch và chèn kết quả"
+            "value": "Giữ phím tắt khi nói rồi thả ra để chèn bản dịch vào ô nhập ban đầu"
           }
         }
       }
@@ -25426,119 +25426,58 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "首次使用语音输入，需要下载本地语音模型（%1$@）。只需下载一次，之后转写都在本机完成。"
+            "value": "首次使用语音输入，需要下载本地语音模型。只需下载一次，之后转写都在本机完成。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "首次使用語音輸入，需要下載本機語音模型（%1$@）。只需下載一次，之後轉寫都在本機完成。"
+            "value": "首次使用語音輸入，需要下載本機語音模型。只需下載一次，之後轉寫都在本機完成。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice input needs a local speech model (%1$@) the first time. It downloads once; transcription then runs on this Mac."
+            "value": "Voice input needs a local speech model the first time. It downloads once; transcription then runs on this Mac."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "音声入力を初めて使うには、ローカル音声モデル（%1$@）のダウンロードが必要です。一度だけで、以降の文字起こしはこの Mac 上で行います。"
+            "value": "音声入力を初めて使うには、ローカル音声モデルのダウンロードが必要です。一度だけで、以降の文字起こしはこの Mac 上で行います。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "음성 입력을 처음 쓰려면 로컬 음성 모델(%1$@)을 받아야 합니다. 한 번만 받으면 이후 받아쓰기는 모두 이 Mac에서 처리됩니다."
+            "value": "음성 입력을 처음 쓰려면 로컬 음성 모델을 받아야 합니다. 한 번만 받으면 이후 받아쓰기는 모두 이 Mac에서 처리됩니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La première utilisation de la voix nécessite un modèle vocal local (%1$@). Il se télécharge une seule fois ; la transcription se fait ensuite sur ce Mac."
+            "value": "La première utilisation de la voix nécessite un modèle vocal local. Il se télécharge une seule fois ; la transcription se fait ensuite sur ce Mac."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für die erste Spracheingabe wird ein lokales Sprachmodell (%1$@) geladen. Nur einmal nötig – danach läuft die Transkription auf diesem Mac."
+            "value": "Für die erste Spracheingabe wird ein lokales Sprachmodell geladen. Nur einmal nötig – danach läuft die Transkription auf diesem Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La primera vez, la entrada de voz necesita un modelo de voz local (%1$@). Se descarga una sola vez y después la transcripción se hace en este Mac."
+            "value": "La primera vez, la entrada de voz necesita un modelo de voz local. Se descarga una sola vez y después la transcripción se hace en este Mac."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lần đầu nhập bằng giọng nói cần tải mô hình giọng nói cục bộ (%1$@). Chỉ tải một lần; sau đó việc chuyển thành chữ chạy trên máy Mac này."
+            "value": "Lần đầu nhập bằng giọng nói cần tải mô hình giọng nói cục bộ. Chỉ tải một lần; sau đó việc chuyển thành chữ chạy trên máy Mac này."
           }
         }
-      },
-      "comment": "placeholders: size"
-    },
-    "voice.model.progress": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已下载 %1$@ / %2$@"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已下載 %1$@ / %2$@"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ of %2$@ downloaded"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ / %2$@ ダウンロード済み"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ / %2$@ 다운로드됨"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ sur %2$@ téléchargés"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ von %2$@ geladen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ de %2$@ descargados"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đã tải %1$@ / %2$@"
-          }
-        }
-      },
-      "comment": "placeholders: received, total"
+      }
     },
     "voice.model.ready": {
       "extractionState": "manual",

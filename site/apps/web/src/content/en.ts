@@ -26,7 +26,7 @@ export const en: SiteContent = {
       label: 'Translate what you see, write, and say',
     },
     subtitle:
-      'Translate selected text or screenshots. Replace what you type with its translation, or speak and insert the translated text.',
+      'Replace what you type with its translation in the same field, or speak to insert a translation. Translate selected text and screenshots, too.',
     providers: 'Supported model providers',
     pauseMotion: 'Pause homepage animations',
     resumeMotion: 'Resume homepage animations',
@@ -35,7 +35,7 @@ export const en: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Press ⇧ twice to replay the replacement.',
+          hint: 'Press ⇧ twice to replay in-place translation.',
           name: 'Lightning Replace',
           keys: ['⇧', '⇧'],
           before: 'I won’t take the blame, but I’ll do the dishes.',
@@ -46,7 +46,7 @@ export const en: SiteContent = {
         },
         {
           id: 'read',
-          hint: 'Press ⌥D to replay the selection demo.',
+          hint: 'Press ⌥D to replay selected-text translation.',
           name: 'Selection',
           keys: ['⌥', 'D'],
           before: '这场会不如换成一个三明治。',
@@ -73,19 +73,20 @@ export const en: SiteContent = {
           beforeLang: 'en',
           after: '先喝杯咖啡，再假装有计划。',
           afterLang: 'zh-Hans',
-          note: 'Speech is transcribed on your Mac. The first use downloads a speech model of about 590 MB.',
+          note: 'Speech is transcribed on your Mac. The first use downloads a speech model.',
         },
       ],
     },
     platform: {
-      offer: 'Free and [open source]. Your own API key or a local model, no account.',
+      offer:
+        'Free and [open source]. Bring your own API key or use a local model. No account needed.',
       requirement: 'macOS 14+, Apple Silicon (M-series) only',
       actionLabel: 'Download for macOS',
       statusLabel: 'Preview',
       note: 'Not notarized yet. If macOS blocks it, open Privacy & Security and click “Open Anyway”.',
       afterDownload: {
-        title: 'Your download has started. Next:',
-        fallback: 'Didn’t start? [Get it from GitHub Releases]',
+        title: 'Install and set up umuo',
+        fallback: 'Download didn’t start? [Get umuo from GitHub Releases]',
         steps: [
           'Open the downloaded disk image and drag umuo to Applications.',
           'If macOS blocks it on first launch, open System Settings › Privacy & Security and click “Open Anyway”.',

@@ -26,8 +26,8 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Lõi Rust dùng chung 
 | Dịch đoạn chọn | ⌥D | Chọn văn bản, bản dịch hiện trong bảng nổi cạnh con trỏ |
 | Thay tức thì | ⇧⇧ | Thay văn bản trong ô nhập bằng bản dịch ngay tại chỗ |
 | Dịch văn bản | ⌥A | Mở cửa sổ nhập nhỏ: gõ, dịch, rồi sao chép hoặc dán trở lại |
-| Dịch ảnh chụp màn hình | ⌥S | Kéo chọn vùng màn hình, Apple Vision nhận dạng chữ ngay trên Mac rồi dịch |
-| Nhập bằng giọng nói | Giữ Fn | Nói xong, lời nói được dịch sang ngôn ngữ đích và ghi vào ô nhập |
+| Dịch ảnh chụp màn hình | ⌥S | Kéo để chọn một vùng trên màn hình. Apple Vision nhận dạng chữ ngay trên Mac, sau đó umuo dịch văn bản |
+| Nhập bằng giọng nói | Giữ Fn | Giữ Fn khi nói rồi thả phím để chèn bản dịch sang ngôn ngữ đích vào ô nhập ban đầu |
 
 Mọi phím tắt đều đổi được trong Cài đặt. umuo miễn phí; bạn dùng khóa API của riêng mình, mô hình trả phí do nhà cung cấp tính tiền trực tiếp.
 
@@ -45,7 +45,7 @@ Sau mỗi lần cập nhật, macOS sẽ hỏi bạn một lần để cho phiê
 2. Cấp quyền theo hướng dẫn: **Trợ năng** (đọc và ghi văn bản) và **Giám sát đầu vào** (nhấn Shift hai lần, giữ Fn). Dịch ảnh chụp màn hình cần thêm **Ghi màn hình**, giọng nói cần thêm **Micrô**.
 3. Chọn văn bản trong bất kỳ ứng dụng nào và nhấn Option+D (⌥D).
 
-Lần đầu dùng giọng nói, umuo tải về từ Hugging Face một mô hình chuyển giọng nói thành chữ khoảng 560 MB, chạy ngay trên máy.
+Lần đầu dùng giọng nói, umuo tải về từ Hugging Face một mô hình chuyển giọng nói thành chữ, chạy ngay trên máy.
 
 Nếu đã cài [PopClip](https://www.popclip.app/) (2024.12+), chạy `open scripts/popclip/umuo.popclipext` để cài tiện ích mở rộng, rồi chọn văn bản và bấm biểu tượng umuo để dịch.
 
