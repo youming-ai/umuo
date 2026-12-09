@@ -83,13 +83,11 @@ export const fr: SiteContent = {
       requirement: 'macOS 14 ou plus récent, Apple Silicon (puces M) uniquement',
       actionLabel: 'Télécharger pour macOS',
       statusLabel: 'Préversion',
-      note: 'Pas encore notarisée. Si macOS la bloque : Confidentialité et sécurité › « Ouvrir quand même ».',
       afterDownload: {
         title: 'Installer et configurer umuo',
         fallback: 'Le téléchargement ne démarre pas ? [Télécharger depuis GitHub Releases]',
         steps: [
           'Ouvrez l’image disque téléchargée, puis faites glisser umuo dans le dossier Applications.',
-          'Si macOS la bloque au premier lancement, ouvrez Réglages Système › Confidentialité et sécurité et cliquez sur « Ouvrir quand même ».',
           'Ajoutez votre clé API ou connectez un modèle local. Pour traduire une sélection, autorisez umuo dans Accessibilité.',
         ],
       },

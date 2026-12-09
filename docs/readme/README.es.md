@@ -35,7 +35,7 @@ Puedes cambiar todos los atajos en Ajustes. umuo es gratis; usa tu propia clave 
 
 En un Mac con Apple Silicon (macOS 14+), [descarga el instalador](https://umuo.app/download/macos), abre `umuo-v<versión>.dmg` y arrastra umuo a la carpeta Aplicaciones.
 
-El instalador aún no está notarizado por Apple. Si macOS bloquea la primera apertura, ve a Ajustes del Sistema › Privacidad y seguridad y elige «Abrir igualmente». Después, actualiza desde la propia app.
+El instalador está notarizado por Apple y se abre sin pasos adicionales. Después, actualiza desde la propia app.
 
 Tras cada actualización, macOS te pedirá una vez que permitas a la nueva versión leer la clave guardada. La clave sigue ahí, no hace falta volver a introducirla: elige «Permitir siempre» en el aviso del sistema.
 

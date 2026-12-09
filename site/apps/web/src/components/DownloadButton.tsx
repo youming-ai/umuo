@@ -70,8 +70,8 @@ function linked(text: string, href: string) {
 }
 
 /**
- * 首页的下载区：按钮 + 系统要求 + 未公证预览版的放行说明。
- * 点了下载之后，要求与放行说明就地换成「接下来」三步（拖进应用程序、放行、填 Key）：访客最容易放弃的那几步在站外，
+ * 首页的下载区：按钮 + 卖点 + 系统要求。
+ * 点了下载之后，卖点与要求就地换成「接下来」两步（拖进应用程序、填 Key）：访客最容易放弃的那几步在站外，
  * 至少走之前把路标给全。手机上同样显示这一套。
  *
  * 两种状态叠在同一格里，另一种状态以隐形的「影子」占位（`download-ghost`，读屏与键盘都碰不到）：
@@ -106,7 +106,6 @@ export function DownloadPanel({ platform }: { platform: PlatformCard }) {
       <p id={id} className="download-requirement">
         {platform.requirement}
       </p>
-      {MACOS_DOWNLOAD_URL ? <p className="download-note">{platform.note}</p> : null}
     </div>
   )
 
@@ -116,7 +115,7 @@ export function DownloadPanel({ platform }: { platform: PlatformCard }) {
         <DownloadButton
           label={platform.actionLabel}
           status={platform.statusLabel}
-          // 点了之后系统要求那段换成「接下来」三步，描述随之撤掉，不能指向已经不在的元素
+          // 点了之后系统要求那段换成「接下来」两步，描述随之撤掉，不能指向已经不在的元素
           describedBy={started ? undefined : noteId}
           onDownload={() => setStarted(true)}
         />

@@ -83,13 +83,11 @@ export const de: SiteContent = {
       requirement: 'macOS 14 oder neuer, nur Apple Silicon (M-Chips)',
       actionLabel: 'Für macOS laden',
       statusLabel: 'Vorschau',
-      note: 'Noch nicht notarisiert. Bei einer Sperre: „Datenschutz & Sicherheit“ › „Dennoch öffnen“.',
       afterDownload: {
         title: 'umuo installieren und einrichten',
         fallback: 'Der Download startet nicht? [Von GitHub Releases laden]',
         steps: [
           'Öffne das geladene Disk-Image und zieh umuo in den Ordner „Programme“.',
-          'Blockiert macOS den ersten Start, öffne Systemeinstellungen › Datenschutz & Sicherheit und klicke auf „Dennoch öffnen“.',
           'Gib deinen API-Schlüssel ein oder verbinde ein lokales Modell. Erlaube unter „Bedienungshilfen“ den Zugriff auf markierten Text.',
         ],
       },

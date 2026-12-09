@@ -82,13 +82,11 @@ export const zhCn: SiteContent = {
       requirement: 'macOS 14+，仅支持 Apple Silicon（M 系列芯片）',
       actionLabel: '下载 macOS 版',
       statusLabel: '预览版',
-      note: '预览版未经 Apple 公证，首次打开如被拦截，到「隐私与安全性」点「仍要打开」。',
       afterDownload: {
         title: '接下来：安装并设置 umuo',
         fallback: '下载没开始？[前往 GitHub Releases]',
         steps: [
           '打开下载的磁盘映像，把 umuo 拖进「应用程序」文件夹。',
-          '首次打开如被拦截，到「系统设置 › 隐私与安全性」点「仍要打开」。',
           '按引导填写模型供应商的 API Key，或连接本地模型。使用划词翻译需授予辅助功能权限。',
         ],
       },

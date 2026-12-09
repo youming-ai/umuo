@@ -83,13 +83,11 @@ export const ja: SiteContent = {
       requirement: 'macOS 14 以降、Apple Silicon（M シリーズ）専用',
       actionLabel: 'macOS 版をダウンロード',
       statusLabel: 'プレビュー版',
-      note: '未公証です。開けない場合は「プライバシーとセキュリティ」で「このまま開く」を押してください。',
       afterDownload: {
         title: 'umuo のインストールと設定',
         fallback: 'ダウンロードできない場合は [GitHub Releases へ]',
         steps: [
           'ダウンロードしたディスクイメージを開き、umuo を「アプリケーション」フォルダにドラッグします。',
-          '初回起動がブロックされたら「システム設定 › プライバシーとセキュリティ」で「このまま開く」を押します。',
           '案内に沿ってモデル提供元の API キーを入力するか、ローカルモデルに接続します。選択した文字の翻訳にはアクセシビリティの許可が必要です。',
         ],
       },

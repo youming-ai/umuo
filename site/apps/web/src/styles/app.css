@@ -700,15 +700,6 @@
     font-size: 0.875rem;
   }
 
-  .download-note {
-    text-wrap: pretty;
-    max-width: 28rem;
-    margin-top: 0.25rem;
-    color: var(--ink-3);
-    font-size: 0.8125rem;
-    line-height: 1.5;
-  }
-
   /* 下载前后两种状态叠在同一格，影子只占高度不显示（见 DownloadPanel） */
   .download-swap {
     display: grid;
@@ -735,7 +726,7 @@
     font-weight: 600;
   }
 
-  /* 点了下载之后才出现（访客触发）：标题先到，三步依次跟上 */
+  /* 点了下载之后才出现（访客触发）：标题先到，两步依次跟上 */
   @keyframes step-in {
     from {
       opacity: 0;
@@ -1218,7 +1209,7 @@
     .demo-hint[data-page-try] {
       display: none;
     }
-    /* 手机上不预留：英文、日文的「接下来」三步更高，预留会让下载前的页面也要滚动；手指点完就抬起，没有被挪走的指针 */
+    /* 手机上不预留：英文、日文的「接下来」两步更高，预留会让下载前的页面也要滚动；手指点完就抬起，没有被挪走的指针 */
     .download-ghost {
       display: none;
     }

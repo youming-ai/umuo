@@ -83,13 +83,11 @@ export const vi: SiteContent = {
       requirement: 'macOS 14 trở lên, chỉ chip Apple Silicon (dòng M)',
       actionLabel: 'Tải về cho macOS',
       statusLabel: 'Bản xem trước',
-      note: 'Chưa được Apple công chứng. Nếu bị chặn: Quyền riêng tư & Bảo mật › “Vẫn mở”.',
       afterDownload: {
         title: 'Cài đặt và thiết lập umuo',
         fallback: 'Chưa tải xuống được? [Tải từ GitHub Releases]',
         steps: [
           'Mở tệp ảnh đĩa đã tải xuống rồi kéo umuo vào thư mục Ứng dụng.',
-          'Nếu macOS chặn ở lần mở đầu tiên, vào Cài đặt hệ thống › Quyền riêng tư & Bảo mật và bấm “Vẫn mở”.',
           'Làm theo hướng dẫn để nhập khóa API của nhà cung cấp hoặc kết nối mô hình cục bộ. Hãy cấp quyền Trợ năng để dịch văn bản đã chọn.',
         ],
       },

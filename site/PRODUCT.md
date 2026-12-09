@@ -45,7 +45,7 @@ umuo 免费、按 GPL-3.0 许可证开源，模型调用费用直接付给用户
 - 默认快捷键（可在设置修改）：划词翻译 `⌥D`、输入翻译（打开撰写窗）`⌥A`、输入框原地替换双击 `⇧`（`⇧⇧`）、截图翻译 `⌥S`、语音输入按住 `Fn`（松开后自动翻译成目标语言写入）。
 - 首次使用：选供应商、填 Key、选模型、验证连接；系统权限按使用场景申请。
 - 官网形态：只有首页一屏，不再提供条款与隐私页（`/pricing`、`/terms`、`/privacy` 已删除，旧地址返回 404）；`/` 按 cookie / 浏览器语言自动返回对应语言，`/en`、`/ja` 这类地址固定一种语言，便于分享与收录。
-- 下载走 Worker `/download/macos`，跳到 GitHub Releases 标为 Latest 的正式版。官网按钮标注「预览版」，当前安装包未经 Apple 公证。
+- 下载走 Worker `/download/macos`，跳到 GitHub Releases 标为 Latest 的正式版。官网按钮标注「预览版」；安装包用 Developer ID 签名并经 Apple 公证。
 
 ## Capabilities and Constraints
 

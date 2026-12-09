@@ -35,7 +35,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共用核心 · �
 
 在 Apple Silicon Mac（macOS 14+）上[下載安裝檔](https://umuo.app/download/macos)，開啟 `umuo-v<版本>.dmg`，把 umuo 拖進「應用程式」。
 
-安裝檔尚未經 Apple 公證。首次啟動被攔截時，到「系統設定 › 隱私權與安全性」選擇「強制打開」。之後在 App 內更新即可。
+安裝檔經 Apple 公證，可以直接打開。之後在 App 內更新即可。
 
 每次更新後，macOS 會請你授權一次新版本讀取已儲存的金鑰。金鑰仍在，不用重填，在系統彈窗裡選「永遠允許」。
 
