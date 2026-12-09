@@ -1,7 +1,7 @@
 name: Release
 
 # 客户端改动合入 main 时自动构建 Apple Silicon（arm64）安装包并发布到 GitHub Releases
-# （正式版并标为 Latest；固定自签名证书签名，尚未经 Apple 公证）。
+# （正式版并标为 Latest；Developer ID 签名并经 Apple 公证）。
 # 版本号 = Cargo.toml 的主.次版本 + 本工作流的运行序号（如 0.2.12）；手动运行（workflow_dispatch）时可指定版本。
 # 附件：umuo-v<版本>.dmg（安装包，带版本号；官网 /download/macos 由 Worker 查最新 tag 后跳过去）、
 # umuo.app.tar.gz 与 appcast.xml（名字固定；Sparkle 的 SUFeedURL 指向 releases/latest/download/appcast.xml），发布即上线。签名、密钥与失败后的清理见 docs/release/RELEASE.md。
@@ -53,7 +53,8 @@ jobs:
     # 只从 main 发：手动运行选了别的分支时不出包，免得没合入的代码被标成 Latest 经 Sparkle 推给所有人
     if: github.ref == 'refs/heads/main'
     runs-on: macos-15  # Apple Silicon runner：宿主即 aarch64-apple-darwin
-    timeout-minutes: 60
+    # 公证通常几分钟，Apple 排队时可能更久
+    timeout-minutes: 90
     # 只有这个 job 需要写：创建 tag 与 Release、上传附件
     permissions:
       contents: write
@@ -118,17 +119,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-      # 所有版本复用同一张自签名证书；不能在 runner 上临时生成，否则升级时身份会变化。
+      # 所有版本复用同一张 Developer ID 证书（按 SHA-1 核对），升级时签名身份与 Keychain 访问分区才不变。
       - name: Import umuo signing identity
         timeout-minutes: 2
         env:
           UMUO_SIGNING_P12_BASE64: ${{ secrets.UMUO_SIGNING_P12_BASE64 }}
           UMUO_SIGNING_P12_PASSWORD: ${{ secrets.UMUO_SIGNING_P12_PASSWORD }}
+          SIGNING_CERT_SHA1: 34E3EAB879D8D79566805F625BD193EDA3A3860C
         run: sh .github/scripts/import-signing-identity.sh
 
-      - name: Build native app (arm64)
+      - name: Build, sign and notarize native app (arm64)
         env:
           SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
+          APPLE_SIGNING_IDENTITY: "Developer ID Application: Youming Tang (C4ZMU8RNA3)"
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: sh apps/macos/scripts/bundle.sh --version "$VERSION"
 
       - name: Delete signing keychain
@@ -179,8 +185,6 @@ jobs:
           notes="$RUNNER_TEMP/umuo-release-notes.md"
           # 不加引号的 EOF：$VERSION 要展开；反引号转义，免得被当成命令替换
           cat >"$notes" <<EOF
-          > This build is not notarized by Apple. On first launch macOS will block it: open System Settings › Privacy & Security, scroll to the bottom and click "Open Anyway". It launches normally after that.
-          >
           > Download \`umuo-v$VERSION.dmg\` (Apple Silicon (arm64), macOS 14+) and drag it into Applications. Installed copies can check for updates under Settings › About.
           EOF
           printf '\n' >> "$notes"

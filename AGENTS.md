@@ -26,7 +26,7 @@ umuo 是 Apple Silicon、macOS 14+ 的菜单栏应用：文字翻译、OCR 截�
 1. `bun run dev:macos` 从源码构建并启动；开发构建不注册全局快捷键，要测快捷键时先退出其他 umuo 实例，再加 `--hotkeys`。
 2. 翻译逻辑改动跑 `bun run test:rust`，原生 UI 改动跑 `bun run verify:macos`，提交前跑 `bun run verify`；官网在 `site/` 单独跑 `bun run verify`。新增 CI 门禁时同步接入本机 `verify`。
 3. 功能分支可用 `gh workflow run ci.yml --ref <分支>` 触发 CI，验证结果写进 PR 说明。
-4. **合并即发版**：客户端改动合入 `main` 会由 Release 工作流发正式版。合并在本地完成再推送（用本地 Git 邮箱）。自签名期间每次发版都会让用户重新授权一次 Keychain，所以几个客户端 PR 尽量一起合并、一次推送。
+4. **合并即发版**：客户端改动合入 `main` 会由 Release 工作流发正式版。合并在本地完成再推送（用本地 Git 邮箱）。几个客户端 PR 尽量一起合并、一次推送，少给用户推几次更新。
 
 ## 风格与测试
 

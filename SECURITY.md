@@ -20,8 +20,8 @@ Include the affected version, macOS version, reproduction steps and impact, and 
 - API Key 的存储与使用：Key 只应存在系统 Keychain，不应出现在配置文件、日志、历史库、界面或网络请求的非预期位置。
 - 辅助功能权限下的取词与写回：读到或写入不该碰的内容（如密码框）、误改用户剪贴板。
 - 自动更新：Sparkle 更新包与 appcast 的验签。
-- 代码签名：正式包目前用自签名证书并关闭了库校验（`disable-library-validation`），未经 Apple 公证；
-  利用这一点的注入方式欢迎报告，背景见 [发布手册](docs/release/RELEASE.md#为什么要尽快接自签名包关闭了库校验)。
+- 代码签名：正式包用 Developer ID 签名并经 Apple 公证，保留库校验；请只从本仓库的 Releases 下载。
+  背景见 [发布手册](docs/release/RELEASE.md#developer-id-签名与公证)。
 - 官网 Worker（`site/`）。
 
 不在范围内：你自己配置的模型供应商端点本身的安全问题；需要已获得本机管理员权限或物理接触才能利用的问题（除非它绕过了 macOS 的权限保护）。

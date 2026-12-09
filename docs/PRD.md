@@ -233,5 +233,5 @@ Handy 为主要语音参考；Typeless 参考语音翻译交互；不承诺功�
 
 先收敛现有文字/OCR 范围并验证本地语音候选，再完成语音会话、文字后处理、输入交付和产品整合；
 随后完成官网与正式发布验证。各阶段交付条件见 [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md)。
-客户端改动合入 main 即自动发布到 GitHub Releases（正式版、未公证），Sparkle 经同一 Release 的 appcast 更新。
-真实 N → N+1 更新与 Developer ID / 公证仍待验证；没有旧 Tauri 用户，不做旧版桥接。发布流程见 [发布手册](release/RELEASE.md)。
+客户端改动合入 main 即自动发布到 GitHub Releases（正式版、Developer ID 签名并经 Apple 公证），Sparkle 经同一 Release 的 appcast 更新。
+真实 N → N+1 更新与切换 Developer ID 后的 TCC/Keychain 升级仍待验证；没有旧 Tauri 用户，不做旧版桥接。发布流程见 [发布手册](release/RELEASE.md)。
