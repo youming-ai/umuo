@@ -35,7 +35,7 @@ Mọi phím tắt đều đổi được trong Cài đặt. umuo miễn phí; b�
 
 Trên máy Mac Apple Silicon (macOS 14+), [tải bộ cài](https://umuo.app/download/macos), mở `umuo-v<phiên bản>.dmg` và kéo umuo vào thư mục Ứng dụng.
 
-Bộ cài chưa được Apple công chứng. Nếu macOS chặn lần mở đầu tiên, vào Cài đặt hệ thống › Quyền riêng tư & Bảo mật và chọn “Vẫn mở”. Sau đó, cứ cập nhật ngay trong ứng dụng.
+Bộ cài đã được Apple công chứng nên mở được ngay. Sau đó, hãy cập nhật ngay trong ứng dụng.
 
 Sau mỗi lần cập nhật, macOS sẽ hỏi bạn một lần để cho phiên bản mới đọc khóa đã lưu. Khóa vẫn còn, không cần nhập lại; trong hộp thoại hệ thống hãy chọn “Luôn cho phép”.
 

@@ -35,7 +35,7 @@ All shortcuts can be changed in Settings. umuo is free; it uses your own model A
 
 On an Apple Silicon Mac (macOS 14+), [download the installer](https://umuo.app/download/macos), open `umuo-v<version>.dmg` and drag umuo to Applications.
 
-The installer is not notarized by Apple yet. If macOS blocks the first launch, choose “Open Anyway” in System Settings › Privacy & Security. After that, update from inside the app.
+The installer is notarized by Apple, so it opens normally. After that, update from inside the app.
 
 After each update, macOS asks you once to let the new version read your saved key. The key is still there, so you don’t need to enter it again; choose “Always Allow” in the system prompt.
 

@@ -83,13 +83,11 @@ export const en: SiteContent = {
       requirement: 'macOS 14+, Apple Silicon (M-series) only',
       actionLabel: 'Download for macOS',
       statusLabel: 'Preview',
-      note: 'Not notarized yet. If macOS blocks it, open Privacy & Security and click “Open Anyway”.',
       afterDownload: {
         title: 'Install and set up umuo',
         fallback: 'Download didn’t start? [Get umuo from GitHub Releases]',
         steps: [
           'Open the downloaded disk image and drag umuo to Applications.',
-          'If macOS blocks it on first launch, open System Settings › Privacy & Security and click “Open Anyway”.',
           'In setup, enter an API key for your provider or connect a local model. Allow Accessibility access to translate selected text.',
         ],
       },

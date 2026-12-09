@@ -35,7 +35,7 @@ Alle Tastenkürzel lassen sich in den Einstellungen ändern. umuo ist kostenlos;
 
 Lade auf einem Mac mit Apple Silicon (macOS 14+) das [Installationspaket](https://umuo.app/download/macos), öffne `umuo-v<Version>.dmg` und zieh umuo in den Ordner „Programme“.
 
-Das Installationspaket ist noch nicht von Apple notarisiert. Blockiert macOS den ersten Start, wähle unter Systemeinstellungen › Datenschutz & Sicherheit „Dennoch öffnen“. Danach aktualisierst du direkt in der App.
+Das Installationspaket ist von Apple notarisiert und öffnet sich ohne Umweg. Updates installierst du danach direkt in der App.
 
 Nach jedem Update fragt macOS einmal, ob die neue Version deinen gespeicherten Schlüssel lesen darf. Der Schlüssel ist noch da, du musst ihn nicht neu eingeben; wähle im Systemdialog „Immer erlauben“.
 

@@ -37,13 +37,11 @@ export interface PlatformCard {
   actionLabel: string
   /** 下载按钮里的状态标签，例如「预览版」 */
   statusLabel: string
-  /** 按钮下方的补充说明：未公证的预览版首次打开怎么放行 */
-  note: string
   /** 点了下载之后就地出现的收尾：下载后接下来要做的几步 */
   afterDownload: {
     title: string
     steps: string[]
-    /** 三步下面的退路：下载没开始时去 GitHub Releases，`[ ]` 里的词是链接 */
+    /** 步骤下面的退路：下载没开始时去 GitHub Releases，`[ ]` 里的词是链接 */
     fallback: string
   }
 }

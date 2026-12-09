@@ -35,7 +35,7 @@ Tous les raccourcis se modifient dans les Réglages. umuo est gratuit ; il uti
 
 Sur un Mac Apple Silicon (macOS 14+), [téléchargez l’installeur](https://umuo.app/download/macos), ouvrez `umuo-v<version>.dmg` et glissez umuo dans le dossier Applications.
 
-L’installeur n’est pas encore notarisé par Apple. Si macOS bloque le premier lancement, ouvrez Réglages Système › Confidentialité et sécurité et choisissez « Ouvrir quand même ». Ensuite, faites les mises à jour depuis l’app.
+L’installeur est notarisé par Apple et s’ouvre normalement. Ensuite, mettez à jour depuis l’app.
 
 Après chaque mise à jour, macOS vous demande une fois d’autoriser la nouvelle version à lire votre clé enregistrée. La clé est toujours là, inutile de la ressaisir : choisissez « Toujours autoriser » dans la fenêtre du système.
 

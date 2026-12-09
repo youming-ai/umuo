@@ -83,13 +83,11 @@ export const es: SiteContent = {
       requirement: 'macOS 14 o posterior, solo Apple Silicon (chips M)',
       actionLabel: 'Descargar para macOS',
       statusLabel: 'Versión preliminar',
-      note: 'Aún sin notarizar. Si macOS la bloquea: Privacidad y seguridad › «Abrir igualmente».',
       afterDownload: {
         title: 'Instala y configura umuo',
         fallback: '¿No empieza la descarga? [Descarga umuo desde GitHub Releases]',
         steps: [
           'Abre la imagen de disco descargada y arrastra umuo a la carpeta Aplicaciones.',
-          'Si macOS la bloquea al abrirla por primera vez, ve a Ajustes del Sistema › Privacidad y seguridad y haz clic en «Abrir igualmente».',
           'Introduce tu clave de API o conecta un modelo local. Para traducir texto seleccionado, autoriza umuo en Accesibilidad.',
         ],
       },

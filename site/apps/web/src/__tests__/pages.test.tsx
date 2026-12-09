@@ -227,11 +227,11 @@ describe('首页一屏', () => {
     expect(download?.hasAttribute('aria-describedby')).toBe(false)
   })
 
-  it('下载按钮指向 Worker 给出的最新安装包，带预览版标签与放行说明', () => {
+  it('下载按钮指向 Worker 给出的最新安装包，带预览版标签，不再提示放行未公证的包', () => {
     const download = host.querySelector<HTMLAnchorElement>('#download a.btn-solid')
     expect(download?.getAttribute('href')).toBe('/download/macos')
     expect(download?.textContent).toContain('预览版')
-    expect(host.querySelector('#download')?.textContent).toContain('仍要打开')
+    expect(host.querySelector('#download')?.textContent).not.toContain('仍要打开')
     expect(host.querySelector('form')).toBeNull()
     // 卖点里「开源」链到仓库；下载后的退路链到最新 Release
     expect(host.querySelector('.download-offer a.inline-link')?.getAttribute('href')).toBe(
