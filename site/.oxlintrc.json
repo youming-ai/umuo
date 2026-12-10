@@ -11,7 +11,7 @@
   "ignorePatterns": [
     "**/dist/**",
     "**/.void/**",
-    "**/.wrangler/**",
+    "**/.cloudflare/**",
     "**/coverage/**",
     "**/gen/**",
     "**/*.gen.ts"

@@ -26,15 +26,15 @@
     "@cloudflare/workers-types": "^5.20261023.1",
     "@types/bun": "^1.4.4",
     "@types/node": "^24.19.2",
-    "cf": "1.0.0-beta.18",
+    "cf": "^1.0.0",
     "happy-dom": "^20.14.6",
-    "miniflare": "5.20261012.1-beta",
+    "miniflare": "5.20261207.1",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "typescript": "^5.9.3",
     "vite": "^8.3.5",
     "vitest": "^4.1.12",
-    "void": "1.2.1"
+    "void": "1.14.0"
   },
   "engines": {
     "node": ">=24.21.0"

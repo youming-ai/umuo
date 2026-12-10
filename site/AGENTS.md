@@ -22,9 +22,9 @@ Node 需 ≥ 24.21；本机默认版本较低时用 `mise exec node@24 -- bun ru
 `void.config.ts` 是正式 Worker 配置的唯一来源：域名、访问开关和日志均显式声明，改它们会影响部署。
 Void 中间件（`middleware/01.legacy.ts`）把请求全部交给 `worker/src/dispatch.ts`；缓存头与安全头也在那里设。
 正式配置由 `scripts/void-config.test.ts` 检查。
-`cf` 管理 Cloudflare 资源与预构建部署（`scripts/cf-deploy.ts` 转换 Void 构建产物后调 `cf deploy --prebuilt`）；
+`cf` 管理 Cloudflare 资源与预构建部署（`scripts/cf-deploy.ts` 核对 `.cloudflare/output/v1` 后调 `cf deploy --prebuilt`）；
 Vite + Void 负责开发和构建。Worker 没有任何 secret 或变量。
-生成的 `.void-wrangler.jsonc` 和 `.void/` 不提交。
+生成的 `.cloudflare/` 和 `.void/` 不提交。
 
 线上由 Void 构建、`cf` 部署，`main` 上 `site/*` 有改动即经 Workers Builds 自动上线；调整 Workers Builds 或回滚前，
 先读 `docs/VOID-MIGRATION.md`。正式部署、远端验证与回滚只由负责人执行；本地构建、测试和 cf 的 dry-run 可独立运行。
