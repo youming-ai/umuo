@@ -7,8 +7,8 @@ dist/
 dist-ssr/
 *.tsbuildinfo
 
-# Cloudflare 本地运行的状态目录（umuo.app 的 Worker 见 docs/DEPLOY.md）
-.wrangler/
+# Cloudflare 本地构建输出与运行状态目录（umuo.app 的 Worker 见 docs/DEPLOY.md）
+.cloudflare/
 
 # 环境变量（Worker 目前不需要任何 secret；本地若有 .env 也不进 git）
 .env

@@ -33,7 +33,7 @@ bun run dev:worker       # Vite + Void
 bun run verify           # lint、类型、Vitest、官网与 Worker 构建
 ```
 
-构建后的 `dist/ssr/wrangler.json` 和 `.void-wrangler.jsonc` 是 Void / Cloudflare 插件生成物，
+构建后的 `.cloudflare/output/v1` 和 `.void/` 是 Void / Cloudflare 插件生成物，
 不可作为配置来源提交。部署走 `cf deploy --prebuilt`，不用 `void deploy`，所以不产生也不提交 `void.lock.json`。
 静态资源走 Void Worker 后再通过 `ASSETS` 返回：带哈希的 `/assets/*` 由 Worker 改为一年 `immutable`，
 所有响应统一补 `X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy` 等安全头（见 `worker/src/dispatch.ts`）。

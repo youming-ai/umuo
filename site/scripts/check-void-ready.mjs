@@ -6,15 +6,21 @@ import { fileURLToPath } from 'node:url'
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare'
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..')
-const built = JSON.parse(readFileSync(join(site, 'dist/ssr/wrangler.json'), 'utf8'))
+const workerDir = join(site, '.cloudflare/output/v1/workers/default')
+const built = JSON.parse(readFileSync(join(workerDir, 'worker.config.json'), 'utf8'))
+const versionBinding = Object.entries(built.env ?? {}).find(
+  ([, binding]) => binding?.type === 'version-metadata',
+)?.[0]
+assert.ok(versionBinding, 'cf 构建输出缺少 version-metadata 绑定')
+
 const runtime = new Miniflare(
   convertV4MiniflareOptions({
     name: 'umuo-local-ready',
     modules: true,
-    scriptPath: join(site, 'dist/ssr/index.js'),
-    compatibilityDate: built.compatibility_date,
-    compatibilityFlags: built.compatibility_flags,
-    versionMetadata: built.version_metadata.binding,
+    scriptPath: join(workerDir, 'bundle', built.manifest?.mainModule ?? 'index.js'),
+    compatibilityDate: built.compatibilityDate,
+    compatibilityFlags: built.compatibilityFlags,
+    versionMetadata: versionBinding,
   }),
 )
 

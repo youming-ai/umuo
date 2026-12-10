@@ -1,11 +1,11 @@
 /// <reference types="node" />
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { legacyMiddleware } from '../../middleware/01.legacy'
-// Void 运行时里真正包住应用的两层（与构建生成的 .void/entry.ts 一致）。void 锁在 1.2.1，路径稳定。
+// Void 运行时里真正包住应用的两层（与构建生成的 .void/entry.ts 一致）。void 锁在 1.14.0，路径稳定。
 import {
   createAssetFallback,
   createWorkerFetch,
-} from '../../node_modules/void/dist/runtime/routing.mjs'
+} from '../../node_modules/void/dist/runtime/routing/index.mjs'
 import type { Env } from './env'
 import { resetLatestTagCache } from './releases'
 

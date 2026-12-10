@@ -1,91 +1,62 @@
-/** 校验 Void 实际部署构建包含版本就绪信息及配置中指定的正式资源，并验证可转换为 cf 预构建输出。 */
+/** 校验 Void 实际部署构建产出 cf Build Output v1，并核对域名、绑定、访问开关与版本就绪探针。 */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { prepareCfBuildOutput } from 'void/deploy'
 import config from '../void.config'
 
 const site = join(import.meta.dirname, '..')
 const expected = config.cloudflare as Record<string, unknown>
 
-export async function prepareVerifiedCfBuild() {
-  const prepared = await prepareCfBuildOutput(join(site, 'dist/ssr'), { mode: 'production' })
-  assert.ok(prepared, 'Void 构建无法转换为 cf 构建输出；先运行构建')
+export const CF_WORKER_DIR = join(site, '.cloudflare/output/v1/workers/default')
+export const CF_WORKER_CONFIG = join(CF_WORKER_DIR, 'worker.config.json')
 
-  try {
-    const worker = JSON.parse(
-      readFileSync(
-        join(prepared.directory, '.cloudflare/output/v0/workers/default/worker.config.json'),
-        'utf8',
-      ),
-    )
-    const routes = expected.routes as { pattern: string }[] | undefined
-
-    assert.equal(worker.name, expected.name, 'Worker 名称不一致')
-    assert.deepEqual(
-      worker.domains ?? [],
-      routes?.map((route) => route.pattern) ?? [],
-      '域名不一致',
-    )
-    assert.equal(worker.workersDev, expected.workers_dev, 'workers.dev 开关不一致')
-    assert.equal(worker.previewUrls, expected.preview_urls, 'Version URL 开关不一致')
-    assert.equal(
-      worker.compatibilityDate,
-      config.worker?.compatibility_date,
-      'compatibility_date 不一致',
-    )
-    assert.deepEqual(
-      worker.compatibilityFlags,
-      config.worker?.compatibility_flags,
-      'compatibility_flags 不一致',
-    )
-    assert.deepEqual(
-      worker.observability,
-      {
-        enabled: true,
-        logs: { enabled: true, persist: true, invocationLogs: true },
-        traces: { enabled: false },
-      },
-      'observability 不一致',
-    )
-    assert.deepEqual(worker.assets?.runWorkerFirst, ['/**'], 'assets.runWorkerFirst 不一致')
-    assert.equal(worker.env.VERSION_METADATA?.type, 'version-metadata', '版本元数据绑定缺失')
-    assert.equal(worker.env.ASSETS?.type, 'assets', '静态资源绑定缺失')
-    // 没有 KV / R2 与变量：上线通知与安装包都已下线（安装包在 GitHub Releases），绑定只剩这两个
-    assert.deepEqual(
-      Object.keys(worker.env ?? {}).sort(),
-      ['ASSETS', 'VERSION_METADATA'],
-      'cf 构建输出包含未声明的额外绑定',
-    )
-
-    return { prepared, workerName: worker.name as string }
-  } catch (error) {
-    await prepared.dispose()
-    throw error
-  }
-}
-
-if (import.meta.main) {
-  const built = JSON.parse(readFileSync(join(site, 'dist/ssr/wrangler.json'), 'utf8'))
+export function verifyCfBuildOutput() {
+  const worker = JSON.parse(readFileSync(CF_WORKER_CONFIG, 'utf8'))
   const entry = readFileSync(join(site, '.void/entry.ts'), 'utf8')
+  const routes = expected.routes as { pattern: string }[] | undefined
   const version = expected.version_metadata as { binding: string }
 
-  assert.equal(built.name, expected.name, 'Worker 名称不一致')
-  assert.deepEqual(built.routes, expected.routes, '域名不一致')
-  assert.equal(built.workers_dev, expected.workers_dev, 'workers.dev 开关不一致')
-  assert.equal(built.preview_urls, expected.preview_urls, 'Version URL 开关不一致')
-  assert.deepEqual(built.kv_namespaces ?? [], [], '不应再有 KV 绑定')
-  assert.deepEqual(built.r2_buckets ?? [], [], '不应再有 R2 绑定')
-  assert.deepEqual(built.version_metadata, version, '版本元数据绑定缺失')
-  assert.equal(built.assets?.binding, 'ASSETS', '静态资源绑定缺失')
-  assert.deepEqual(built.assets?.run_worker_first, ['/**'], '资源路由与 Void 不一致')
-  assert.deepEqual(built.vars ?? {}, {}, '不应有 Worker 变量')
+  assert.equal(worker.name, expected.name, 'Worker 名称不一致')
+  assert.deepEqual(worker.domains ?? [], routes?.map((route) => route.pattern) ?? [], '域名不一致')
+  assert.equal(worker.workersDev, expected.workers_dev, 'workers.dev 开关不一致')
+  assert.equal(worker.previewUrls, expected.preview_urls, 'Version URL 开关不一致')
+  assert.equal(
+    worker.compatibilityDate,
+    config.worker?.compatibility_date,
+    'compatibility_date 不一致',
+  )
+  assert.deepEqual(
+    worker.compatibilityFlags,
+    config.worker?.compatibility_flags,
+    'compatibility_flags 不一致',
+  )
+  assert.deepEqual(
+    worker.observability,
+    {
+      enabled: true,
+      logs: { enabled: true, persist: true, invocationLogs: true },
+      traces: { enabled: false },
+    },
+    'observability 不一致',
+  )
+  assert.deepEqual(worker.assets?.runWorkerFirst, ['/**'], 'assets.runWorkerFirst 不一致')
+  assert.equal(worker.env?.VERSION_METADATA?.type, 'version-metadata', '版本元数据绑定缺失')
+  assert.equal(worker.env?.ASSETS?.type, 'assets', '静态资源绑定缺失')
+  // 没有 KV / R2 与变量：上线通知与安装包都已下线（安装包在 GitHub Releases），绑定只剩这两个
+  assert.deepEqual(
+    Object.keys(worker.env ?? {}).sort(),
+    ['ASSETS', 'VERSION_METADATA'],
+    'cf 构建输出包含未声明的额外绑定',
+  )
   assert.ok(
     entry.includes(`versionMetadataBinding: ${JSON.stringify(version.binding)}`),
     'Void 就绪探针没有携带版本元数据',
   )
 
-  const { prepared } = await prepareVerifiedCfBuild()
-  await prepared.dispose()
-  console.log('✓ Void 构建已核对绑定、访问开关、cf 预构建转换与版本就绪探针')
+  return { workerName: worker.name as string }
+}
+
+if (import.meta.main) {
+  verifyCfBuildOutput()
+  console.log('✓ Void 构建已核对 cf Build Output v1 绑定、访问开关与版本就绪探针')
 }
