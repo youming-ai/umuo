@@ -522,4 +522,42 @@ struct PanelSessionTests {
         #expect(session.canCopy)
         #expect(!session.canReplace)
     }
+
+    @Test func 新的一次翻译重置原文截断标记() {
+        let session = PanelSession(backend: FakeBackend())
+        session.apply(route: route(1), event: start(1, "第一段很长的原文"))
+        session.sourceTruncated = true
+        session.sourceExpanded = true
+        session.apply(route: route(2), event: start(2, "短原文"))
+        #expect(!session.sourceTruncated)
+        #expect(!session.sourceExpanded)
+    }
+
+    @Test func 流式翻译取消重置回空闲时自动收起浮窗() {
+        let backend = FakeBackend()
+        let session = PanelSession(backend: backend)
+        let cancelled = TranslateEvent.error(message: "请求已取消", details: .init(kind: "cancelled", params: [:]),
+                                             actions: [], needsPermission: false, permission: nil, source: nil)
+
+        session.apply(route: route(1), event: start(1, "Hello"))
+        session.apply(route: route(1), event: .delta(text: "你"))
+        session.escape()
+        #expect(backend.cancelled == 1 && backend.hidden == 0)
+
+        #expect(session.apply(route: route(1), event: cancelled))
+        #expect(session.state.status == .idle)
+        #expect(backend.hidden == 1, "取消回到空白状态后应自动收起，不留空卡片")
+
+        // 已有更新的请求等待接棒时，旧请求的取消不应把浮窗藏掉
+        session.apply(route: route(2), event: start(2, "Second"))
+        session.pendingStart = 3
+        #expect(session.apply(route: route(2), event: cancelled))
+        #expect(session.state.status == .idle)
+        #expect(backend.hidden == 1, "还有更新的请求在等 Start，浮窗应继续显示")
+
+        // 连正在等的请求自己也被取消时再收起
+        #expect(session.apply(route: route(3), event: cancelled))
+        #expect(session.pendingStart == nil)
+        #expect(backend.hidden == 2)
+    }
 }

@@ -120,6 +120,10 @@ final class PanelSession {
         guard model.apply(action) else { return false }
         if let pending = pendingStart, state.requestId >= pending { pendingStart = nil }
         if case let .start(start) = action { started(start) }
+        // 流式翻译被取消并重置回 idle（且没有等待新请求接棒）时自动收起浮窗，避免在屏幕上留一张空白卡片
+        if case .cancelled = action, state.status == .idle, !awaitingStart {
+            backend?.hidePanel()
+        }
         backend?.syncEscape()
         return true
     }
@@ -129,6 +133,7 @@ final class PanelSession {
         draft = start.text
         actionNotice = nil
         sourceExpanded = false
+        sourceTruncated = false
     }
 
     // MARK: - 能做什么（按钮的显示条件）

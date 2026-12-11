@@ -21,6 +21,31 @@ enum StatusClick: Equatable {
     }
 }
 
+/// 菜单栏按钮的视觉与无障碍状态：暂停全局快捷键时图标变暗、悬停提示与读屏值明确标出已暂停。
+struct StatusButtonState: Equatable {
+    let appearsDisabled: Bool
+    let toolTip: String
+    let accessibilityValue: String?
+    let accessibilityHelp: String?
+
+    static func resolve(paused: Bool, t: Translate) -> StatusButtonState {
+        if paused {
+            return StatusButtonState(
+                appearsDisabled: true,
+                toolTip: "umuo — \(t("quick.pause"))",
+                accessibilityValue: t("quick.pause"),
+                accessibilityHelp: t("quick.pausedHint")
+            )
+        }
+        return StatusButtonState(
+            appearsDisabled: false,
+            toolTip: "umuo",
+            accessibilityValue: nil,
+            accessibilityHelp: nil
+        )
+    }
+}
+
 /// 菜单栏图标与菜单。用 `NSStatusItem` 而不是 SwiftUI 的 `MenuBarExtra`：
 /// 后者分不出左右键，做不到「左键开快捷面板、右键出菜单」。
 ///
@@ -51,6 +76,59 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         ("menu.quit", .quit),
     ]
 
+    private nonisolated static let specialMenuKeys: [String: String] = [
+        "Space": " ", "Enter": "\r", "Tab": "\t", "Comma": ",", "Period": ".", "Slash": "/",
+        "Semicolon": ";", "Quote": "'", "BracketLeft": "[", "BracketRight": "]", "Backslash": "\\",
+        "Minus": "-", "Equal": "=", "Backquote": "`",
+    ]
+
+    /// 计算某个动作当前实际生效的快捷键字符串（与 `HotkeyCenter.plan` 同一回落与清空口径）。
+    nonisolated static func effectiveHotkey(for action: HotkeyAction, values: [String: String]) -> String? {
+        guard let row = HotkeyCenter.table.first(where: { $0.action == action }) else { return nil }
+        if let raw = values[row.field] {
+            if HotkeyCenter.isCleared(raw) { return nil }
+            switch parseHotkey(value: raw) {
+            case .doubleTap: return raw
+            case let .combo(combo):
+                if HotkeyCombo.parse(combo) != nil { return combo }
+            }
+        }
+        return row.fallback
+    }
+
+    /// 菜单项可展示的快捷键提示文本（如 `⌥D`、`⇧ ⇧`）；用户清空该快捷键时返回 nil。
+    nonisolated static func hotkeyHint(for action: HotkeyAction, values: [String: String], t: Translate) -> String? {
+        guard let value = effectiveHotkey(for: action, values: values) else { return nil }
+        let parts = HotkeyFormat.parts(value, rightLabel: t("prefs.hotkey.right"))
+        guard !parts.isEmpty else { return nil }
+        if case .doubleTap = parseHotkey(value: value) {
+            return parts.joined(separator: " ")
+        }
+        return parts.joined()
+    }
+
+    /// 将标准单键组合（如 `Alt+D`）映射成 `NSMenuItem` 原生右对齐快捷键显示；连按或功能键返回 nil。
+    nonisolated static func menuKeyEquivalent(for value: String) -> (key: String, modifiers: NSEvent.ModifierFlags)? {
+        guard case let .combo(comboValue) = parseHotkey(value: value),
+              let combo = parseCombo(value: comboValue) else { return nil }
+        var flags: NSEvent.ModifierFlags = []
+        if combo.ctrl { flags.insert(.control) }
+        if combo.alt { flags.insert(.option) }
+        if combo.shift { flags.insert(.shift) }
+        if combo.cmd { flags.insert(.command) }
+        guard !flags.isEmpty else { return nil }
+        let key: String?
+        if combo.code.count == 4, combo.code.hasPrefix("Key"), let ch = combo.code.last {
+            key = String(ch).lowercased()
+        } else if combo.code.count == 6, combo.code.hasPrefix("Digit"), let ch = combo.code.last {
+            key = String(ch)
+        } else {
+            key = specialMenuKeys[combo.code]
+        }
+        guard let key else { return nil }
+        return (key, flags)
+    }
+
     init(app: AppModel) {
         self.app = app
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -62,7 +140,6 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
             button.target = self
             button.action = #selector(clicked(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-            button.toolTip = "umuo"
             button.setAccessibilityLabel("umuo")
         }
         let image = TrayIcon.url.flatMap(NSImage.init(contentsOf:))
@@ -72,9 +149,21 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
         image?.size = NSSize(width: 20, height: 20)
         image?.isTemplate = true
         item.button?.image = image
+        syncPauseState()
+    }
+
+    /// 按当前暂停状态与界面语言同步菜单栏按钮的灰显、悬停提示与无障碍状态。
+    func syncPauseState() {
+        guard let button = item.button else { return }
+        let state = StatusButtonState.resolve(paused: app.hotkeys.paused, t: app.t)
+        button.appearsDisabled = state.appearsDisabled
+        button.toolTip = state.toolTip
+        button.setAccessibilityValue(state.accessibilityValue)
+        button.setAccessibilityHelp(state.accessibilityHelp)
     }
 
     @objc private func clicked(_ sender: NSStatusBarButton) {
+        syncPauseState()
         let event = NSApp.currentEvent
         switch StatusClick.route(type: event?.type, modifiers: event?.modifierFlags ?? []) {
         case .quickPanel:
@@ -92,28 +181,65 @@ final class StatusBarController: NSObject, NSMenuItemValidation {
 
     func makeMenu(t: Translate) -> NSMenu {
         let menu = NSMenu()
+        let hotkeys = app.hotkeyValues
+        let paused = app.hotkeys.paused
         for (index, entry) in Self.entries.enumerated() {
             guard let entry else {
                 menu.addItem(.separator())
+                let pauseItem = NSMenuItem(title: t("quick.pause"), action: #selector(togglePause), keyEquivalent: "")
+                pauseItem.target = self
+                pauseItem.state = paused ? .on : .off
+                pauseItem.toolTip = paused ? t("quick.pausedHint") : nil
+                menu.addItem(pauseItem)
+                menu.addItem(.separator())
                 continue
             }
-            let menuItem = NSMenuItem(title: t(entry.key), action: #selector(choose(_:)), keyEquivalent: "")
+            var title = t(entry.key)
+            var keyEquivalent = ""
+            var modifiers: NSEvent.ModifierFlags = [.command]
+            var toolTip: String?
+            switch entry.entry {
+            case let .action(action):
+                if let value = Self.effectiveHotkey(for: action, values: hotkeys),
+                   let hint = Self.hotkeyHint(for: action, values: hotkeys, t: t)
+                {
+                    toolTip = hint
+                    if let native = Self.menuKeyEquivalent(for: value) {
+                        keyEquivalent = native.key
+                        modifiers = native.modifiers
+                    } else {
+                        title = "\(title) (\(hint))"
+                    }
+                }
+            case .settings:
+                keyEquivalent = ","
+            case .quit:
+                keyEquivalent = "q"
+            default:
+                break
+            }
+            let menuItem = NSMenuItem(title: title, action: #selector(choose(_:)), keyEquivalent: keyEquivalent)
+            if !keyEquivalent.isEmpty { menuItem.keyEquivalentModifierMask = modifiers }
+            menuItem.toolTip = toolTip
             menuItem.target = self
             menuItem.representedObject = index
-            switch entry.entry {
-            case .settings: menuItem.keyEquivalent = ","
-            case .quit: menuItem.keyEquivalent = "q"
-            default: break
-            }
             menu.addItem(menuItem)
         }
         return menu
     }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(togglePause) {
+            menuItem.state = app.hotkeys.paused ? .on : .off
+            return true
+        }
         guard let index = menuItem.representedObject as? Int,
               Self.entries[index]?.entry == .checkUpdates else { return true }
         return app.updater.canCheckForUpdates
+    }
+
+    @objc private func togglePause() {
+        app.setHotkeysPaused(!app.hotkeys.paused)
     }
 
     @objc private func choose(_ sender: NSMenuItem) {

@@ -7,10 +7,17 @@ struct ComposeView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Bindable var session: ComposeSession
+    /// 出错需要调整模型 / Key 时打开设置窗。
+    var onOpenSettings: (() -> Void)?
 
     private var t: Translate { session.t }
     private var state: PanelState { session.state }
     private var secondaryText: Color { CoffeeColor.secondaryText(in: scheme, contrast: contrast) }
+
+    /// 出错块里是否提供「打开模型设置」（与翻译浮窗保持一致）。
+    static func offersModelSettings(for state: PanelState) -> Bool {
+        state.errorActions.contains(.openModelSettings)
+    }
 
     /// 译文完成或出错播报的触发键：带上请求号与错误文本，连续出错或首次即出错也会触发播报。
     private struct ResultAnnouncement: Equatable {
@@ -48,9 +55,11 @@ struct ComposeView: View {
                 : next.status == .error ? next.error : nil
             if let text, !text.isEmpty { AccessibilityNotification.Announcement(text).post() }
         }
-        // 复制 / 粘贴结果与提交失败主动播报（撰写窗可能已收起，提示条不在视野里）
+        // 提交失败留在撰写窗里时主动播报（成功提交已收起窗口，由 ComposeController 直接播报，免得静默或重复播报）
         .onChange(of: session.notice, initial: true) { _, notice in
-            if let notice, !notice.isEmpty { AccessibilityNotification.Announcement(notice).post() }
+            guard let notice, !notice.isEmpty,
+                  notice != t("compose.copied"), notice != t("compose.copiedPasted") else { return }
+            AccessibilityNotification.Announcement(notice).post()
         }
     }
 
@@ -158,8 +167,15 @@ struct ComposeView: View {
     private func errorBlock(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             ErrorLine(message: message)
-            PanelButton(t("compose.retry"), bordered: true) {
-                session.retry()
+            HStack(spacing: 4) {
+                PanelButton(t("compose.retry"), bordered: true) {
+                    session.retry()
+                }
+                if Self.offersModelSettings(for: state) {
+                    PanelButton(t("panel.actionOpenModelSettings"), bordered: true) {
+                        onOpenSettings?()
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -193,27 +209,27 @@ struct ComposeView: View {
         Toggle(t("compose.autoTranslate"), isOn: $session.autoTranslate)
             .toggleStyle(.checkbox).font(.callout).fixedSize()
         if !session.autoTranslate {
-            PanelButton(t("compose.translate"), bordered: true, prominent: !session.settled) { session.translateNow() }
+            PanelButton(t("compose.translate"), bordered: true, prominent: !session.settled,
+                        help: "\(t("compose.translate")) (⌘T)") { session.translateNow() }
                 .accessibilityIdentifier("compose.translate")
                 .floatingControl("compose.translate")
                 .disabled(session.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .help("\(t("compose.translate")) (⌘T)")
         }
     }
 
     private var submitActions: some View {
         HStack(spacing: 8) {
-            PanelButton(t("compose.copyPaste"), bordered: true) { session.commit(paste: true) }
+            PanelButton(t("compose.copyPaste"), bordered: true,
+                        help: "\(t("compose.copyPaste")) (⌘⇧↵)") { session.commit(paste: true) }
                 .accessibilityIdentifier("compose.copyPaste")
                 .floatingControl("compose.copyPaste")
                 .disabled(!session.canPaste)
-                .help("\(t("compose.copyPaste")) (⌘⇧↵)")
             PanelButton(t("compose.copy"), systemImage: "doc.on.doc", iconOnly: false, bordered: true,
-                        prominent: session.settled) { session.commit(paste: false) }
+                        prominent: session.settled,
+                        help: "\(t("compose.copy")) (⌘↵)") { session.commit(paste: false) }
                 .accessibilityIdentifier("compose.copy")
                 .floatingControl("compose.copy")
                 .disabled(!session.settled)
-                .help("\(t("compose.copy")) (⌘↵)")
         }
         .fixedSize()
     }

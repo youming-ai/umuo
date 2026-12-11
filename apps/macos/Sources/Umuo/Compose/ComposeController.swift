@@ -14,12 +14,21 @@ final class ComposeController: ComposeBackend {
     let session = ComposeSession()
     unowned let app: AppModel
     private var monitor: Any?
+    /// 提交后窗口已收起，SwiftUI 视图不再收到提示变化；直接发读屏播报（测试可替换）。
+    var announce: (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
+    /// 写入剪贴板的实现（测试可注入，不碰真实系统剪贴板）。
+    var copyClipboard: @Sendable (String) -> UserText? = { Pasteboard.copy($0) }
 
-    private lazy var window: ComposeWindow = {
-        let window = ComposeWindow(rootView: ComposeView(session: session))
-        installKeyMonitor(window)
-        return window
-    }()
+    private var _window: ComposeWindow?
+    private var window: ComposeWindow {
+        if let _window { return _window }
+        let created = ComposeWindow(rootView: ComposeView(session: session, onOpenSettings: { [weak self] in
+            self?.openSettings()
+        }))
+        installKeyMonitor(created)
+        _window = created
+        return created
+    }
 
     init(app: AppModel) {
         self.app = app
@@ -30,7 +39,7 @@ final class ComposeController: ComposeBackend {
 
     /// ⌥A 与菜单栏共用：可见就收起，不可见就居中唤出并聚焦。
     func toggle() {
-        if window.isVisible { return hideCompose() }
+        if _window?.isVisible == true { return hideCompose() }
         present(sourceOwner: nil)
     }
 
@@ -65,7 +74,7 @@ final class ComposeController: ComposeBackend {
     }
 
     func hideCompose() {
-        window.orderOut(nil)
+        _window?.orderOut(nil)
     }
 
     /// 界面语言跟设置走，每次唤出时重读（与浮窗同一个 `AppModel.locale`）。
@@ -123,7 +132,9 @@ final class ComposeController: ComposeBackend {
         app.speech.speak(trimmed, language: detectLanguage(text: trimmed))
     }
 
-    /// 提交：⌘↩ 写剪贴板后收起；⌘⇧↩ 收起后切回原来的应用、确认它确实在前台再受控粘贴
+    func openSettings() { app.openSettings() }
+
+    /// 提交：⌘↩ 写剪贴板后收起并播报；⌘⇧↩ 收起后切回原来的应用、确认它确实在前台再受控粘贴
     /// （粘完恢复用户原来的剪贴板）。确认不了（从 umuo 自己的窗口唤出、原应用已退出、没有辅助功能权限）
     /// 就只留在剪贴板里，并用浮窗说一声——撰写窗已经收起，它自己的提示没人看得见。
     func commit(_ text: String, paste: Bool, owner: String?) async -> (delivered: Bool, notice: String?) {
@@ -131,14 +142,20 @@ final class ComposeController: ComposeBackend {
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return (false, t(ComposeRules.emptyText)) }
         guard paste else {
             // 拿剪贴板互斥锁：⌘C 取词降级的事务可能正在另一个线程上跑，不在主线程上等
-            if let failure = await Task.detached(operation: { Pasteboard.copy(text) }).value { return (false, t(failure)) }
+            let copyClipboard = copyClipboard
+            if let failure = await Task.detached(operation: { copyClipboard(text) }).value { return (false, t(failure)) }
             hideCompose()
+            announce(t("compose.copied"))
             return (true, nil)
         }
         hideCompose()
         let result = await Task.detached { Self.pasteBack(text, owner: owner) }.value
         let notice = result.notice.map { t($0) }
-        if let notice { app.panel?.showNotice(notice, permission: nil) }
+        if let notice {
+            app.panel?.showNotice(notice, permission: nil)
+        } else if result.delivered {
+            announce(t("compose.copiedPasted"))
+        }
         return (result.delivered, notice)
     }
 

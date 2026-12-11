@@ -11,6 +11,11 @@ import SwiftUI
 ///   全局快捷键随之恢复（`HotkeyCenter.setRecording`）。
 @MainActor
 final class SettingsWindowController: NSObject, NSWindowDelegate {
+    /// 详情区最小宽度（德语 / 法语等较长文案在 560pt 下右侧控件容易挤占左侧说明）。
+    static let detailMinWidth: CGFloat = 640
+    static let minContentSize = NSSize(width: 840, height: SettingsPaneController.paneSize.height)
+    static let defaultContentSize = NSSize(width: 880, height: 600)
+
     unowned let app: AppModel
     private var window: NSWindow?
     private var model: SettingsModel?
@@ -33,7 +38,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         if reopening {
             // 换一套新的分区视图：文本框草稿、滚动位置都从头开始；窗口大小保持用户上次调的
             let frame = window.frame
-            window.contentViewController = SettingsPaneController(model: model, updater: app.updater)
+            window.contentViewController = makePaneController(model)
             window.setFrame(frame, display: false)
         }
         NSApp.activate(ignoringOtherApps: true)
@@ -61,15 +66,26 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         return model
     }
 
+    private func makePaneController(_ model: SettingsModel) -> SettingsPaneController {
+        let controller = SettingsPaneController(model: model, updater: app.updater)
+        _ = controller.view
+        if controller.splitViewItems.count > 1 {
+            controller.splitViewItems[1].minimumThickness = Self.detailMinWidth
+        }
+        return controller
+    }
+
     private func makeWindow(_ model: SettingsModel) -> NSWindow {
         // 原生侧栏导航，窗口标题跟随当前分区。
-        let window = NSWindow(contentViewController: SettingsPaneController(model: model, updater: app.updater))
+        let window = NSWindow(contentViewController: makePaneController(model))
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-        window.contentMinSize = SettingsPaneController.paneSize
-        window.setContentSize(NSSize(width: 820, height: 600))
+        window.contentMinSize = Self.minContentSize
+        window.setContentSize(Self.defaultContentSize)
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.center()
+        // 记住上次的位置与大小：系统窗口的习惯
+        window.setFrameAutosaveName("Settings")
         self.window = window
         installKeyMonitor(window)
         return window

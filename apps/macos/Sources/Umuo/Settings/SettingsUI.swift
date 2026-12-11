@@ -198,7 +198,7 @@ struct DraftField: NSViewRepresentable {
             scroll.borderType = .bezelBorder
             let text = scroll.documentView as! NSTextView
             text.isRichText = false
-            text.font = .systemFont(ofSize: NSFont.systemFontSize)
+            text.font = NSFont.preferredFont(forTextStyle: .body)
             text.isAutomaticQuoteSubstitutionEnabled = false
             text.isAutomaticDashSubstitutionEnabled = false
             text.isAutomaticSpellingCorrectionEnabled = false
@@ -222,15 +222,24 @@ struct DraftField: NSViewRepresentable {
         field.delegate = context.coordinator
         field.lineBreakMode = .byTruncatingTail
         field.usesSingleLineMode = true
-        field.font = .systemFont(ofSize: NSFont.systemFontSize)
+        field.font = NSFont.preferredFont(forTextStyle: .body)
         field.setAccessibilityLabel(label)
         return field
     }
 
     func updateNSView(_ view: NSView, context: Context) {
-        // 切换界面语言后标签要跟着变，否则 VoiceOver 一直读创建时的语言
-        if let scroll = view as? NSScrollView { scroll.documentView?.setAccessibilityLabel(label) } else {
+        // 切换界面语言或动态字体后，标签、占位提示与字号都要立刻同步，不依赖外部值是否变化
+        if let scroll = view as? NSScrollView {
+            scroll.documentView?.setAccessibilityLabel(label)
+            if let text = scroll.documentView as? NSTextView {
+                text.font = NSFont.preferredFont(forTextStyle: .body)
+            }
+        } else {
             view.setAccessibilityLabel(label)
+            if let field = view as? NSTextField {
+                field.placeholderString = placeholder
+                field.font = NSFont.preferredFont(forTextStyle: .body)
+            }
         }
         let previous = context.coordinator.parent.suggestions
         context.coordinator.parent = self
@@ -240,7 +249,6 @@ struct DraftField: NSViewRepresentable {
         }
         guard context.coordinator.shown != value else { return }
         if let field = view as? NSTextField {
-            field.placeholderString = placeholder
             guard field.currentEditor() == nil else { return }
             field.stringValue = value
         } else if let scroll = view as? NSScrollView, let text = scroll.documentView as? NSTextView {

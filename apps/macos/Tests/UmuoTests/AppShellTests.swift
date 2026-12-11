@@ -1,3 +1,4 @@
+import AppKit
 import Testing
 import UmuoCore
 @testable import Umuo
@@ -87,5 +88,56 @@ struct AppShellTests {
         #expect(object?["theme"]?.stringValue == "dark")
         #expect(object.map(JSONValue.json).flatMap(JSONValue.object(json:)) == object)
         #expect(JSONValue.object(json: "[1]") == nil)
+    }
+
+    @Test func 暂停状态同步菜单栏按钮视觉与无障碍提示() {
+        let zh = Translate(locale: .zhCN)
+        let active = StatusButtonState.resolve(paused: false, t: zh)
+        #expect(!active.appearsDisabled)
+        #expect(active.toolTip == "umuo")
+        #expect(active.accessibilityValue == nil && active.accessibilityHelp == nil)
+
+        let pausedZh = StatusButtonState.resolve(paused: true, t: zh)
+        #expect(pausedZh.appearsDisabled)
+        #expect(pausedZh.toolTip == "umuo — \(zh("quick.pause"))")
+        #expect(pausedZh.accessibilityValue == zh("quick.pause"))
+        #expect(pausedZh.accessibilityHelp == zh("quick.pausedHint"))
+
+        let en = Translate(locale: .en)
+        let pausedEn = StatusButtonState.resolve(paused: true, t: en)
+        #expect(pausedEn.appearsDisabled)
+        #expect(pausedEn.toolTip == "umuo — \(en("quick.pause"))")
+        #expect(pausedEn.accessibilityValue == en("quick.pause"))
+        #expect(pausedEn.accessibilityHelp == en("quick.pausedHint"))
+
+        let model = AppModel(arguments: [], bundleIdentifier: nil)
+        model.setHotkeysPaused(true)
+        #expect(model.hotkeys.paused)
+        model.setHotkeysPaused(false)
+        #expect(!model.hotkeys.paused)
+    }
+
+    @Test func 菜单栏动作项按当前配置生成快捷键提示与等效键() {
+        let t = Translate(locale: .zhCN)
+        let values = [
+            "selectionHotkey": "Alt+D",
+            "silentReplaceHotkey": "Shift Shift",
+            "composeHotkey": "Cmd+Shift+K",
+            "ocrHotkey": "  ",
+        ]
+        #expect(StatusBarController.hotkeyHint(for: .selection, values: values, t: t) == "⌥D")
+        #expect(StatusBarController.hotkeyHint(for: .silentReplace, values: values, t: t) == "⇧ ⇧")
+        #expect(StatusBarController.hotkeyHint(for: .compose, values: values, t: t) == "⌘⇧K")
+        #expect(StatusBarController.hotkeyHint(for: .ocr, values: values, t: t) == nil)
+
+        let selectionKey = StatusBarController.menuKeyEquivalent(for: "Alt+D")
+        #expect(selectionKey?.key == "d" && selectionKey?.modifiers == [.option])
+        let composeKey = StatusBarController.menuKeyEquivalent(for: "Cmd+Shift+K")
+        #expect(composeKey?.key == "k" && composeKey?.modifiers == [.command, .shift])
+        #expect(StatusBarController.menuKeyEquivalent(for: "Shift Shift") == nil)
+
+        let model = AppModel(arguments: [], bundleIdentifier: nil)
+        model.settingsApplied(settingsJson: #"{"composeHotkey":"Cmd+Shift+K"}"#, hotkeysChanged: true)
+        #expect(model.hotkeyValues["composeHotkey"] == "Cmd+Shift+K")
     }
 }

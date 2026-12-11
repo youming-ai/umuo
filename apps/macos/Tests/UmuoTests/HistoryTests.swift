@@ -66,14 +66,40 @@ struct HistoryMetaTests {
             #expect(meta.hasSuffix("tokens"))
         }
     }
+
+    @Test func token单位按界面语言本地化() {
+        #expect(HistoryFormat.recordMeta(record, Translate(locale: .ko)).contains("100 → 40 토큰"))
+        #expect(HistoryFormat.recordMeta(record, Translate(locale: .de)).contains("100 → 40 Tokens"))
+        #expect(HistoryFormat.recordMeta(record, Translate(locale: .vi)).contains("100 → 40 token"))
+    }
 }
 
 
-@Suite("历史：空列表")
+@Suite("历史：空列表与长译文判定")
 struct HistoryEmptyTextTests {
     @Test func 空列表区分没搜到与没记录() {
         #expect(HistoryFormat.emptyText(query: "  ", t) == t("history.emptyNoRecords"))
         #expect(HistoryFormat.emptyText(query: "foo", t) == t("history.emptyNoMatch"))
+    }
+
+    @Test func 覆盖态区分加载中_错误态与真正空态且空白搜索词用时钟图标() {
+        #expect(HistoryFormat.overlayState(recordsEmpty: false, hasLoaded: true, status: nil, query: "", t) == .none)
+        #expect(HistoryFormat.overlayState(recordsEmpty: true, hasLoaded: false, status: nil, query: "", t) == .loading)
+        #expect(HistoryFormat.overlayState(recordsEmpty: true, hasLoaded: false, status: "历史不可用：数据库坏了",
+                                           query: "", t) == .none)
+        #expect(HistoryFormat.overlayState(recordsEmpty: true, hasLoaded: true, status: "已清除 1 条",
+                                           query: "", t) == .none)
+        #expect(HistoryFormat.overlayState(recordsEmpty: true, hasLoaded: true, status: nil, query: "   ", t)
+            == .empty(text: t("history.emptyNoRecords"), systemImage: "clock"))
+        #expect(HistoryFormat.overlayState(recordsEmpty: true, hasLoaded: true, status: nil, query: "foo", t)
+            == .empty(text: t("history.emptyNoMatch"), systemImage: "magnifyingglass"))
+    }
+
+    @Test func 长译文阈值识别超长文本与多行文本() {
+        #expect(!HistoryFormat.isLongTranslation("短译文"))
+        #expect(!HistoryFormat.isLongTranslation("a\nb\nc\nd"))
+        #expect(HistoryFormat.isLongTranslation(String(repeating: "译", count: 221)))
+        #expect(HistoryFormat.isLongTranslation("1\n2\n3\n4\n5\n6"))
     }
 }
 
@@ -93,6 +119,7 @@ private final class FakeHistory: HistoryBackend {
     var deleted: [Int64] = []
     var cleared = 0
     var copied: [String] = []
+    var copyFailure: String?
     var composed: [(String, String)] = []
     var privacy = false
     var limits: [UInt32] = []
@@ -131,7 +158,7 @@ private final class FakeHistory: HistoryBackend {
 
     func copy(_ text: String) async -> String? {
         copied.append(text)
-        return nil
+        return copyFailure
     }
 
     func openCompose(text: String, translation: String) throws { composed.append((text, translation)) }
@@ -366,5 +393,57 @@ struct HistoryModelTests {
         let model = HistoryModel(backend: backend, sleep: instant)
         await model.reload()
         #expect(model.privacyMode)
+    }
+
+    @Test func 首次加载完成前hasLoaded为假_失败保持假_成功后置真() async {
+        let backend = FakeHistory()
+        backend.fail = true
+        let model = HistoryModel(backend: backend, sleep: instant)
+        model.t = t
+        #expect(!model.hasLoaded)
+        await model.reload()
+        #expect(!model.hasLoaded)
+        #expect(model.status != nil)
+
+        backend.fail = false
+        await model.reload()
+        #expect(model.hasLoaded)
+        #expect(model.status == nil)
+    }
+
+    @Test func 长译文展开状态可切换并在重载后清理消失的记录() async {
+        let backend = FakeHistory()
+        let model = HistoryModel(backend: backend, sleep: instant)
+        await model.reload()
+        #expect(!model.isExpanded(1))
+        model.toggleExpanded(1)
+        #expect(model.isExpanded(1))
+        model.toggleExpanded(1)
+        #expect(!model.isExpanded(1))
+
+        model.toggleExpanded(1)
+        backend.rows = [with { $0.id = 2 }]
+        await model.reload()
+        #expect(!model.isExpanded(1))
+    }
+
+    @Test func 复制选中记录触发视觉与播报反馈并在延时后自动恢复() async {
+        let backend = FakeHistory()
+        let model = HistoryModel(backend: backend, sleep: instant)
+        await model.reload()
+        model.selection = 1
+
+        await model.copySelected()
+        #expect(backend.copied == ["你好"])
+        #expect(model.copiedRecordId == 1)
+        #expect(model.copyAnnouncementCount == 1)
+        // instant sleep 下的恢复任务在让出一次主线程后清除视觉标记
+        for _ in 0 ..< 10 where model.copiedRecordId != nil { await Task.yield() }
+        #expect(model.copiedRecordId == nil)
+
+        backend.copyFailure = "剪贴板忙"
+        await model.copySelected()
+        #expect(model.status == "剪贴板忙")
+        #expect(model.copyAnnouncementCount == 1)
     }
 }

@@ -49,6 +49,10 @@ final class AppModel {
     @ObservationIgnored private(set) var statusBar: StatusBarController?
     /// 语音输入（按住录音、松开后转写并翻译，交付到录音开始时的输入框）。`start()` 里才建，理由同 `panel`。
     @ObservationIgnored private(set) var voice: VoiceController?
+    /// 最近生效的快捷键配置，供菜单栏右键菜单展示提示。
+    @ObservationIgnored private(set) var hotkeyValues: [String: String] = HotkeyCenter.values(settingsJson: defaultSettingsJson())
+    /// 监听快捷面板里的暂停开关变化，让菜单栏图标即时变暗 / 恢复。
+    @ObservationIgnored private var pauseObservation: Task<Void, Never>?
     /// `umuo://` 链接（PopClip 扩展）。
     @ObservationIgnored private lazy var externalURLs = ExternalURLReceiver { [unowned self] in self.handle($0) }
     /// 冷启动时链接先于 Engine 打开到达：存下文本，`opened` 之后再翻。
@@ -99,6 +103,7 @@ final class AppModel {
         onboarding = OnboardingWindowController(app: self)
         quick = QuickPanelController(app: self)
         statusBar = StatusBarController(app: self)
+        observeQuickPause()
         startVoice()
         // 浮窗以外的 umuo 窗口成为 key 时，浮窗把 Esc 交还给它
         escape.followKeyWindow { !($0 is PanelWindow) }
@@ -143,7 +148,10 @@ final class AppModel {
             // 读缓存：按下语音键在主线程上，同步问内核会等设置锁（保存设置时它跨磁盘读写）
             recorder: SystemVoiceRecorder(inputDevice: { [weak self] in self?.voiceInputDevice ?? "" }), transcriber: transcriber, models: models, files: files,
             maxRecordingMs: info.maxRecordingMs,
-            copyText: { text in await Task.detached { Pasteboard.copy(text) }.value?.key }
+            copyText: { [weak self] text in
+                let t = self?.t ?? Translate(locale: .source)
+                return await Task.detached { Pasteboard.copy(text) }.value.map { t($0) }
+            }
         )
         let panel = VoicePanelController(model: controller.overlay, escape: escape)
         panel.locale = { [weak self] in self?.locale ?? .source }
@@ -154,6 +162,12 @@ final class AppModel {
         controller.deliverer = FocusedFieldDelivery()
         controller.overlay.setHotkeys([:])
         controller.overlay.onOpenMicSettings = { NSWorkspace.shared.open(MicrophoneAccess.settingsURL) }
+        controller.overlay.onOpenAccessibilitySettings = {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(PermissionKind.accessibility.settingsPane)") {
+                NSWorkspace.shared.open(url)
+            }
+        }
+        controller.overlay.onOpenModelSettings = { [weak self] in self?.openSettings() }
         hotkeys.voice = (press: { controller.press() }, release: { controller.release() },
                          cancel: { controller.cancelIfHolding() })
         voice = controller
@@ -168,8 +182,10 @@ final class AppModel {
             if let settingsJson {
                 applyLocale(settingsJson)
                 voiceInputDevice = Self.voiceInputDevice(settingsJson: settingsJson)
-                voice?.overlay.setHotkeys(HotkeyCenter.values(settingsJson: settingsJson))
-                registerHotkeys(HotkeyCenter.values(settingsJson: settingsJson))
+                let values = HotkeyCenter.values(settingsJson: settingsJson)
+                hotkeyValues = values
+                voice?.overlay.setHotkeys(values)
+                registerHotkeys(values)
             }
             settingsWindow?.engineReady()
             history?.engineReady()
@@ -198,7 +214,9 @@ final class AppModel {
     /// settings.json 只由 Rust 读写）。各入口发现没有 Engine 时会说明原因（划词 / 原地替换 / 截图弹浮窗提示 `engineStatus`，
     /// 撰写窗与语音在发请求时报同一句话）。
     private func registerHotkeysWithoutEngine() {
-        registerHotkeys(HotkeyCenter.values(settingsJson: defaultSettingsJson()))
+        let values = HotkeyCenter.values(settingsJson: defaultSettingsJson())
+        hotkeyValues = values
+        registerHotkeys(values)
     }
 
     /// 保存设置之后（设置窗、导入配置）：界面语言与主题当场跟上，快捷键变了就当场重注册，不用重启。
@@ -208,16 +226,44 @@ final class AppModel {
         voiceInputDevice = Self.voiceInputDevice(settingsJson: settingsJson)
         ThemeChoice.apply(settingsJson: settingsJson)
         if hotkeysChanged {
-            voice?.overlay.setHotkeys(HotkeyCenter.values(settingsJson: settingsJson))
+            let values = HotkeyCenter.values(settingsJson: settingsJson)
+            hotkeyValues = values
+            voice?.overlay.setHotkeys(values)
         }
         guard hotkeysChanged, registersHotkeys else { return }
-        hotkeys.reregister(HotkeyCenter.values(settingsJson: settingsJson))
+        hotkeys.reregister(hotkeyValues)
     }
 
     private func applyLocale(_ settingsJson: String) {
         let resolved = AppLocale.resolve(settingsJson: settingsJson)
         locale = resolved
         hostLocale.withLock { $0 = resolved }
+        statusBar?.syncPauseState()
+    }
+
+    /// 切换全局快捷键暂停状态，并同步菜单栏图标的视觉与无障碍提示。
+    func setHotkeysPaused(_ paused: Bool) {
+        hotkeys.paused = paused
+        statusBar?.syncPauseState()
+    }
+
+    /// 快捷面板直接写 `hotkeys.paused` 并更新 `quick.model.paused`：监听它让菜单栏图标即时变暗 / 恢复。
+    private func observeQuickPause() {
+        guard quick != nil else { return }
+        pauseObservation?.cancel()
+        pauseObservation = Task { [weak self] in
+            while !Task.isCancelled, self?.quick != nil {
+                await withCheckedContinuation { continuation in
+                    withObservationTracking {
+                        guard let self, let quick = self.quick else { return }
+                        _ = quick.model.paused
+                    } onChange: {
+                        continuation.resume()
+                    }
+                }
+                self?.statusBar?.syncPauseState()
+            }
+        }
     }
 
     /// 快捷键与菜单栏共用的核心功能入口。窗口还没建（`swift test` 里的 AppModel）时什么都不做。
@@ -279,6 +325,8 @@ final class AppModel {
 
     /// 退出前注销全部快捷键。
     func stop() {
+        pauseObservation?.cancel()
+        pauseObservation = nil
         if registersHotkeys { hotkeys.unregisterAll() }
     }
 }

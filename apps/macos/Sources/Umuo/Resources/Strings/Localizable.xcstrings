@@ -2655,61 +2655,120 @@
       },
       "comment": "placeholders: count"
     },
+    "history.collapse": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收合"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapse"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "折りたたむ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "접기"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réduire"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einklappen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraer"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thu gọn"
+          }
+        }
+      }
+    },
     "history.confirmClear": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "确定清空全部翻译历史？收藏不受影响。"
+            "value": "确定清空全部翻译历史？清空后无法恢复。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "確定清空全部翻譯歷史？收藏不受影響。"
+            "value": "確定清空全部翻譯歷史？清空後無法復原。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear all translation history? Saved items are not affected."
+            "value": "Clear all translation history? This can't be undone."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "翻訳履歴をすべて消去しますか？保存した項目は残ります。"
+            "value": "翻訳履歴をすべて消去しますか？元に戻せません。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "번역 기록을 모두 지울까요? 즐겨찾기는 영향을 받지 않습니다."
+            "value": "번역 기록을 모두 지울까요? 삭제하면 복구할 수 없습니다."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effacer tout l’historique des traductions ? Les favoris ne sont pas touchés."
+            "value": "Effacer tout l’historique des traductions ? Action irréversible."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gesamten Übersetzungsverlauf löschen? Favoriten bleiben erhalten."
+            "value": "Gesamten Übersetzungsverlauf löschen? Das lässt sich nicht widerrufen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Borrar todo el historial de traducciones? Los elementos guardados no se ven afectados."
+            "value": "¿Borrar todo el historial de traducciones? No se puede deshacer."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xóa toàn bộ lịch sử dịch? Các mục đã lưu không bị ảnh hưởng."
+            "value": "Xóa toàn bộ lịch sử dịch? Không thể hoàn tác."
           }
         }
       }
@@ -3123,6 +3182,65 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa có mục nào. Các bản dịch của bạn sẽ hiện ở đây."
+          }
+        }
+      }
+    },
+    "history.expand": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展開"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展開"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "펼치기"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Développer"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erweitern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expandir"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở rộng"
           }
         }
       }
@@ -3776,6 +3894,66 @@
         }
       },
       "comment": "placeholders: count"
+    },
+    "history.tokens": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@ tokens"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@ tokens"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@ tokens"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@ tokens"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@ 토큰"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@ tokens"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@ Tokens"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@ tokens"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@ token"
+          }
+        }
+      },
+      "comment": "placeholders: input, output"
     },
     "history.unavailable": {
       "extractionState": "manual",
@@ -14188,6 +14366,65 @@
         }
       }
     },
+    "prefs.engine.ollamaCloud": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云端"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウド"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클라우드"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nube"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đám mây"
+          }
+        }
+      }
+    },
     "prefs.engine.ollamaLocal": {
       "extractionState": "manual",
       "localizations": {
@@ -17683,6 +17920,65 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang ghi…"
+          }
+        }
+      }
+    },
+    "prefs.hotkey.recordingVoice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按下 Fn、右 ⌘ 或组合键用于按住说话（不支持连按修饰键；Esc 取消）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按下 Fn、右 ⌘ 或組合鍵用於按住說話（不支援連按修飾鍵；Esc 取消）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Fn, Right ⌘, or a key combo to hold to speak (double-tap modifier not supported; Esc to cancel)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長押しで話すキーとして Fn、右 ⌘、または組み合わせを押してください（修飾キーの 2 回押し不可、Esc でキャンセル）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "길게 눌러 말하기에 쓸 Fn, 오른쪽 ⌘ 또는 키 조합을 누르세요(보조 키 두 번 누르기 불가, Esc 취소)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyez sur Fn, ⌘ droite ou une combinaison pour maintenir et parler (double appui non pris en charge ; Esc pour annuler)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fn, rechte ⌘ oder eine Kombination zum Halten beim Sprechen drücken (Doppeltippen nicht unterstützt; Esc bricht ab)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsa Fn, ⌘ derecha o una combinación para mantener y hablar (no se admite doble pulsación; Esc para cancelar)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhấn Fn, ⌘ phải hoặc tổ hợp phím để giữ khi nói (không hỗ trợ nhấn đúp phím bổ trợ; Esc để hủy)"
           }
         }
       }

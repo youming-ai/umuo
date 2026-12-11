@@ -24,7 +24,8 @@ struct OnboardingView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
-        .frame(width: OnboardingWindowController.size.width, height: OnboardingWindowController.size.height)
+        .frame(minWidth: OnboardingWindowController.minSize.width, maxWidth: .infinity,
+               minHeight: OnboardingWindowController.minSize.height, maxHeight: .infinity)
     }
 
     // MARK: - 页头与页脚
@@ -37,17 +38,25 @@ struct OnboardingView: View {
             Text(t("onboarding.progress", ["step": "\(model.step.index + 1)", "total": "\(progress.total)",
                                            "done": "\(progress.done)"]))
                 .font(.callout).foregroundStyle(Color.secondary)
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 ForEach(OnboardingStep.allCases, id: \.self) { step in
                     let current = step == model.step
                     let satisfied = step.isSatisfied(state)
-                    Label(t(step.titleKey), systemImage: satisfied ? "checkmark.circle.fill" : "circle")
-                        .font(current ? .subheadline.weight(.semibold) : .subheadline)
-                        .foregroundStyle(current ? Color.primary : Color.secondary)
-                        .frame(maxWidth: .infinity)
-                        // 完成与否只靠图标区分，读屏读不出来
-                        .accessibilityValue(satisfied ? t("onboarding.stepDone") : "")
-                        .accessibilityAddTraits(current ? .isSelected : [])
+                    Button {
+                        model.step = step
+                    } label: {
+                        Label(t(step.titleKey), systemImage: satisfied ? "checkmark.circle.fill" : "circle")
+                            .font(current ? .subheadline.weight(.semibold) : .subheadline)
+                            .foregroundStyle(current ? Color.primary : Color.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    // 完成与否只靠图标区分，读屏读不出来
+                    .accessibilityValue(satisfied ? t("onboarding.stepDone") : "")
+                    .accessibilityAddTraits(current ? .isSelected : [])
                 }
             }
         }
@@ -70,8 +79,8 @@ struct OnboardingView: View {
                 // 第一页没有「上一步」——那里本来就没有可回退的。其余步骤一律不拦（ARCHITECTURE §4.11）。
                 PrefButton(title: t("onboarding.prev"), disabled: model.step.previous == nil) { model.previous() }
                 Spacer(minLength: 0)
-                PrefButton(title: t("onboarding.skip")) { Task { await model.finish() } }
                 if model.step.next != nil {
+                    PrefButton(title: t("onboarding.skip")) { Task { await model.finish() } }
                     PrefButton(title: t("onboarding.next"), prominent: true) { model.next() }
                         .keyboardShortcut(.defaultAction)
                 } else {
@@ -181,7 +190,7 @@ struct OnboardingView: View {
                         description: t(endpointHint)) {
                     DraftField(value: model.draftEndpoint,
                                placeholder: anonymous ? "http://localhost:8080/v1" : "https://gateway.internal/v1",
-                               width: 280, label: endpointTitle) { model.saveEndpoint($0) }
+                               width: 240, label: endpointTitle) { model.saveEndpoint($0) }
                         .id(endpointHint)
                 }
                 PrefRow(title: t("prefs.engine.model"),
@@ -189,7 +198,7 @@ struct OnboardingView: View {
                     if anonymous {
                         TextField(t("prefs.engine.model"), text: $model.draftModel,
                                   prompt: Text(model.draftDetail?.defaultModel ?? ""))
-                            .textFieldStyle(.roundedBorder).labelsHidden().multilineTextAlignment(.leading).frame(width: 280)
+                            .textFieldStyle(.roundedBorder).labelsHidden().multilineTextAlignment(.leading).frame(width: 240)
                             .onSubmit {
                                 if model.canUseAnonymousCustom {
                                     NSApp.keyWindow?.makeFirstResponder(nil)
@@ -199,7 +208,7 @@ struct OnboardingView: View {
                     } else {
                         DraftField(value: model.draftModel,
                                    placeholder: model.draftDetail?.defaultModel ?? "",
-                                   width: 280, label: t("prefs.engine.model")) { model.saveModel($0) }
+                                   width: 240, label: t("prefs.engine.model")) { model.saveModel($0) }
                             .id("\(model.draftProvider)-model")
                     }
                 }
@@ -228,7 +237,7 @@ struct OnboardingView: View {
                         note: model.keyConfigured ? t("prefs.engine.keyConfigured") : t("prefs.engine.keyMissing")) {
                     SecureField(t("prefs.engine.apiKey"), text: $model.draftKey,
                                 prompt: Text(model.keyConfigured ? t("prefs.engine.keyKeep") : t("prefs.engine.keyPaste")))
-                        .textFieldStyle(.roundedBorder).labelsHidden().multilineTextAlignment(.leading).frame(width: 240)
+                        .textFieldStyle(.roundedBorder).labelsHidden().multilineTextAlignment(.leading).frame(width: 210)
                         .onSubmit { Task { await model.saveKey() } }
                     PrefButton(title: t("prefs.engine.keySave"),
                                disabled: model.draftKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {

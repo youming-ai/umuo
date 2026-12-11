@@ -31,11 +31,42 @@ enum HistoryFormat {
     static func recordMeta(_ record: HistoryRecord, _ t: Translate) -> String {
         var parts = ["\(record.providerId) · \(record.model)", sceneLabel(record.scene, t)]
         if !record.styleId.isEmpty { parts.append(record.styleId) }
-        parts.append("\(record.inputTokens) → \(record.outputTokens) tokens")
+        parts.append(t("history.tokens", ["input": "\(record.inputTokens)", "output": "\(record.outputTokens)"]))
         if record.estimated { parts.append(t("history.estimated")) }
         // 来源应用拿不到就整个略过，不显示空括号。
         if let app = record.sourceApp, !app.isEmpty { parts.append(app) }
         return parts.joined(separator: " · ")
+    }
+
+    /// 长译文折叠时的最大显示行数。
+    static let collapsedLineLimit = 5
+
+    /// 译文明显超过折叠行数时提供「展开 / 收起」入口，避免单条长译文把列表拉成几屏高。
+    static func isLongTranslation(_ text: String) -> Bool {
+        if text.count > 220 { return true }
+        var newlines = 0
+        for ch in text where ch == "\n" {
+            newlines += 1
+            if newlines >= collapsedLineLimit { return true }
+        }
+        return false
+    }
+
+    /// 列表区的覆盖态：区分首次加载中、出错/有状态提示时绝不误报「暂无历史」，以及真正的空态。
+    enum EmptyOverlay: Equatable {
+        case none
+        case loading
+        case empty(text: String, systemImage: String)
+    }
+
+    static func overlayState(recordsEmpty: Bool, hasLoaded: Bool, status: String?, query: String,
+                             _ t: Translate) -> EmptyOverlay
+    {
+        guard recordsEmpty, status == nil else { return .none }
+        guard hasLoaded else { return .loading }
+        let trimmedEmpty = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return .empty(text: emptyText(query: query, t),
+                      systemImage: trimmedEmpty ? "clock" : "magnifyingglass")
     }
 
     /// 历史列表为空时的说法：搜索了却没结果，与真的一条记录都没有，是两件事。

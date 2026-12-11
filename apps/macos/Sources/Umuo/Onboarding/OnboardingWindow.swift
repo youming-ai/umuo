@@ -2,14 +2,14 @@ import AppKit
 import SwiftUI
 import UmuoCore
 
-/// 首次引导的宿主：普通可聚焦窗口（要填 Key），固定 `size`、居中，标题「欢迎使用 umuo」跟着界面语言。
-/// 同系统的设置助理：步骤固定、不能拉伸。
+/// 首次引导的宿主：普通可聚焦窗口（要填 Key），可拉伸且保留最小尺寸、居中，标题「欢迎使用 umuo」跟着界面语言。
 ///
 /// 已开着就只前置；关掉之后（走完、跳过、点关闭）再开是**从头开始**的新模型——「重新运行首次引导」要的就是重走一遍。
 /// 窗口重新成为 key 时重查权限：用户多半是从系统设置里勾完权限切回来的。
 @MainActor
 final class OnboardingWindowController: NSObject, NSWindowDelegate {
-    static let size = NSSize(width: 640, height: 560)
+    static let minSize = NSSize(width: 680, height: 560)
+    static let size = NSSize(width: 680, height: 580)
 
     unowned let app: AppModel
     private var window: NSWindow?
@@ -32,8 +32,9 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         self.model = model
         refreshAppearance(model)
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: Self.size),
-                              styleMask: [.titled, .closable, .miniaturizable],
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: true)
+        window.contentMinSize = Self.minSize
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: OnboardingView(model: model).coffeeTint())
         window.delegate = self

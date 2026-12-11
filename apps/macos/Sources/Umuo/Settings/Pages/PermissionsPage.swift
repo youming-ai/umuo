@@ -49,8 +49,8 @@ struct PermissionsPage: View {
     }
 }
 
-/// 一项权限，一行：名字与说明在左，右边是此刻的状态（系统的多色符号）与没授权时的操作按钮。
-/// 设置窗与首次引导共用。
+/// 一项权限，一行：名字与说明在左，右边是此刻的状态（系统的多色符号）；未授权时把操作按钮放在下方独立动作行，
+/// 避免德语 / 法语等长按钮文案在横向挤占左侧说明文字。设置窗与首次引导共用。
 struct PermissionRow<Actions: View>: View {
     let t: Translate
     let title: String
@@ -59,17 +59,21 @@ struct PermissionRow<Actions: View>: View {
     @ViewBuilder let actions: () -> Actions
 
     var body: some View {
-        LabeledContent {
-            VStack(alignment: .trailing, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
+            LabeledContent {
                 PermissionStateLabel(t: t, granted: granted)
-                if granted != true {
-                    HStack(spacing: 8) { actions() }
+                    .fixedSize(horizontal: true, vertical: false)
+            } label: {
+                Text(title)
+                Text(description)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if granted != true {
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    actions()
                 }
             }
-            .fixedSize()
-        } label: {
-            Text(title)
-            Text(description)
         }
     }
 }

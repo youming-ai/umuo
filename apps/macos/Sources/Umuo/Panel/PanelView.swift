@@ -1,22 +1,23 @@
 import SwiftUI
 import UmuoCore
 
-/// 翻译浮窗：一张阅读面，原文在上（次要色、小一号）、译文在下（正文色、常规字重），右上角一排小图标。
-/// 图标浮在正文右上角、不单独占一行：鼠标移进浮窗、钉住、刚复制、翻译中或开着读屏时才显示。
-/// 没有标题栏、分区小标题和底部工具栏；设置、撰写窗、计量与关闭收在右键菜单里，Esc 或点浮窗外部收起。
+/// 翻译浮窗：一张阅读面，顶部预留拖动与操作条，原文在上（次要色、小一号）、译文在下（正文色、常规字重）。
+/// 操作条独占顶部一行，不覆盖首行原文或 OCR 编辑区；设置、撰写窗与计量收在右键菜单里，Esc、点外部或点关闭收起。
 /// 窗口行为由 AppKit 外壳负责，操作与请求归属仍由 `PanelSession` 决定。
 struct PanelView: View {
     @Bindable var session: PanelSession
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var hovering = false
     /// 鼠标停在哪段译文上（语言代码）：多目标语言时那段才露出自己的朗读与复制。
     @State private var hoveredBlock: String?
+    /// 原文三行上限与不限行时的实测高度，用于判断当前宽度下原文是否被截断。
+    @State private var sourceClampedHeight: CGFloat = 0
+    @State private var sourceFullHeight: CGFloat = 0
 
     private var t: Translate { session.t }
     private var state: PanelState { session.state }
+    private var secondaryText: Color { CoffeeColor.secondaryText(in: scheme, contrast: contrast) }
 
     /// 主译文或错误播报的触发键：带上请求号与错误文本，首次展示即出错或连续两次出错也会触发播报。
     private struct ResultAnnouncement: Equatable {
@@ -56,20 +57,19 @@ struct PanelView: View {
     }
 
     var body: some View {
-        ScrollView {
+        VStack(spacing: 0) {
+            topBar
+            ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     content
                     notices
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { session.measuredContent($0) }
             }
-                .scrollBounceBehavior(.basedOnSize)
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { session.measuredViewport($0) }
-                .frame(maxHeight: .infinity, alignment: .top)
-        // 顶上一条空白照旧可拖窗口；图标栏浮在右上角，不再单独占一行
-        .overlay(alignment: .top) { WindowDragHandle().frame(height: 12) }
-        .overlay(alignment: .topTrailing) { actionBar }
-        .background(HoverTracker { hovering = $0 })
+            .scrollBounceBehavior(.basedOnSize)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { session.measuredViewport($0) }
+            .frame(maxHeight: .infinity, alignment: .top)
+        }
         .readingSurface()
         .padding(6)
         .contextMenu { moreMenu }
@@ -132,16 +132,23 @@ struct PanelView: View {
         }
     }
 
-    // MARK: - 右上角的图标：朗读、替换、复制、钉住
+    // MARK: - 顶部拖动与操作条：朗读、替换、复制、钉住、关闭
 
     /// 主译文完成后附加译文可能还在流：一起算「还在翻」
     private var translating: Bool {
         state.status == .streaming || (state.status == .done && state.extras.contains { !$0.finished })
     }
 
-    /// 图标栏何时露出：平时收起让出阅读面；读屏用户和可改原文时一直在。
-    private var showsActions: Bool {
-        hovering || session.pinned || session.copied || translating || voiceOver || session.editableSource
+    /// 顶部拖动与操作条：独占一行，避免拖动区或按钮覆盖原文首行与 OCR 编辑框。
+    private var topBar: some View {
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            actionBar
+        }
+        .padding(.horizontal, 6)
+        .padding(.top, 4)
+        .frame(minHeight: 32)
+        .background(WindowDragHandle())
     }
 
     private var actionBar: some View {
@@ -152,8 +159,8 @@ struct PanelView: View {
             }
             if session.hasContent { speakMenu }
             if session.canReplace {
-                PanelButton(t("panel.replace"), systemImage: "arrow.left.arrow.right") { session.replace() }
-                    .help(t("panel.replaceHint"))
+                PanelButton(t("panel.replace"), systemImage: "arrow.left.arrow.right",
+                            help: t("panel.replaceHint")) { session.replace() }
                     .keyboardShortcut(.return, modifiers: .command)
             }
             if session.canCopy {
@@ -167,18 +174,12 @@ struct PanelView: View {
             }
             PanelButton(session.pinned ? t("panel.pinned") : t("panel.pin"),
                         systemImage: session.pinned ? "pin.fill" : "pin",
-                        prominent: session.pinned) { session.togglePin() }
-                .help(t("panel.pinHint"))
+                        prominent: session.pinned,
+                        help: t("panel.pinHint")) { session.togglePin() }
                 .floatingControl("panel.pin")
+            PanelButton(t("panel.collapseAria"), systemImage: "xmark") { session.close() }
+                .floatingControl("panel.close")
         }
-        .padding(.horizontal, 2)
-        // 盖在正文末尾时垫一块阅读面同色底，图标不和文字叠在一起；拖动区垫在最底下，按钮照常可点
-        .background(CoffeeColor.readingSurface(in: scheme, contrast: contrast), in: Capsule())
-        .background(WindowDragHandle())
-        .padding(.trailing, 6).padding(.top, 6)
-        .opacity(showsActions ? 1 : 0)
-        .allowsHitTesting(showsActions)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: showsActions)
         .floatingControl("panel.actions")
     }
 
@@ -227,7 +228,7 @@ struct PanelView: View {
             translationBlock
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 16)
+        .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 16)
     }
 
     /// 主译文；多目标语言时下面依次是附加译文，每段上方一个小小的语言名（只有一种语言时不标）。
@@ -237,7 +238,7 @@ struct PanelView: View {
                 languageTag(state.targetLang, text: state.card == nil ? state.translation : "")
             }
             if state.status == .streaming, state.translation.isEmpty, state.card == nil {
-                Text(t("panel.translating")).font(.body).foregroundStyle(.secondary)
+                Text(t("panel.translating")).font(.body).foregroundStyle(secondaryText)
             }
             if let card = state.card {
                 WordCardView(card: card, t: t) { session.speak(card.word) }
@@ -256,7 +257,7 @@ struct PanelView: View {
         VStack(alignment: .leading, spacing: 4) {
             languageTag(extra.targetLang, text: extra.finished ? extra.text : "")
             if extra.text.isEmpty, !extra.finished {
-                Text(t("panel.translating")).font(.body).foregroundStyle(.secondary)
+                Text(t("panel.translating")).font(.body).foregroundStyle(secondaryText)
             }
             if !extra.text.isEmpty { translationText(extra.text) }
             if let error = extra.error { ErrorLine(message: error) }
@@ -269,7 +270,7 @@ struct PanelView: View {
     /// 语言名一行；多目标语言时这段译文自己的朗读与复制挂在行尾，鼠标停在这段上（或开着读屏）才出现。
     /// 叠在行上、不参与布局，出现消失时正文不跳。
     private func languageTag(_ language: String, text: String) -> some View {
-        Text(Languages.label(language)).font(.caption).foregroundStyle(.secondary)
+        Text(Languages.label(language)).font(.caption).foregroundStyle(secondaryText)
             .accessibilityAddTraits(.isHeader)
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .trailing) {
@@ -300,17 +301,40 @@ struct PanelView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(state.source)
                 // 可选中的 Text 在 macOS 上不认层级色 `.secondary`，原文会显示成正文色：用阅读区的次要文字色
-                .font(.callout).foregroundStyle(CoffeeColor.secondaryText(in: scheme, contrast: contrast))
+                .font(.callout).foregroundStyle(secondaryText)
                 .lineSpacing(3)
                 .lineLimit(session.sourceExpanded ? nil : 3)
                 .textSelection(.enabled)
-                // 实测是否被截断：同宽下完整原文能装进这块高度就选第一个分支，否则落到第二个
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                // 按当前渲染宽度对比三行受限高度与不限行高度，缩放窗口宽度或换新原文时实时刷新截断状态
                 .background {
-                    ViewThatFits(in: .vertical) {
-                        Text(state.source).font(.callout).lineSpacing(3)
-                            .fixedSize(horizontal: false, vertical: true).hidden()
-                            .onAppear { session.sourceTruncated = false }
-                        Color.clear.onAppear { session.sourceTruncated = true }
+                    GeometryReader { proxy in
+                        let width = proxy.size.width
+                        if width > 0 {
+                            ZStack(alignment: .topLeading) {
+                                Text(state.source)
+                                    .font(.callout).lineSpacing(3)
+                                    .lineLimit(3)
+                                    .frame(width: width, alignment: .leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                                        sourceClampedHeight = height
+                                        updateSourceTruncated()
+                                    }
+                                Text(state.source)
+                                    .font(.callout).lineSpacing(3)
+                                    .lineLimit(nil)
+                                    .frame(width: width, alignment: .leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                                        sourceFullHeight = height
+                                        updateSourceTruncated()
+                                    }
+                            }
+                            .hidden()
+                            .accessibilityHidden(true)
+                        }
                     }
                 }
             if session.sourceTruncated || session.sourceExpanded {
@@ -322,12 +346,20 @@ struct PanelView: View {
         }
     }
 
+    private func updateSourceTruncated() {
+        guard sourceClampedHeight > 0 else { return }
+        let truncated = sourceFullHeight > sourceClampedHeight + 1
+        if session.sourceTruncated != truncated {
+            session.sourceTruncated = truncated
+        }
+    }
+
     private var ocrEditor: some View {
         VStack(alignment: .leading, spacing: 4) {
             PlainTextEditor(text: session.draft, label: t("panel.ocrEditAria")) { session.draft = $0 }
                 .floatingControl("panel.ocrEditor")
             VStack(alignment: .leading, spacing: 8) {
-                Text(t("panel.ocrEditHint")).font(.callout).foregroundStyle(Color.secondary)
+                Text(t("panel.ocrEditHint")).font(.callout).foregroundStyle(secondaryText)
                 if session.canRetranslateDraft {
                     PanelButton(t("panel.retranslate"), prominent: true) { session.retranslateDraft() }
                         .floatingControl("panel.retranslate")
@@ -357,8 +389,11 @@ struct PanelView: View {
     }
 }
 
-/// 浮窗里的一行提示：可选的系统多色符号 + 次要色文字。
+/// 浮窗里的一行提示：可选的系统多色符号 + 暖纸阅读区次要色文字（增强对比度时回落正文色）。
 struct NoticeLine: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
     let text: String
     let systemImage: String?
 
@@ -367,7 +402,7 @@ struct NoticeLine: View {
             if let systemImage {
                 Image(systemName: systemImage).symbolRenderingMode(.multicolor).accessibilityHidden(true)
             }
-            Text(text).foregroundStyle(Color.secondary)
+            Text(text).foregroundStyle(CoffeeColor.secondaryText(in: scheme, contrast: contrast))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .font(.callout)
@@ -389,9 +424,9 @@ struct ErrorLine: View {
     }
 }
 
-/// 浮窗里的按钮：使用系统按钮样式与控件尺寸。给了 `systemImage` 就只显示图标（文字作为悬停提示与读屏标签），
-/// 否则是文字按钮（出错块里的「重试」等用带边框款）。咖啡色只表示状态：已钉住（实心）、刚复制（`active`）；
-/// 平时的图标按钮一律次要色。`compact` 是段落行尾的小号图标。
+/// 浮窗里的按钮：使用系统按钮样式与控件尺寸。给了 `systemImage` 且 `iconOnly` 时只显示图标（文字作为默认悬停提示与读屏标签），
+/// 否则是文字按钮（出错块里的「重试」等用带边框款）；调用方可通过 `help` 传入更详细的悬停说明或快捷键提示，避免被内部 `.help` 覆盖。
+/// 咖啡色只表示状态：已钉住（实心）、刚复制（`active`）；平时的图标按钮一律次要色。`compact` 是段落行尾的小号图标。
 struct PanelButton: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -403,10 +438,12 @@ struct PanelButton: View {
     var prominent = false
     var compact = false
     var active = false
+    var help: String?
     let action: () -> Void
 
     init(_ title: String, systemImage: String? = nil, iconOnly: Bool = true, bordered: Bool = false,
-         prominent: Bool = false, compact: Bool = false, active: Bool = false, action: @escaping () -> Void)
+         prominent: Bool = false, compact: Bool = false, active: Bool = false, help: String? = nil,
+         action: @escaping () -> Void)
     {
         self.title = title
         self.systemImage = systemImage
@@ -415,11 +452,13 @@ struct PanelButton: View {
         self.prominent = prominent
         self.compact = compact
         self.active = active
+        self.help = help
         self.action = action
     }
 
     var body: some View {
         let buttonTint = CoffeeColor.buttonTint(in: scheme, contrast: contrast)
+        let tooltip = help ?? (iconOnly && systemImage != nil ? title : "")
         let button = Button(action: action) {
             if let systemImage, iconOnly {
                 Label(title, systemImage: systemImage).labelStyle(.iconOnly)
@@ -432,7 +471,7 @@ struct PanelButton: View {
             }
         }
         .controlSize(.regular).tint(buttonTint)
-        .help(systemImage == nil ? "" : title)
+        .help(tooltip)
         if prominent {
             button.buttonStyle(.borderedProminent)
         } else if bordered {

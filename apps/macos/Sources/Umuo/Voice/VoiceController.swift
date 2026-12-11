@@ -64,6 +64,10 @@ final class VoiceOverlayModel {
     var recordingSince: Date?
     /// 刚复制成功（按钮短暂显示「已复制」）。
     var copied = false
+    /// 复制失败时的原因提示（不再静默吞掉剪贴板错误）。
+    var copyError: String?
+    /// `ResultText` 实测高度变化时递增，驱动 `VoicePanelController` 重新定高。
+    var layoutRevision = 0
     var t = Translate(locale: .zhCN)
     /// 语音键的显示名，供浮层提示使用。
     private(set) var hotkeyLabel: String?
@@ -82,6 +86,8 @@ final class VoiceOverlayModel {
     @ObservationIgnored var onRetry: (() -> Void)?
     @ObservationIgnored var onCopy: ((String) -> Void)?
     @ObservationIgnored var onOpenMicSettings: (() -> Void)?
+    @ObservationIgnored var onOpenAccessibilitySettings: (() -> Void)?
+    @ObservationIgnored var onOpenModelSettings: (() -> Void)?
 
     init(models: VoiceModelStore) {
         self.models = models
@@ -157,9 +163,16 @@ final class VoiceController {
     func feed(_ input: VoiceInput) {
         let step = session.handle(input: input)
         overlay.phase = step.phase
-        if case .starting = step.phase { overlay.copied = false }
-        // 重试会换成新结果：「已复制」属于旧文本，留着会让人以为新结果已在剪贴板里
-        if case .retry = input { overlay.copied = false }
+        if case .starting = step.phase {
+            overlay.copied = false
+            overlay.copyError = nil
+        }
+        // 重试会换成新结果：「已复制」与旧复制错误都属于旧文本，留着会误导用户
+        if case .retry = input {
+            overlay.copied = false
+            overlay.copyError = nil
+        }
+        if !step.visible { overlay.copyError = nil }
         switch input {
         case .transcribed, .transcriptionFailed, .cancel, .press: overlay.preparingEngine = false
         default: break
@@ -289,9 +302,10 @@ final class VoiceController {
         let shown = overlay.phase
         Task {
             let failure = await copyText(text)
-            // 复制回来时已经换了结果（重试、新会话）：不给新结果标「已复制」
+            // 复制回来时已经换了结果（重试、新会话）：不给新结果标「已复制」或挂旧错误
             guard overlay.phase == shown else { return }
             overlay.copied = failure == nil
+            overlay.copyError = failure
         }
     }
 

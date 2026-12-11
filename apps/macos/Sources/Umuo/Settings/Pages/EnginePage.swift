@@ -43,25 +43,25 @@ struct EnginePage: View {
                             error: engine.keyError ?? model.keyStatusError) {
                         SecureField(t("prefs.engine.apiKey"), text: $engine.apiKey,
                                     prompt: Text(model.keyConfigured == true ? t("prefs.engine.keyKeep") : t("prefs.engine.keyPaste")))
-                            .textFieldStyle(.roundedBorder).labelsHidden().multilineTextAlignment(.leading).frame(width: 240)
+                            .textFieldStyle(.roundedBorder).labelsHidden().multilineTextAlignment(.leading).frame(width: 210)
                             .accessibilityLabel(t("prefs.engine.apiKey"))
                         PrefButton(title: t("prefs.engine.keySave"),
                                    disabled: !engine.canSaveKey || engine.authorizingKey || engine.clearingKey) {
                             Task { await engine.saveKey() }
                         }
-                        // 读不出来的旧条目也要能清掉
-                        if model.keyConfigured == true || model.keyStatusError != nil {
-                            PrefButton(title: t("prefs.engine.keyClear"), danger: true,
-                                       disabled: engine.authorizingKey || engine.clearingKey) {
-                                Task { await engine.clearKey() }
-                            }
-                        }
                     } extra: {
-                        HStack {
+                        HStack(spacing: 8) {
                             if model.keyStatusError != nil {
                                 PrefButton(title: t("prefs.engine.keyAuthorize"),
                                            disabled: engine.authorizingKey || engine.clearingKey) {
                                     Task { await engine.authorizeKey() }
+                                }
+                            }
+                            // 读不出来的旧条目也要能清掉；放在下方动作行，避免德语 / 法语下与输入框、保存按钮挤占左侧说明
+                            if model.keyConfigured == true || model.keyStatusError != nil {
+                                PrefButton(title: t("prefs.engine.keyClear"), danger: true,
+                                           disabled: engine.authorizingKey || engine.clearingKey) {
+                                    Task { await engine.clearKey() }
                                 }
                             }
                             if !provider.keysUrl.isEmpty {
@@ -83,7 +83,7 @@ struct EnginePage: View {
                         : provider.id == OllamaMode.local ? "http://localhost:11434/v1" : ""
                     PrefRow(title: title, description: hint, error: model.rowErrors["endpoint"]) {
                         DraftField(value: s.object("providerBaseUrls").string(provider.id),
-                                   placeholder: placeholder, width: 280, label: title) { url in
+                                   placeholder: placeholder, width: 240, label: title) { url in
                             var urls = model.values.object("providerBaseUrls")
                             urls[provider.id] = .string(url)
                             return model.commitRow("endpoint", ["providerBaseUrls": .object(urls)])
@@ -101,7 +101,7 @@ struct EnginePage: View {
                             error: model.rowErrors["endpoint"]) {
                         DraftField(value: s.string(urlKey),
                                    placeholder: anonymous ? "http://localhost:8080/v1" : "https://gateway.internal/v1",
-                                   width: 280, label: title) {
+                                   width: 240, label: title) {
                             model.commitRow("endpoint", [urlKey: .string($0)])
                         }
                         .id(urlKey)
@@ -113,7 +113,7 @@ struct EnginePage: View {
                         note: engine.modelNotice,
                         error: model.rowErrors["model"]) {
                     // 系统组合框：能手填，下拉里是拉到的模型列表，没拉过就是内置的推荐模型
-                    DraftField(value: s.string("model"), placeholder: provider?.defaultModel ?? "",
+                    DraftField(value: s.string("model"), placeholder: provider?.defaultModel ?? "", width: 200,
                                suggestions: engine.models.isEmpty ? (provider?.suggestedModels ?? []) : engine.models,
                                label: t("prefs.engine.model")) {
                         model.commitRow("model", ["model": .string($0)])
@@ -154,7 +154,7 @@ struct OllamaModePicker: View {
         PrefRow(title: title) {
             PrefPicker(label: title, value: selected, options: [
                 (OllamaMode.local, t("prefs.engine.ollamaLocal")),
-                (OllamaMode.cloud, "Cloud"),
+                (OllamaMode.cloud, t("prefs.engine.ollamaCloud")),
             ], onChange: onChange)
         }
     }

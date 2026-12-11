@@ -112,11 +112,22 @@ struct CatalogTests {
             "prefs.permissions.inputMonitoring", "prefs.permissions.inputMonitoringHint",
             "onboarding.speak", "onboarding.speakDesc", "onboarding.localProviderHint",
             "error.selectionTargetChanged", "prefs.advanced.retentionConfirm", "prefs.advanced.retentionConfirmDetail", "prefs.advanced.retentionConfirmAction",
+            "prefs.engine.ollamaCloud", "prefs.hotkey.recordingVoice", "history.tokens", "history.expand", "history.collapse",
         ]
         for key in keys {
             #expect(catalog.entries[key]?.values.count == AppLocale.allCases.count, "缺文案：\(key)")
         }
         #expect(HotkeyConflict.systemKeys.count == 13)
+    }
+
+    @Test func 清空历史确认文案不再提及已退出的收藏功能() throws {
+        let entry = try #require(catalog.entries["history.confirmClear"])
+        let obsolete = ["收藏", "Saved items", "保存した項目", "즐겨찾기", "favoris", "Favoriten", "guardados", "đã lưu"]
+        for (code, value) in entry.values {
+            for word in obsolete {
+                #expect(!value.localizedCaseInsensitiveContains(word), "\(code) 的 history.confirmClear 仍含过期词：\(word)")
+            }
+        }
     }
 
     @Test func 截图失败的提示整句按界面语言取_不夹源语言() {

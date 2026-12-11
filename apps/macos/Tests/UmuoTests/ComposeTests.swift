@@ -433,4 +433,35 @@ struct ComposeSessionTests {
         #expect(backend.commits.first?.text == "hello")
         #expect(backend.commits.first?.paste == false)
     }
+
+    @Test func 出错带模型设置建议时提供打开模型设置入口() {
+        let (session, _) = session()
+        session.apply(route: route(1), event: .error(message: "缺少 API Key", details: nil,
+                                                     actions: [.retry, .openModelSettings],
+                                                     needsPermission: false, permission: nil, source: nil))
+        #expect(ComposeView.offersModelSettings(for: session.state))
+
+        session.apply(route: route(2), event: .error(message: "网络超时", details: nil,
+                                                     actions: [.retry],
+                                                     needsPermission: false, permission: nil, source: nil))
+        #expect(!ComposeView.offersModelSettings(for: session.state))
+    }
+
+    @Test func 复制提交收起窗口后仍发出读屏播报() async {
+        let app = AppModel(arguments: [], bundleIdentifier: nil)
+        let controller = ComposeController(app: app)
+        controller.session.locale = .en
+        var announced: [String] = []
+        controller.announce = { announced.append($0) }
+        controller.copyClipboard = { _ in nil }
+
+        let ok = await controller.commit("Hello", paste: false, owner: nil)
+        #expect(ok.delivered && ok.notice == nil)
+        #expect(announced == [controller.session.t("compose.copied")])
+
+        controller.copyClipboard = { _ in UserText("error.copyFailed") }
+        let failed = await controller.commit("Hello", paste: false, owner: nil)
+        #expect(!failed.delivered && failed.notice != nil)
+        #expect(announced.count == 1, "复制失败留在撰写窗里提示，不重复播报复制成功")
+    }
 }

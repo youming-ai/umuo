@@ -31,17 +31,29 @@ final class HistoryModel {
     /// 每页条数。一次只读一页（多读一条判断后面还有没有），`pageSize + 1` 必须不超过内核单次上限
     /// （`crates/umuo-app/src/ops.rs` 的 `HISTORY_PAGE_MAX`，500），否则多读的那条被截掉、「显示更多」就消失了。
     static let pageSize: UInt32 = 100
+    /// 复制成功的行内短暂视觉反馈持续时间。
+    static let copyFeedbackDuration: Duration = .milliseconds(1500)
 
     let backend: HistoryBackend
     private(set) var records: [HistoryRecord] = []
     private(set) var privacyMode = false
+    /// 至少成功读取过一次历史库：首次读取完成前不覆盖「暂无历史」空态。
+    private(set) var hasLoaded = false
     /// 页头的一行状态（已清除、错误原因）。
     var status: String?
     /// 重载自己设的「读不出来」提示：重载成功只撤这一句。删除、清空的失败原因留着——确认框收起时窗口重新成为 key
     /// 会触发一次重载，抹掉的话那句原因一闪而过。
     private var reloadStatus: String?
-    /// 列表里选中的那一条：右键菜单与 Delete 键作用于它。
+    /// 列表里选中的那一条：右键菜单、⌘C 与 Delete 键作用于它。
     var selection: Int64?
+    /// 当前悬停的那一条：用于展示行内快捷操作按钮。
+    var hoveredId: Int64?
+    /// 已展开全文的长译文记录 ID。
+    private(set) var expandedIds: Set<Int64> = []
+    /// 刚刚复制成功的记录 ID，用于在行内展示短暂的「已复制」视觉反馈。
+    private(set) var copiedRecordId: Int64?
+    /// 每次复制成功递增，驱动视图触发 VoiceOver 播报。
+    private(set) var copyAnnouncementCount = 0
     /// 已经读了几页。「显示更多」就是多读一页，整页重读时按页逐个读。
     private(set) var pages = 1
     /// 后面还有没显示的记录：列表末尾给出「显示更多」，而不是静默截断。
@@ -59,6 +71,7 @@ final class HistoryModel {
     var t = Translate(locale: .source)
 
     @ObservationIgnored private var pending: Task<Void, Never>?
+    @ObservationIgnored private var copyFeedbackTask: Task<Void, Never>?
     /// 每次 reload 的序号：慢的旧查询晚回来时不能盖掉新查询的结果。
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
@@ -99,12 +112,18 @@ final class HistoryModel {
             }
             let privacy = try await backend.privacyMode()
             guard mine == generation else { return }
+            hasLoaded = true
             hasMore = more
             records = rows
+            let visibleIds = Set(rows.map(\.id))
             // 搜索或重载后不能让 Delete 仍指向列表外的旧记录。
-            if let selection, !rows.contains(where: { $0.id == selection }) {
+            if let selection, !visibleIds.contains(selection) {
                 self.selection = nil
             }
+            if let hoveredId, !visibleIds.contains(hoveredId) {
+                self.hoveredId = nil
+            }
+            expandedIds.formIntersection(visibleIds)
             privacyMode = privacy
             if status == reloadStatus { status = nil }
             reloadStatus = nil
@@ -137,7 +156,7 @@ final class HistoryModel {
         }
     }
 
-    /// 清空是破坏性操作，先确认。旧收藏数据不受影响。
+    /// 清空是破坏性操作，先确认。清空后无法恢复。
     func clearAll() async {
         guard await backend.confirmClear(t("history.confirmClear"), confirm: t("history.clear"),
                                                 cancel: t("common.cancel")) else { return }
@@ -151,8 +170,50 @@ final class HistoryModel {
         }
     }
 
+    func toggleExpanded(_ id: Int64) {
+        if expandedIds.contains(id) {
+            expandedIds.remove(id)
+        } else {
+            expandedIds.insert(id)
+        }
+    }
+
+    func isExpanded(_ id: Int64) -> Bool {
+        expandedIds.contains(id)
+    }
+
+    func copy(_ record: HistoryRecord) async {
+        if let failure = await backend.copy(record.translatedText) {
+            status = failure
+            return
+        }
+        markCopied(recordId: record.id)
+    }
+
     func copy(_ text: String) async {
-        if let failure = await backend.copy(text) { status = failure }
+        if let failure = await backend.copy(text) {
+            status = failure
+            return
+        }
+        markCopied(recordId: nil)
+    }
+
+    func copySelected() async {
+        guard let id = selection, let record = records.first(where: { $0.id == id }) else { return }
+        await copy(record)
+    }
+
+    private func markCopied(recordId: Int64?) {
+        copiedRecordId = recordId
+        copyAnnouncementCount += 1
+        copyFeedbackTask?.cancel()
+        let sleep = sleep
+        let token = copyAnnouncementCount
+        copyFeedbackTask = Task { [weak self] in
+            do { try await sleep(Self.copyFeedbackDuration) } catch { return }
+            guard let self, self.copyAnnouncementCount == token else { return }
+            self.copiedRecordId = nil
+        }
     }
 
     func editAgain(_ record: HistoryRecord) {

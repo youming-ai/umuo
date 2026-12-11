@@ -94,6 +94,11 @@ struct HotkeyRecorderButton: View {
         let message: String?
     }
 
+    /// 语音键支持按住 Fn、右 ⌘ 或组合键（不支持连按修饰键），录制提示与普通快捷键区分开。
+    nonisolated static func recordingHintKey(for field: String) -> String {
+        field == HotkeyCenter.voiceField ? "prefs.hotkey.recordingVoice" : "prefs.hotkey.recording"
+    }
+
     var body: some View {
         let t = model.t
         let recording = editor.recording == field
@@ -101,6 +106,7 @@ struct HotkeyRecorderButton: View {
         let parts = HotkeyFormat.parts(value, rightLabel: t("prefs.hotkey.right"))
         let shortcut = parts.isEmpty ? t("prefs.hotkey.unset") : parts.joined(separator: " ")
         let label = recording ? t("prefs.hotkey.recordingShort") : shortcut
+        let recordingHint = t(Self.recordingHintKey(for: field))
         let announcement = AnnouncementState(recording: recording, value: value,
                                              notice: recording ? editor.notice : nil,
                                              message: editor.message(field))
@@ -124,9 +130,9 @@ struct HotkeyRecorderButton: View {
                             Image(systemName: "keyboard").accessibilityHidden(true)
                         }
                     }
-                    .frame(width: 112)
+                    .frame(minWidth: 132)
                 }
-                // 固定宽度的录键框；录制中用强调样式，与系统录键控件一致
+                // 留足最小宽并允许按长文案（德语 / 法语）自然伸展；录制中用强调样式，与系统录键控件一致
                 Group {
                     if recording { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered) }
                 }
@@ -147,26 +153,26 @@ struct HotkeyRecorderButton: View {
                 .accessibilityLabel(t("prefs.hotkey.clear", ["name": title]))
                 if recording || HotkeyCenter.isCleared(value) { clear.hidden() } else { clear }
             }
-            // 录制中的完整说明放在按钮下：120pt 的按钮放不下整句（各界面语言都会被截断）。
+            // 录制中的完整说明放在按钮下：按钮放不下整句（各界面语言都会被截断）。
             // 冲突提示用多色警告符号表达状态，文字保持次要色，浅色模式下橙色小字对比度不够
             if recording {
                 Group {
                     if let notice = editor.notice {
                         Label(notice, systemImage: "exclamationmark.triangle.fill").symbolRenderingMode(.multicolor)
                     } else {
-                        Text(t("prefs.hotkey.recording"))
+                        Text(recordingHint)
                     }
                 }
                 .font(.caption).foregroundStyle(.secondary)
                 .multilineTextAlignment(.trailing)
-                .frame(maxWidth: 260, alignment: .trailing)
+                .frame(maxWidth: 320, alignment: .trailing)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
         // 录键开始 / 结束、不可录按键与冲突提醒主动播报，读屏用户才知道当前状态与结果
         .onChange(of: announcement) { old, new in
             if !old.recording, new.recording {
-                AccessibilityNotification.Announcement("\(title), \(t("prefs.hotkey.recording"))").post()
+                AccessibilityNotification.Announcement("\(title), \(recordingHint)").post()
                 return
             }
             if new.recording, new.notice != old.notice, let notice = new.notice, !notice.isEmpty {
@@ -272,7 +278,8 @@ struct LanguageRules: View {
             }
             PrefRow(title: t("prefs.general.extraTargetLangs"), description: t("prefs.general.extraTargetLangsHint")) {
                 ExtraLanguagesPicker(label: t("prefs.general.extraTargetLangs"), none: t("prefs.general.extraTargetLangsNone"),
-                                     selected: s.strings("extraTargetLangs"), excluded: s.string("targetLang")) {
+                                     selected: s.strings("extraTargetLangs"), excluded: s.string("targetLang"),
+                                     locale: t.locale) {
                     model.commit(["extraTargetLangs": .array($0.map(JSONValue.string))])
                 }
             }
@@ -329,10 +336,24 @@ struct ExtraLanguagesPicker: View {
     let none: String
     let selected: [String]
     let excluded: String
+    var locale: AppLocale = .source
     let onChange: ([String]) -> Void
 
     private var chosen: [String] { selected.filter { $0 != excluded } }
-    private var summary: String { chosen.isEmpty ? none : chosen.map(Languages.label).joined(separator: "、") }
+    private var summary: String { Self.summary(selected: selected, excluded: excluded, none: none, locale: locale) }
+
+    /// 按当前界面语言拼接语言清单，避免英文、德语、法语等界面出现中文顿号。
+    nonisolated static func formatList(_ items: [String], locale: AppLocale) -> String {
+        guard !items.isEmpty else { return "" }
+        let formatter = ListFormatter()
+        formatter.locale = Locale(identifier: locale.catalogCode)
+        return formatter.string(from: items) ?? items.joined(separator: ", ")
+    }
+
+    nonisolated static func summary(selected: [String], excluded: String, none: String, locale: AppLocale) -> String {
+        let chosen = selected.filter { $0 != excluded }
+        return chosen.isEmpty ? none : formatList(chosen.map(Languages.label), locale: locale)
+    }
 
     var body: some View {
         Menu {

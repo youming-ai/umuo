@@ -503,3 +503,27 @@ struct KeychainLockTests {
         #expect(calls.withLock { $0 } == ["add", "delete", "update"])
     }
 }
+
+@Suite("设置页多语言适配与录键提示")
+struct SettingsAdaptivityTests {
+    @Test func 语音快捷键使用专用录制提示键() {
+        #expect(HotkeyRecorderButton.recordingHintKey(for: HotkeyCenter.voiceField) == "prefs.hotkey.recordingVoice")
+        #expect(HotkeyRecorderButton.recordingHintKey(for: "selectionHotkey") == "prefs.hotkey.recording")
+        #expect(HotkeyRecorderButton.recordingHintKey(for: "ocrHotkey") == "prefs.hotkey.recording")
+    }
+
+    @Test func 额外目标语言清单按界面语言拼接且非中日文不含中文顿号() {
+        let items = ["English", "日本語", "한국어"]
+        for locale in [AppLocale.en, .de, .fr, .es, .vi, .ko] {
+            let formatted = ExtraLanguagesPicker.formatList(items, locale: locale)
+            #expect(!formatted.contains("、"), "\(locale.rawValue) 不应出现中文顿号：\(formatted)")
+            #expect(formatted.contains("English"))
+            #expect(formatted.contains("日本語"))
+            #expect(formatted.contains("한국어"))
+        }
+        #expect(ExtraLanguagesPicker.formatList([], locale: .en) == "")
+        #expect(ExtraLanguagesPicker.summary(selected: ["en", "ja"], excluded: "en", none: "None", locale: .en)
+            == Languages.label("ja"))
+        #expect(ExtraLanguagesPicker.summary(selected: ["en"], excluded: "en", none: "None", locale: .en) == "None")
+    }
+}

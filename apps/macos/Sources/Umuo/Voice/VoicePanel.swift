@@ -25,7 +25,7 @@ final class VoicePanelController: VoiceOverlayPresenting {
         }
     }
     /// 离屏幕可见区域底边的距离（在程序坞之上）。
-    static let bottomInset: CGFloat = 96
+    nonisolated static let bottomInset: CGFloat = 96
 
     private let model: VoiceOverlayModel
     private let escape: EscapeRouter
@@ -81,7 +81,7 @@ final class VoicePanelController: VoiceOverlayPresenting {
         if panel.isVisible { panel.orderOut(nil) }
     }
 
-    /// 内容变了（换阶段、进度条出现）就按内容重新定高，底边不动。
+    /// 内容变了（换阶段、进度条出现、结果文本定高、复制提示出现）就按内容重新定高，底边不动。
     private func observeSize() {
         guard observation == nil else { return }
         observation = Task { [weak self] in
@@ -92,6 +92,8 @@ final class VoicePanelController: VoiceOverlayPresenting {
                         _ = self.model.phase
                         _ = self.model.models.state
                         _ = self.model.preparingEngine
+                        _ = self.model.copyError
+                        _ = self.model.layoutRevision
                     } onChange: {
                         continuation.resume()
                     }
@@ -103,21 +105,48 @@ final class VoicePanelController: VoiceOverlayPresenting {
         }
     }
 
+    /// 按屏幕可见区域计算语音浮层的目标位置与大小：
+    /// - 卡片高度限制在 `min(visible.height - bottomInset - 24, visible.height * 0.7)` 以内；
+    /// - 无论是否重新定位，水平与垂直位置均夹在 `visible` 边界内，避免胶囊展开成卡片时越出屏幕。
+    nonisolated static func fittedFrame(current: CGRect, width: CGFloat, contentHeight: CGFloat,
+                                        visible: CGRect, capsule: Bool, reposition: Bool) -> CGRect
+    {
+        let clampedWidth = visible.width > 0 ? min(width, visible.width) : width
+        let height: CGFloat
+        if capsule {
+            height = contentHeight
+        } else if visible.height > 0 {
+            let maxCardHeight = min(visible.height - bottomInset - 24, visible.height * 0.7)
+            let ceiling = min(visible.height, max(60, maxCardHeight))
+            height = min(max(contentHeight, 60), ceiling)
+        } else {
+            height = max(contentHeight, 60)
+        }
+        var x = reposition ? (visible.midX - clampedWidth / 2) : (current.midX - clampedWidth / 2)
+        var y = reposition ? (visible.minY + bottomInset) : current.minY
+        if visible.width > 0 {
+            x = min(max(x, visible.minX), visible.maxX - clampedWidth)
+        }
+        if visible.height > 0 {
+            y = min(max(y, visible.minY), max(visible.minY, visible.maxY - height))
+        }
+        return CGRect(x: x, y: y, width: clampedWidth, height: height)
+    }
+
     private func fit(reposition: Bool) {
         let capsule = Self.isCapsule(model.phase, preparingEngine: model.preparingEngine)
         let width = capsule ? Self.capsuleSize.width : Self.width
-        let height = capsule ? Self.capsuleSize.height : Self.fittedHeight(hosting)
-        var frame = panel.frame
+        let contentHeight = capsule ? Self.capsuleSize.height : Self.fittedHeight(hosting)
+        let screen: NSScreen?
         if reposition {
             let mouse = NSEvent.mouseLocation
-            let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
-            let visible = screen?.visibleFrame ?? .zero
-            frame.origin = CGPoint(x: visible.midX - width / 2, y: visible.minY + Self.bottomInset)
+            screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         } else {
-            // 胶囊与卡片互换时保持水平居中、底边不动
-            frame.origin.x = frame.midX - width / 2
+            screen = panel.screen ?? NSScreen.main
         }
-        frame.size = CGSize(width: width, height: height)
+        let visible = screen?.visibleFrame ?? .zero
+        let frame = Self.fittedFrame(current: panel.frame, width: width, contentHeight: contentHeight,
+                                     visible: visible, capsule: capsule, reposition: reposition)
         panel.setFrame(frame, display: true)
     }
 
@@ -127,9 +156,12 @@ final class VoicePanelController: VoiceOverlayPresenting {
 struct VoiceOverlayView: View {
     @Bindable var model: VoiceOverlayModel
     var previewModelState: VoiceModelStore.State?
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var t: Translate { model.t }
+    private var secondaryText: Color { CoffeeColor.secondaryText(in: scheme, contrast: contrast) }
     private var modelState: VoiceModelStore.State { previewModelState ?? model.models.state }
     private var hidesModelProgress: Bool {
         guard case .needsModel = model.phase else { return false }
@@ -159,17 +191,25 @@ struct VoiceOverlayView: View {
             guard !announcement.isEmpty else { return }
             AccessibilityNotification.Announcement(announcement).post()
         }
-        // 复制成功只改了按钮，读屏焦点不在浮层上时听不到
+        // 复制成功或失败只改了浮层内容，读屏焦点不在浮层上时听不到
         .onChange(of: model.copied) { _, copied in
             if copied { AccessibilityNotification.Announcement(t("voice.copied")).post() }
+        }
+        .onChange(of: model.copyError) { _, error in
+            if let error, !error.isEmpty { AccessibilityNotification.Announcement(error).post() }
         }
     }
 
     private var card: some View {
         VStack(alignment: .leading, spacing: 14) {
             header
-            VStack(alignment: .leading, spacing: 12) { content }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 12) {
+                content
+                if let copyError = model.copyError {
+                    NoticeLine(text: copyError, systemImage: "exclamationmark.triangle.fill")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(16)
         .frame(width: VoicePanelController.width, alignment: .leading)
@@ -182,7 +222,7 @@ struct VoiceOverlayView: View {
         HStack(spacing: 8) {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(isListening ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .foregroundStyle(isListening ? AnyShapeStyle(.tint) : AnyShapeStyle(secondaryText))
                 .symbolEffect(.pulse, isActive: isRecording && !reduceMotion)
                 .frame(width: 16)
             Group {
@@ -211,13 +251,13 @@ struct VoiceOverlayView: View {
             Button { model.onCancel?() } label: {
                 Image(systemName: "xmark.circle.fill").font(.body).symbolRenderingMode(.hierarchical)
             }
-            .buttonStyle(.borderless).foregroundStyle(.secondary)
+            .buttonStyle(.borderless).foregroundStyle(secondaryText)
             .help(t("voice.close"))
         } else if isRecording, let since = model.recordingSince {
             TimelineView(.periodic(from: since, by: 1)) { context in
                 Text(Self.elapsed(from: since, to: context.date))
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(secondaryText)
             }
         }
     }
@@ -261,40 +301,37 @@ struct VoiceOverlayView: View {
                 }
                 // 录音由语音键触发，正常总有键名；万一没有也不留空，只提示 Esc 取消录音
                 Text(model.hotkeyLabel.map { t("voice.recordingHint", ["hotkey": $0]) } ?? t("voice.escCancelHint"))
-                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(secondaryText).fixedSize(horizontal: false, vertical: true)
             }
             .font(.callout)
         case .transcribing:
             if model.preparingEngine {
-                Text(t("voice.preparingEngine")).font(.callout).foregroundStyle(.secondary)
+                Text(t("voice.preparingEngine")).font(.callout).foregroundStyle(secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         case let .postProcessing(transcript):
-            ResultText(text: transcript).foregroundStyle(.secondary)
+            ResultText(text: transcript) { model.layoutRevision &+= 1 }
+                .foregroundStyle(secondaryText)
         case let .delivering(text, _):
-            ResultText(text: text)
+            ResultText(text: text) { model.layoutRevision &+= 1 }
         case let .undelivered(text, _, reason):
-            Text(t(Self.refusalKey(reason))).font(.callout).foregroundStyle(.secondary)
+            Text(t(Self.refusalKey(reason))).font(.callout).foregroundStyle(secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
-            ResultText(text: text)
-            HStack {
-                copyButton(text)
-                Spacer()
-                Text(t("voice.escHint")).font(.callout).foregroundStyle(.secondary)
-            }
+            ResultText(text: text) { model.layoutRevision &+= 1 }
+            undeliveredActions(text: text, reason: reason)
         case let .done(text, _, truncated):
             if truncated {
-                Text(t("voice.truncated")).font(.callout).foregroundStyle(.secondary)
+                Text(t("voice.truncated")).font(.callout).foregroundStyle(secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            ResultText(text: text)
+            ResultText(text: text) { model.layoutRevision &+= 1 }
             HStack {
                 copyButton(text)
                 if truncated {
                     PanelButton(t("voice.retry"), bordered: true) { model.onRetry?() }
                 }
                 Spacer()
-                Text(t("voice.escHint")).font(.callout).foregroundStyle(.secondary)
+                Text(t("voice.escHint")).font(.callout).foregroundStyle(secondaryText)
             }
         case let .failed(failure, transcript):
             // 页头已是警告图标，这里只放说明文字，不再叠一个红色警告符号
@@ -302,20 +339,96 @@ struct VoiceOverlayView: View {
                 .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             if failure.kind == .postProcess, !failure.detail.isEmpty {
                 // Rust 给的具体原因（Key、网络、供应商……）
-                ResultText(text: failure.detail, font: .callout).foregroundStyle(.secondary)
+                ResultText(text: failure.detail, font: .callout) { model.layoutRevision &+= 1 }
+                    .foregroundStyle(secondaryText)
             }
             if let transcript {
-                ResultText(text: transcript).foregroundStyle(.secondary)
-                HStack {
-                    copyButton(transcript, title: t("voice.copyTranscript"))
-                    if failure.kind == .postProcess {
-                        PanelButton(t("voice.retry"), bordered: true) { model.onRetry?() }
+                ResultText(text: transcript) { model.layoutRevision &+= 1 }
+                    .foregroundStyle(secondaryText)
+            }
+            if transcript != nil || failure.kind == .postProcess || failure.kind == .micPermissionDenied {
+                failedActions(failure: failure, transcript: transcript)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func undeliveredActions(text: String, reason: VoiceDeliveryRefusal) -> some View {
+        if reason == .noPermission {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    copyButton(text)
+                    openAccessibilityButton
+                    Spacer(minLength: 0)
+                    Text(t("voice.escHint")).font(.callout).foregroundStyle(secondaryText).fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        copyButton(text)
+                        openAccessibilityButton
                     }
+                    Text(t("voice.escHint")).font(.callout).foregroundStyle(secondaryText)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    copyButton(text)
+                    openAccessibilityButton
+                    Text(t("voice.escHint")).font(.callout).foregroundStyle(secondaryText)
                 }
             }
-            if failure.kind == .micPermissionDenied {
-                Button(t("voice.openMicSettings")) { model.onOpenMicSettings?() }
+        } else {
+            HStack {
+                copyButton(text)
+                Spacer()
+                Text(t("voice.escHint")).font(.callout).foregroundStyle(secondaryText)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func failedActions(failure: VoiceFailure, transcript: String?) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                if let transcript { copyButton(transcript, title: t("voice.copyTranscript")) }
+                if failure.kind == .postProcess {
+                    PanelButton(t("voice.retry"), bordered: true) { model.onRetry?() }
+                    PanelButton(t("panel.actionOpenModelSettings"), bordered: true) { model.onOpenModelSettings?() }
+                }
+                if failure.kind == .micPermissionDenied {
+                    PanelButton(t("voice.openMicSettings"), bordered: true) { model.onOpenMicSettings?() }
+                }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                if transcript != nil || failure.kind == .postProcess {
+                    HStack(spacing: 8) {
+                        if let transcript { copyButton(transcript, title: t("voice.copyTranscript")) }
+                        if failure.kind == .postProcess {
+                            PanelButton(t("voice.retry"), bordered: true) { model.onRetry?() }
+                        }
+                    }
+                }
+                if failure.kind == .postProcess {
+                    PanelButton(t("panel.actionOpenModelSettings"), bordered: true) { model.onOpenModelSettings?() }
+                }
+                if failure.kind == .micPermissionDenied {
+                    PanelButton(t("voice.openMicSettings"), bordered: true) { model.onOpenMicSettings?() }
+                }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                if let transcript { copyButton(transcript, title: t("voice.copyTranscript")) }
+                if failure.kind == .postProcess {
+                    PanelButton(t("voice.retry"), bordered: true) { model.onRetry?() }
+                    PanelButton(t("panel.actionOpenModelSettings"), bordered: true) { model.onOpenModelSettings?() }
+                }
+                if failure.kind == .micPermissionDenied {
+                    PanelButton(t("voice.openMicSettings"), bordered: true) { model.onOpenMicSettings?() }
+                }
+            }
+        }
+    }
+
+    private var openAccessibilityButton: some View {
+        PanelButton(t("panel.actionOpenSystemSettings"), bordered: true) {
+            model.onOpenAccessibilitySettings?()
         }
     }
 
@@ -416,10 +529,17 @@ struct VoiceOverlayView: View {
     }
 }
 
-/// 可选中、可滚动的结果文本。
+/// 可选中、可滚动的结果文本：短文本按实际高度紧凑展示，长文本封顶 160pt 并内部滚动。
 private struct ResultText: View {
+    static let maxHeight: CGFloat = 160
     let text: String
     var font: Font = .body
+    var onHeightChange: (() -> Void)?
+    @State private var contentHeight: CGFloat = 0
+
+    private var visibleHeight: CGFloat? {
+        contentHeight > 0 ? min(contentHeight, Self.maxHeight) : nil
+    }
 
     var body: some View {
         ScrollView {
@@ -427,30 +547,42 @@ private struct ResultText: View {
                 .font(font).lineSpacing(4)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(12)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    let prevClamped = min(contentHeight, Self.maxHeight)
+                    let nextClamped = min(height, Self.maxHeight)
+                    guard abs(contentHeight - height) >= 0.5 else { return }
+                    contentHeight = height
+                    if abs(prevClamped - nextClamped) >= 0.5 {
+                        onHeightChange?()
+                    }
+                }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .frame(maxHeight: 160)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(height: visibleHeight)
+        .frame(maxHeight: Self.maxHeight)
         .readingSurface()
     }
 }
 
 /// 首次使用：下载语音模型（PRD §7.4：进度、取消、错误与重试）。
 private struct VoiceModelSection: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
     let model: VoiceOverlayModel
     let state: VoiceModelStore.State
 
     private var t: Translate { model.t }
     private var store: VoiceModelStore { model.models }
+    private var secondaryText: Color { CoffeeColor.secondaryText(in: scheme, contrast: contrast) }
 
     var body: some View {
         switch state {
         case .missing:
             Text(t("voice.model.needed"))
                 .fixedSize(horizontal: false, vertical: true)
-            Button(t("voice.model.download")) { store.download() }
-                .buttonStyle(.borderedProminent)
+            PanelButton(t("voice.model.download"), prominent: true) { store.download() }
         case let .downloading(received, total):
             let fraction = min(max(Double(received) / Double(max(total, 1)), 0), 1)
             let percentage = fraction.formatted(.percent.precision(.fractionLength(0)).locale(Locale(identifier: t.locale.rawValue)))
@@ -468,19 +600,18 @@ private struct VoiceModelSection: View {
             .readingSurface()
             HStack {
                 Spacer()
-                Button(t("voice.model.cancelDownload")) { store.cancel() }
-                    .buttonStyle(.bordered)
+                PanelButton(t("voice.model.cancelDownload"), bordered: true) { store.cancel() }
                     .floatingControl("voice.cancelDownload")
             }
         case .verifying:
             ProgressView().progressViewStyle(.linear)
-            Text(t("voice.model.verifying")).font(.callout).foregroundStyle(.secondary)
+            Text(t("voice.model.verifying")).font(.callout).foregroundStyle(secondaryText)
         case .ready:
             Text(model.hotkeyLabel.map { t("voice.model.ready", ["hotkey": $0]) } ?? t("voice.model.readyNoHotkey"))
                 .fixedSize(horizontal: false, vertical: true)
         case let .failed(failure):
             Text(t(Self.failureKey(failure))).fixedSize(horizontal: false, vertical: true)
-            Button(t("voice.model.retry")) { store.download() }
+            PanelButton(t("voice.model.retry"), bordered: true) { store.download() }
         }
     }
 

@@ -1,3 +1,4 @@
+import CoreGraphics
 import CryptoKit
 import Foundation
 import os
@@ -1169,5 +1170,95 @@ struct SystemVoiceRecorderTests {
         #expect(AppModel.voiceInputDevice(settingsJson: #"{"theme":"dark"}"#) == "")
         #expect(AppModel.voiceInputDevice(settingsJson: #"{"voiceInputDevice":"BuiltInMicrophoneDevice"}"#)
             == "BuiltInMicrophoneDevice")
+    }
+
+    @Test func 复制失败记录错误提示_成功或关闭后清除() async {
+        let dir = scratch("copy-error")
+        let payload = Data("fake-model".utf8)
+        let spec = makeSpec(in: dir, payload: payload)
+        try? FileManager.default.createDirectory(at: spec.path.deletingLastPathComponent(), withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: spec.path.path, contents: payload)
+        let recorder = FakeRecorder()
+        let transcriber = FakeTranscriber()
+        let presenter = FakePresenter()
+        let files = VoiceAudioFiles(directory: dir.appendingPathComponent("audio"))
+        let models = VoiceModelStore(spec: spec, fetcher: StubFetcher(payload: payload))
+        var copyFailure: String? = "剪贴板不可用"
+        let controller = VoiceController(recorder: recorder, transcriber: transcriber, models: models, files: files,
+                                         maxRecordingMs: 120_000, copyText: { _ in copyFailure })
+        controller.presenter = presenter
+
+        controller.press()
+        await until { controller.overlay.phase == .recording }
+        controller.release()
+        await until {
+            if case .done = controller.overlay.phase { true } else { false }
+        }
+
+        controller.overlay.onCopy?("今天下午三点开会")
+        await until { controller.overlay.copyError == "剪贴板不可用" }
+        #expect(!controller.overlay.copied)
+
+        copyFailure = nil
+        controller.overlay.onCopy?("今天下午三点开会")
+        await until { controller.overlay.copied }
+        #expect(controller.overlay.copyError == nil)
+
+        copyFailure = "再次失败"
+        controller.overlay.onCopy?("今天下午三点开会")
+        await until { controller.overlay.copyError == "再次失败" }
+        controller.cancel()
+        #expect(controller.overlay.copyError == nil)
+    }
+
+    @Test func 语音浮层高度按屏幕封顶且展开保持在屏幕内() {
+        let visible = CGRect(x: 0, y: 40, width: 1280, height: 720)
+        // 超高卡片按 min(visible.height - bottomInset - 24, visible.height * 0.7) 封顶
+        let tall = VoicePanelController.fittedFrame(
+            current: CGRect(x: 460, y: 136, width: 360, height: 120),
+            width: VoicePanelController.width,
+            contentHeight: 900,
+            visible: visible,
+            capsule: false,
+            reposition: true
+        )
+        #expect(tall.height == min(visible.height - VoicePanelController.bottomInset - 24, visible.height * 0.7))
+        #expect(tall.maxY <= visible.maxY && tall.minY >= visible.minY)
+
+        // 胶囊靠右边界展开为卡片（reposition == false）时，水平位置夹在屏幕内
+        let rightEdge = VoicePanelController.fittedFrame(
+            current: CGRect(x: 1100, y: 136, width: VoicePanelController.capsuleSize.width,
+                            height: VoicePanelController.capsuleSize.height),
+            width: VoicePanelController.width,
+            contentHeight: 240,
+            visible: visible,
+            capsule: false,
+            reposition: false
+        )
+        #expect(rightEdge.maxX == visible.maxX)
+        #expect(rightEdge.minX >= visible.minX)
+
+        // 胶囊靠左边界展开为卡片时同样夹在左边界内
+        let leftEdge = VoicePanelController.fittedFrame(
+            current: CGRect(x: 10, y: 136, width: VoicePanelController.capsuleSize.width,
+                            height: VoicePanelController.capsuleSize.height),
+            width: VoicePanelController.width,
+            contentHeight: 240,
+            visible: visible,
+            capsule: false,
+            reposition: false
+        )
+        #expect(leftEdge.minX == visible.minX)
+    }
+
+    @Test func 语音浮层恢复回调可分别触发辅助功能与模型设置() {
+        let overlay = Rig().controller.overlay
+        var accessibilityOpened = 0
+        var modelSettingsOpened = 0
+        overlay.onOpenAccessibilitySettings = { accessibilityOpened += 1 }
+        overlay.onOpenModelSettings = { modelSettingsOpened += 1 }
+        overlay.onOpenAccessibilitySettings?()
+        overlay.onOpenModelSettings?()
+        #expect(accessibilityOpened == 1 && modelSettingsOpened == 1)
     }
 }
