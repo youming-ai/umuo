@@ -8,28 +8,20 @@ const providers = [
   ['ollama', 'Ollama'],
 ] as const
 
+/** 页脚静态展示支持的模型供应商，桌面单行平铺、窄屏自然折行，不做循环滚动。 */
 export function ProviderCarousel({ label }: { label: string }) {
-  const logos = providers.map(([id, name]) => (
-    <li className="provider-logo" key={id}>
-      <span
-        className="provider-mark"
-        style={{ maskImage: `url(/providers/${id}.svg)` }}
-        aria-hidden
-      />
-      {name}
-    </li>
-  ))
-
   return (
-    <div className="provider-viewport">
-      <div className="provider-track">
-        <ul className="provider-list" aria-label={label}>
-          {logos}
-        </ul>
-        <ul className="provider-list provider-list-repeat" aria-hidden>
-          {logos}
-        </ul>
-      </div>
-    </div>
+    <ul className="provider-list" aria-label={label}>
+      {providers.map(([id, name]) => (
+        <li className="provider-logo" key={id}>
+          <span
+            className="provider-mark"
+            style={{ maskImage: `url(/providers/${id}.svg)` }}
+            aria-hidden
+          />
+          {name}
+        </li>
+      ))}
+    </ul>
   )
 }

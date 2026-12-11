@@ -35,7 +35,7 @@ Vite + Void 负责开发和构建。Worker 没有任何 secret 或变量。
   `content.test.ts` 会拦空串与漏翻。组件不写死句子。
 - **预渲染必须能 hydrate**：渲染期不读 `window`、不用随机数和计时器，副作用放进 effect（`hydration.test.tsx` 守着）。
 - **不放假下载链接**：`MACOS_DOWNLOAD_URL` 指向 Worker 的 `/download/macos`（Worker 读 GitHub `releases/latest` 的跳转拿到最新 tag，再 302 到 `umuo-v<版本>.dmg`，缓存 5 分钟）；设回 `null` 时下载按钮变为不可点。官网不显示版本号，也不在页面里调 GitHub API。
-- 目前站点只有首页一屏，不再提供条款与隐私页：`/terms`、`/privacy` 已删除（不做重定向，旧地址返回 404），不要再加回。页眉左边是 logo（蓝底、从水里探出头的小水獭，`LogoMark` 与 `public/favicon.svg` 是同一张图，`__tests__/logo.test.ts` 盯着两者一致；客户端的菜单栏图标是这只水獭的单色剪影版），右边是 GitHub 标志图标链到源码（原「免费与开源」链接的位置）。原来的「免费与开源」页 `/pricing` 已删除（不做重定向，旧地址返回 404），不要再加回定价页。页脚只有一行：版权与语言 / 主题切换，不放条款、隐私、源码与联系邮箱链接。站点按语言区分、不分页面（`lib/router.tsx` 只管当前语言）；真要再加页面，预渲染（`vite.config.ts`、`scripts/prerender-web.ts`）与 Worker（`worker/src/dispatch.ts`、`locale.ts`）都要相应加上。
+- 目前站点只有首页一屏，不再提供条款与隐私页：`/terms`、`/privacy` 已删除（不做重定向，旧地址返回 404），不要再加回。页眉左边是 logo（蓝底、从水里探出头的小水獭，`LogoMark` 与 `public/favicon.svg` 是同一张图，`__tests__/logo.test.ts` 盯着两者一致；客户端的菜单栏图标是这只水獭的单色剪影版），右边是语言切换、主题切换与 GitHub 标志图标链到源码（原「免费与开源」链接的位置）。原来的「免费与开源」页 `/pricing` 已删除（不做重定向，旧地址返回 404），不要再加回定价页。页脚只有一行静态的模型供应商列表（OpenAI、Anthropic、Google Gemini、DeepSeek、OpenRouter、Ollama，桌面单行、窄屏自然折行，不做循环滚动），不放版权、条款、隐私、源码与联系邮箱链接。站点按语言区分、不分页面（`lib/router.tsx` 只管当前语言）；真要再加页面，预渲染（`vite.config.ts`、`scripts/prerender-web.ts`）与 Worker（`worker/src/dispatch.ts`、`locale.ts`）都要相应加上。
 - **产品范围**：文字翻译、OCR 截图翻译、语音输入后翻译，完全免费、纯 BYOK。修改产品页面前读根目录 `docs/PRD.md` 与 `docs/PRD-CONFORMANCE.md`；只宣称已发布能力。账号、订阅、付费版、官方额度与 AI 网关退出范围，不继续宣传为即将推出。
 - **免费与开源**：umuo 免费，没有付费版、内购、试用期、许可证或激活；模型调用费用只在用户与供应商之间。整个仓库（含官网）按 GPL-3.0 许可证开源，源码地址是 `apps/web/src/config.ts` 的 `SOURCE_URL`（github.com/youming-ai/umuo，2026-11-02 公开）。同文件的 `SOURCE_PUBLIC` 已打开：页眉右侧有 GitHub 源码链接，下载区卖点里的「开源」和下载后的 Releases 退路也链到仓库；首页下载旁不放说明句。仓库若再改为私有，须先把它改回 false（关闭时页面上不出现任何仓库链接）。「umuo」名称与水獭图标不随 MIT 授权。
 - **不再有条款与隐私页**：官网只有首页，五语言的条款 / 隐私文案、`LegalPage` 与 `config.ts` 的 `LEGAL_*`、`CONTACT_EMAIL` 已一并删除；要恢复须重新评估法律文本与联系方式，不要从历史里原样搬回。
@@ -51,6 +51,6 @@ Vite + Void 负责开发和构建。Worker 没有任何 secret 或变量。
   **界面不用蓝**：logo 底色的蓝（`#0A84FF` / `#5FB2FF`）只留在 logo 图里。令牌与组件规范见 `DESIGN.md`。
 - 左对齐，但页面网格居中并铺满（最宽约 76rem）；区块头像书的章首，标题左、描述右。
 - 字体只用自托管或系统字体，不引 Google Fonts 等外部服务（大陆访问不稳且阻塞首屏）。
-- **不要加回**：深色光晕 / 渐变、胶囊形 eyebrow 标签、标题里单个渐变词、`A · B · C` 式中间点、千篇一律的圆角卡片墙、无意义的 01/02/03 编号。
-- 自发动效只有两处，都只在加载时演一次：首屏按块进场，随后译文逐字流式出现（尊重 reduced-motion）；切换演示模式时重新流出，属于访客触发。
+- **不要加回**：深色光晕 / 渐变、胶囊形或眉题标签、标题里单独染色或轮播的动词、无限滚动跑马灯、`A · B · C` 式中间点、千篇一律的圆角卡片墙、无意义的 01/02/03 编号。
+- 自发动效只有两处，都只在加载时演一次：首屏按块进场，随后译文逐字流式出现（末尾光标闪 3 次即停，尊重 reduced-motion）；切换演示模式时重新流出，属于访客触发。全站没有任何无限循环动画。
   时长、缓动与原则见 `DESIGN.md` 的 Motion 一节：只引用 `--dur-*` / `--ease-*` 令牌；位移类只动 `opacity` / `transform` / `filter`，颜色类状态变化可过渡 `color` / `background-color` / `border-color`；不引入动画库。

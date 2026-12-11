@@ -16,17 +16,10 @@ export const ko: SiteContent = {
     themeToDark: '다크 테마로 전환',
   },
   hero: {
-    shortcutBadge: '단축키로 바로 실행',
-    title: {
-      words: ['보는 것도', '쓰는 것도', '말하는 것도'],
-      after: ' 번역',
-      label: '보는 것도, 쓰는 것도, 말하는 것도 번역',
-    },
+    title: '보는 것도, 쓰는 것도,\n말하는 것도 번역',
     subtitle:
       '입력란의 글을 그 자리에서 번역문으로 바꾸거나, 말한 내용을 번역해 바로 입력하세요. 선택한 텍스트와 스크린샷도 번역할 수 있습니다.',
     providers: '지원하는 모델 제공업체',
-    pauseMotion: '홈 화면 애니메이션 일시 정지',
-    resumeMotion: '홈 화면 애니메이션 다시 시작',
     demo: {
       label: '번역 미리보기',
       modes: [
@@ -75,10 +68,13 @@ export const ko: SiteContent = {
       ],
     },
     platform: {
-      offer: '무료 [오픈소스] 앱입니다. 계정 없이 내 API 키나 로컬 모델로 사용할 수 있습니다.',
-      requirement: 'macOS 14 이상, Apple Silicon(M 시리즈) 전용',
+      offer:
+        '무료 [오픈소스], 계정 불필요. 내 API 키나 로컬 모델로 제공업체에 직접 연결하며, 키는 macOS 키체인에만 저장됩니다.',
+      requirement: 'macOS 14 이상, Apple Silicon(M 시리즈) 전용, Apple 공증 완료',
       actionLabel: 'macOS용 다운로드',
       statusLabel: '프리뷰',
+      copyLinkLabel: 'Mac용 링크 복사',
+      copyLinkCopied: '링크를 복사했습니다',
       afterDownload: {
         title: 'umuo 설치 및 설정',
         fallback: '다운로드가 시작되지 않나요? [GitHub Releases에서 받기]',

@@ -1,8 +1,8 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { MACOS_DOWNLOAD_URL, SOURCE_PUBLIC, SOURCE_URL } from '../config'
 import type { PlatformCard } from '../content/types'
 import { enterIndex } from '../lib/motion'
-import { DownloadIcon } from './icons'
+import { CheckIcon, CopyIcon, DownloadIcon } from './icons'
 
 /**
  * 下载按钮，里面带一枚状态标签（如「预览版」）。安装包地址未配置时不放假链接：
@@ -70,18 +70,69 @@ function linked(text: string, href: string) {
 }
 
 /**
- * 首页的下载区：按钮 + 卖点 + 系统要求。
- * 点了下载之后，卖点与要求就地换成「接下来」两步（拖进应用程序、填 Key）：访客最容易放弃的那几步在站外，
- * 至少走之前把路标给全。手机上同样显示这一套。
+ * 手机（触屏）上的「复制链接，在 Mac 上打开」按钮：桌面端由 CSS 隐藏，触屏端显示。
+ * 渲染期不读 window / navigator，仅在点击事件里调用剪贴板，保证预渲染与 hydration 一致。
+ */
+function CopyLinkButton({ label, copiedLabel }: { label: string; copiedLabel: string }) {
+  const [copied, setCopied] = useState(false)
+  const timerRef = useRef<number | null>(null)
+
+  useEffect(
+    () => () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    },
+    [],
+  )
+
+  const handleCopy = () => {
+    const href = window.location.href
+    const done = () => {
+      setCopied(true)
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+      timerRef.current = window.setTimeout(() => setCopied(false), 2500)
+    }
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(href).then(done, () => {})
+      return
+    }
+    try {
+      const textarea = document.createElement('textarea')
+      textarea.value = href
+      textarea.setAttribute('readonly', '')
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.append(textarea)
+      textarea.select()
+      const ok = document.execCommand('copy')
+      textarea.remove()
+      if (ok) done()
+    } catch {
+      // 忽略不支持剪贴板的环境
+    }
+  }
+
+  return (
+    <button type="button" className="btn-ghost download-copy-link" onClick={handleCopy}>
+      {copied ? <CheckIcon className="h-4 w-4" /> : <CopyIcon className="h-4 w-4" />}
+      <span aria-live="polite">{copied ? copiedLabel : label}</span>
+    </button>
+  )
+}
+
+/**
+ * 首页的下载区：按钮 + 卖点 + 系统要求（以及触屏端的复制链接入口）。
+ * 点了下载之后，卖点就地换成「接下来」两步（拖进应用程序、填 Key），系统要求行保持可见，
+ * 以便用户始终能确认 Apple Silicon 与 macOS 14+ 要求。
  *
- * 两种状态叠在同一格里，另一种状态以隐形的「影子」占位（`download-ghost`，读屏与键盘都碰不到）：
- * 格子始终按较高的那种状态定高，点下载时左栏不会因为重新垂直居中而往上跳、把按钮从指针下面挪走。
+ * `aria-live="polite"` 容器在首屏渲染时即挂载在 DOM 中，点击下载后向其中注入步骤，
+ * 确保 VoiceOver / NVDA 可靠播报。两种状态叠在同一格，另一种以隐形影子占位（`download-ghost`），
+ * 桌面上点下载时左栏不跳；触屏端由 CSS 隐藏影子。
  */
 export function DownloadPanel({ platform }: { platform: PlatformCard }) {
   const noteId = useId()
   const [started, setStarted] = useState(false)
-  const next = (live: boolean) => (
-    <div className="download-next" aria-live={live ? 'polite' : undefined}>
+  const next = (live: boolean, reqId?: string) => (
+    <div className="download-next">
       <p className="download-next-title" style={live ? enterIndex(0) : undefined}>
         {platform.afterDownload.title}
       </p>
@@ -98,12 +149,15 @@ export function DownloadPanel({ platform }: { platform: PlatformCard }) {
       >
         {linked(platform.afterDownload.fallback, `${SOURCE_URL}/releases/latest`)}
       </p>
+      <p id={reqId} className="download-requirement">
+        {platform.requirement}
+      </p>
     </div>
   )
-  const before = (id?: string) => (
-    <div>
+  const before = (reqId?: string) => (
+    <div className="download-before">
       <p className="download-offer">{linked(platform.offer, SOURCE_URL)}</p>
-      <p id={id} className="download-requirement">
+      <p id={reqId} className="download-requirement">
         {platform.requirement}
       </p>
     </div>
@@ -115,13 +169,16 @@ export function DownloadPanel({ platform }: { platform: PlatformCard }) {
         <DownloadButton
           label={platform.actionLabel}
           status={platform.statusLabel}
-          // 点了之后系统要求那段换成「接下来」两步，描述随之撤掉，不能指向已经不在的元素
-          describedBy={started ? undefined : noteId}
+          describedBy={noteId}
           onDownload={() => setStarted(true)}
         />
+        <CopyLinkButton label={platform.copyLinkLabel} copiedLabel={platform.copyLinkCopied} />
       </div>
       <div className="download-swap">
-        {started ? next(true) : before(noteId)}
+        {started ? null : before(noteId)}
+        <div className="download-live" aria-live="polite" aria-atomic="true">
+          {started ? next(true, noteId) : null}
+        </div>
         {MACOS_DOWNLOAD_URL ? (
           <div className="download-ghost" aria-hidden="true" inert>
             {started ? before() : next(false)}

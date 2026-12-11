@@ -51,11 +51,12 @@ describe('首页一屏', () => {
     expect(localeFromPath('/')).toBeNull()
   })
 
-  it('页脚以供应商轮播替代版权栏和导航控件', () => {
+  it('页脚以静态供应商列表替代版权栏和导航控件', () => {
     const footer = host.querySelector('footer')
     expect(footer?.querySelectorAll('ul[aria-label="支持的模型供应商"] > li')).toHaveLength(6)
+    expect(footer?.querySelectorAll('ul')).toHaveLength(1)
     expect(footer?.textContent).not.toContain('©')
-    expect(footer?.querySelector('a, button[aria-expanded], button[aria-label="主题"]')).toBeNull()
+    expect(footer?.querySelector('a, button')).toBeNull()
     expect(host.querySelector('main .provider-rail')).toBeNull()
   })
 
@@ -78,21 +79,13 @@ describe('首页一屏', () => {
     expect(host.querySelector('header button[aria-label="主题"]')).not.toBeNull()
   })
 
-  it('首屏展示三个标题词和受支持的供应商，动画可以暂停并恢复', () => {
-    expect(host.querySelector('.hero-shortcut')?.textContent).toBe('快捷键驱动')
-    expect(
-      [...host.querySelectorAll('.hero-title-words > span')].map((node) => node.textContent),
-    ).toEqual(['见', '写', '说'])
+  it('首屏回归纯静态对照本：无眉题、无轮播标题词、无无限滚动与暂停按钮', () => {
+    expect(host.querySelector('.hero-shortcut')).toBeNull()
+    expect(host.querySelector('.hero-title-words')).toBeNull()
+    expect(host.querySelector('h1')?.textContent).toBe('看见的、写下的、\n说出口的，都能译')
     expect(host.querySelectorAll('ul[aria-label="支持的模型供应商"] > li')).toHaveLength(6)
-    expect(host.querySelector('.provider-list-repeat')?.getAttribute('aria-hidden')).toBe('true')
-    const motion = host.querySelector<HTMLButtonElement>('.hero-motion')
-    expect(motion?.textContent).toBe('暂停首页动画')
-    expect(motion?.querySelector('svg')).toBeNull()
-    click('.hero-motion')
-    expect(host.querySelector('.landing')?.getAttribute('data-motion-paused')).toBe('true')
-    expect(motion?.textContent).toBe('继续首页动画')
-    click('.hero-motion')
-    expect(host.querySelector('.landing')?.hasAttribute('data-motion-paused')).toBe(false)
+    expect(host.querySelector('.provider-list-repeat')).toBeNull()
+    expect(host.querySelector('.hero-motion')).toBeNull()
   })
 
   it('演示可以点击切换，也可以直接按快捷键', () => {
@@ -207,10 +200,13 @@ describe('首页一屏', () => {
     expect(window.localStorage.getItem('umuo-theme')).toBe('dark')
   })
 
-  it('点了下载后，按钮的 aria-describedby 不再指向已移除的系统要求', () => {
+  it('aria-live 持久挂载，点了下载后在其中显示步骤且保留系统要求行', () => {
     const download = host.querySelector<HTMLAnchorElement>('#download a.btn-solid')
     const describedBy = download?.getAttribute('aria-describedby')
     expect(describedBy && document.getElementById(describedBy)?.textContent).toContain('macOS 14')
+    const live = host.querySelector('.download-live')
+    expect(live?.getAttribute('aria-live')).toBe('polite')
+    expect(live?.textContent).toBe('')
     // 不让 happy-dom 真的跟着链接走；React 的 onClick 照常触发
     document.addEventListener('click', (event) => event.preventDefault(), { once: true })
     // 两种状态之外还有一份隐形影子占高度（读屏与键盘都碰不到），只看真正显示的那一份
@@ -221,10 +217,11 @@ describe('首页一屏', () => {
     expect(ghost()?.getAttribute('aria-hidden')).toBe('true')
     expect(ghost()?.hasAttribute('inert')).toBe(true)
     act(() => download?.click())
-    expect(shown('.download-next')[0]?.textContent).toContain('接下来')
-    expect(shown('.download-requirement')).toHaveLength(0)
+    expect(live?.querySelector('.download-next')?.textContent).toContain('接下来')
+    expect(shown('.download-requirement')).toHaveLength(1)
+    expect(shown('.download-requirement')[0]?.textContent).toContain('macOS 14')
     expect(ghost()?.querySelector('[id]')).toBeNull()
-    expect(download?.hasAttribute('aria-describedby')).toBe(false)
+    expect(describedBy && document.getElementById(describedBy)?.textContent).toContain('macOS 14')
   })
 
   it('下载按钮指向 Worker 给出的最新安装包，带预览版标签，不再提示放行未公证的包', () => {
@@ -278,9 +275,27 @@ describe('手机端：文字、下载与演示排成一列', () => {
     expect(host.querySelector('.demo-hint')?.hasAttribute('data-page-try')).toBe(true)
   })
 
-  it('手机上没有「复制网址」，下载按钮就是唯一的按钮', () => {
-    expect(host.querySelector('.copy-button, .download-touch')).toBeNull()
+  it('触屏端展示「复制链接，在 Mac 上打开」次按钮并支持一键复制，桌面端隐藏', async () => {
+    expect(css).toMatch(/\.download-copy-link\s*\{\s*display: none;/)
+    expect(
+      touchBlocks.some((block) =>
+        /\.download-copy-link\s*\{[^}]*display: inline-flex;/.test(block),
+      ),
+    ).toBe(true)
     expect(host.querySelectorAll('#download .download-panel .btn-solid')).toHaveLength(1)
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+    const copyBtn = host.querySelector<HTMLButtonElement>('.download-copy-link')
+    expect(copyBtn?.textContent).toBe('复制链接，在 Mac 上打开')
+    await act(async () => {
+      copyBtn?.click()
+      await Promise.resolve()
+    })
+    expect(writeText).toHaveBeenCalledWith(window.location.href)
+    expect(copyBtn?.textContent).toBe('已复制链接')
   })
 
   it('触屏语言菜单按两列排列并使用站点语言链接', () => {

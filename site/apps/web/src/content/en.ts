@@ -19,17 +19,10 @@ export const en: SiteContent = {
     themeToDark: 'Switch to dark theme',
   },
   hero: {
-    shortcutBadge: 'Shortcut-driven',
-    title: {
-      before: 'Translate what you ',
-      words: ['see', 'write', 'say'],
-      label: 'Translate what you see, write, and say',
-    },
+    title: 'Translate what you see, write, and say',
     subtitle:
       'Replace what you type with its translation in the same field, or speak to insert a translation. Translate selected text and screenshots, too.',
     providers: 'Supported model providers',
-    pauseMotion: 'Pause homepage animations',
-    resumeMotion: 'Resume homepage animations',
     demo: {
       label: 'Translation preview',
       modes: [
@@ -79,10 +72,12 @@ export const en: SiteContent = {
     },
     platform: {
       offer:
-        'Free and [open source]. Bring your own API key or use a local model. No account needed.',
-      requirement: 'macOS 14+, Apple Silicon (M-series) only',
+        'Free and [open source], no account. Use your own API key or a local model—requests go straight to your provider, key stays in Keychain.',
+      requirement: 'macOS 14+, Apple Silicon (M-series) only, Apple-notarized',
       actionLabel: 'Download for macOS',
       statusLabel: 'Preview',
+      copyLinkLabel: 'Copy link for Mac',
+      copyLinkCopied: 'Link copied',
       afterDownload: {
         title: 'Install and set up umuo',
         fallback: 'Download didn’t start? [Get umuo from GitHub Releases]',

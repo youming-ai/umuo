@@ -19,17 +19,10 @@ export const ja: SiteContent = {
     themeToDark: 'ダークテーマに切り替え',
   },
   hero: {
-    shortcutBadge: 'ショートカットで操作',
-    title: {
-      words: ['見たもの', '書いたもの', '話したこと'],
-      after: 'を翻訳',
-      label: '見たものも、書いたものも、話したことも翻訳',
-    },
+    title: '見て、書いて、\n話して翻訳',
     subtitle:
       '入力欄の文章をその場で訳文に置き換え。話した内容も翻訳して入力できます。選択したテキストやスクリーンショットの翻訳にも対応。',
     providers: '対応するモデル提供元',
-    pauseMotion: 'ホームのアニメーションを一時停止',
-    resumeMotion: 'ホームのアニメーションを再開',
     demo: {
       label: '翻訳プレビュー',
       modes: [
@@ -79,10 +72,12 @@ export const ja: SiteContent = {
     },
     platform: {
       offer:
-        '無料の[オープンソース]アプリ。お手持ちの API キーかローカルモデルで使えます。アカウントは不要です。',
-      requirement: 'macOS 14 以降、Apple Silicon（M シリーズ）専用',
+        '無料の[オープンソース]、アカウント不要。自分の API キーかローカルモデルで提供元へ直接接続し、キーはキーチェーンに保存。',
+      requirement: 'macOS 14 以降、Apple Silicon（M シリーズ）専用、Apple 公証済み',
       actionLabel: 'macOS 版をダウンロード',
       statusLabel: 'プレビュー版',
+      copyLinkLabel: 'Mac 用にリンクをコピー',
+      copyLinkCopied: 'リンクをコピーしました',
       afterDownload: {
         title: 'umuo のインストールと設定',
         fallback: 'ダウンロードできない場合は [GitHub Releases へ]',

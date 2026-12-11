@@ -19,17 +19,10 @@ export const vi: SiteContent = {
     themeToDark: 'Chuyển sang giao diện tối',
   },
   hero: {
-    shortcutBadge: 'Dùng bằng phím tắt',
-    title: {
-      before: 'Dịch những gì bạn ',
-      words: ['thấy', 'viết', 'nói'],
-      label: 'Dịch những gì bạn thấy, viết và nói',
-    },
+    title: 'Dịch những gì bạn thấy, viết và nói',
     subtitle:
       'Thay văn bản ngay trong ô nhập bằng bản dịch, hoặc nói để chèn bản dịch. Bạn cũng có thể dịch văn bản đã chọn và ảnh chụp màn hình.',
     providers: 'Các nhà cung cấp mô hình được hỗ trợ',
-    pauseMotion: 'Tạm dừng hiệu ứng động',
-    resumeMotion: 'Tiếp tục hiệu ứng động',
     demo: {
       label: 'Xem trước bản dịch',
       modes: [
@@ -38,9 +31,9 @@ export const vi: SiteContent = {
           hint: 'Nhấn ⇧ hai lần để xem lại cách thay văn bản bằng bản dịch.',
           name: 'Thay tức thì',
           keys: ['⇧', '⇧'],
-          before: 'Mình họp lúc 3 giờ chiều mai được không?',
+          before: 'Lỗi thì tôi không nhận, nhưng bát đĩa tôi rửa cho.',
           beforeLang: 'vi',
-          after: 'Could we do the meeting at 3 p.m. tomorrow?',
+          after: 'I won’t take the blame, but I’ll do the dishes.',
           afterLang: 'en',
           note: 'Bản dịch thay thế văn bản ngay trong ô nhập ban đầu. Nếu bạn chuyển sang ô khác hoặc hủy, văn bản gốc sẽ được giữ nguyên.',
         },
@@ -49,9 +42,9 @@ export const vi: SiteContent = {
           hint: 'Nhấn ⌥D để xem lại bản dịch của văn bản đã chọn.',
           name: 'Dịch đoạn chọn',
           keys: ['⌥', 'D'],
-          before: 'The quick brown fox jumps over the lazy dog.',
+          before: 'This meeting could’ve been a sandwich.',
           beforeLang: 'en',
-          after: 'Con cáo nâu nhanh nhẹn nhảy qua con chó lười.',
+          after: 'Cuộc họp này đáng lẽ chỉ cần một ổ bánh mì là xong.',
           afterLang: 'vi',
         },
         {
@@ -59,9 +52,9 @@ export const vi: SiteContent = {
           hint: 'Trên Mac, nhấn ⌥S rồi kéo để chọn vùng cần dịch.',
           name: 'Ảnh chụp',
           keys: ['⌥', 'S'],
-          before: '終電は 23:40、2 番線から発車します。',
-          beforeLang: 'ja',
-          after: 'Chuyến tàu cuối rời sân ga số 2 lúc 23:40.',
+          before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
+          beforeLang: 'en',
+          after: 'Không cho máy in ăn sau nửa đêm.',
           afterLang: 'vi',
         },
         {
@@ -69,9 +62,9 @@ export const vi: SiteContent = {
           hint: 'Giữ phím Fn trong lúc nói. Khi thả phím, bản dịch sẽ được chèn vào ô nhập.',
           name: 'Giọng nói',
           keys: ['Fn'],
-          before: 'Ừm, kiểu là, mình dời cuộc họp sang thứ Sáu được không',
+          before: 'Ừm, uống cà phê trước đã, rồi giả vờ là có kế hoạch.',
           beforeLang: 'vi',
-          after: 'Could we move the meeting to Friday?',
+          after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
           note: 'Giọng nói được chuyển thành văn bản trên Mac. Lần đầu sử dụng, umuo tải mô hình nhận dạng giọng nói.',
         },
@@ -79,10 +72,12 @@ export const vi: SiteContent = {
     },
     platform: {
       offer:
-        'Miễn phí và [mã nguồn mở]. Dùng khóa API của bạn hoặc mô hình cục bộ, không cần tài khoản.',
-      requirement: 'macOS 14 trở lên, chỉ chip Apple Silicon (dòng M)',
+        'Miễn phí, [mã nguồn mở], không cần tài khoản. Dùng khóa API hoặc mô hình cục bộ: gửi thẳng tới nhà cung cấp, khóa lưu trong Keychain.',
+      requirement: 'macOS 14 trở lên, chỉ Apple Silicon (dòng M), đã được Apple công chứng',
       actionLabel: 'Tải về cho macOS',
       statusLabel: 'Bản xem trước',
+      copyLinkLabel: 'Sao chép liên kết cho Mac',
+      copyLinkCopied: 'Đã sao chép liên kết',
       afterDownload: {
         title: 'Cài đặt và thiết lập umuo',
         fallback: 'Chưa tải xuống được? [Tải từ GitHub Releases]',

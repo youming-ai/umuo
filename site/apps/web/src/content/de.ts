@@ -19,17 +19,10 @@ export const de: SiteContent = {
     themeToDark: 'Zum dunklen Design wechseln',
   },
   hero: {
-    shortcutBadge: 'Per Tastenkürzel',
-    title: {
-      before: 'Übersetze, was du ',
-      words: ['siehst', 'schreibst', 'sagst'],
-      label: 'Übersetze, was du siehst, schreibst und sagst',
-    },
+    title: 'Übersetze, was du siehst, schreibst und sagst',
     subtitle:
       'Ersetze deine Eingabe direkt durch die Übersetzung oder sprich, um die Übersetzung einzufügen. Übersetze auch markierten Text und Screenshots.',
     providers: 'Unterstützte Modellanbieter',
-    pauseMotion: 'Animationen pausieren',
-    resumeMotion: 'Animationen fortsetzen',
     demo: {
       label: 'Übersetzungsvorschau',
       modes: [
@@ -38,9 +31,9 @@ export const de: SiteContent = {
           hint: 'Drück zweimal ⇧, um den Austausch durch die Übersetzung erneut zu sehen.',
           name: 'Blitz-Ersetzen',
           keys: ['⇧', '⇧'],
-          before: 'Können wir das Meeting morgen um 15 Uhr machen?',
+          before: 'Die Schuld nehme ich nicht auf mich, aber den Abwasch mache ich.',
           beforeLang: 'de',
-          after: 'Could we do the meeting at 3 p.m. tomorrow?',
+          after: 'I won’t take the blame, but I’ll do the dishes.',
           afterLang: 'en',
           note: 'Die Übersetzung ersetzt deinen Text im selben Eingabefeld. Wenn du das Feld wechselst oder abbrichst, bleibt der Originaltext erhalten.',
         },
@@ -49,9 +42,9 @@ export const de: SiteContent = {
           hint: 'Drück ⌥D, um die Übersetzung des markierten Textes erneut zu sehen.',
           name: 'Markierung',
           keys: ['⌥', 'D'],
-          before: 'The quick brown fox jumps over the lazy dog.',
+          before: 'This meeting could’ve been a sandwich.',
           beforeLang: 'en',
-          after: 'Der schnelle braune Fuchs springt über den faulen Hund.',
+          after: 'Dieses Meeting hätte auch ein belegtes Brötchen sein können.',
           afterLang: 'de',
         },
         {
@@ -59,9 +52,9 @@ export const de: SiteContent = {
           hint: 'Drück auf deinem Mac ⌥S und zieh einen Rahmen um den Bereich, den du übersetzen willst.',
           name: 'Screenshot',
           keys: ['⌥', 'S'],
-          before: '終電は 23:40、2 番線から発車します。',
-          beforeLang: 'ja',
-          after: 'Der letzte Zug fährt um 23:40 Uhr von Gleis 2 ab.',
+          before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
+          beforeLang: 'en',
+          after: 'Den Drucker nach Mitternacht bitte nicht füttern.',
           afterLang: 'de',
         },
         {
@@ -69,9 +62,9 @@ export const de: SiteContent = {
           hint: 'Halte Fn gedrückt und sprich. Beim Loslassen wird die Übersetzung eingefügt.',
           name: 'Sprache',
           keys: ['Fn'],
-          before: 'Äh, also, können wir das Meeting auf Freitag verschieben',
+          before: 'Äh, also, erst mal Kaffee – und dann so tun, als hätte ich einen Plan.',
           beforeLang: 'de',
-          after: 'Could we move the meeting to Friday?',
+          after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
           note: 'Dein Mac wandelt die Aufnahme in Text um. Beim ersten Mal lädt umuo ein Sprachmodell.',
         },
@@ -79,10 +72,12 @@ export const de: SiteContent = {
     },
     platform: {
       offer:
-        'Kostenlos und [Open Source]. Nutze deinen API-Schlüssel oder ein lokales Modell. Du brauchst kein Konto.',
-      requirement: 'macOS 14 oder neuer, nur Apple Silicon (M-Chips)',
+        'Kostenlos und [Open Source], ohne Konto. Eigener API-Schlüssel oder lokales Modell – Anfragen gehen direkt an deinen Anbieter, Schlüssel bleibt im Schlüsselbund.',
+      requirement: 'macOS 14+, nur Apple Silicon (M-Chips), von Apple notarisiert',
       actionLabel: 'Für macOS laden',
       statusLabel: 'Vorschau',
+      copyLinkLabel: 'Link für Mac kopieren',
+      copyLinkCopied: 'Link kopiert',
       afterDownload: {
         title: 'umuo installieren und einrichten',
         fallback: 'Der Download startet nicht? [Von GitHub Releases laden]',

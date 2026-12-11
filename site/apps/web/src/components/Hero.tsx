@@ -8,12 +8,11 @@ import {
 import type { DemoMode, DemoModeId, SiteContent } from '../content/types'
 import { enterIndex } from '../lib/motion'
 import { DownloadPanel } from './DownloadButton'
-import { KeyboardIcon } from './icons'
 
 /**
  * 首页唯一的一屏：左边是标题与下载，右边是可以亲手试的演示。
- * 演示有划词 / 闪电替换 / 截图 / 语音四种模式，点上面的选项卡切换，划词、替换与语音也能直接按快捷键；
- * 默认停在第一项「划词翻译」；顺序由文案数据决定。
+ * 演示有闪电替换 / 划词 / 截图 / 语音四种模式，点上面的选项卡切换，划词与闪电替换也能直接按快捷键；
+ * 默认停在第一项「闪电替换」；顺序由文案数据决定。
  * 切换时译文重新逐字流出（由访客触发的动效），首次加载时流一次。
  * 手机（触屏）上单栏排列：文字与下载在上，演示在下，可以滚动；桌面与手机共用一份预渲染 HTML。
  */
@@ -25,22 +24,9 @@ export function Hero({ content }: { content: SiteContent }) {
     <section id="download" aria-labelledby={headingId} className="hero-stage">
       <div className="hero container-page">
         <div className="hero-copy">
-          {/* 标识与标题共用首屏进场序号 0。 */}
-          <div style={enterIndex(0)}>
-            <span className="btn-ghost hero-shortcut">
-              <KeyboardIcon className="h-4 w-4" />
-              {hero.shortcutBadge}
-            </span>
-            <h1 id={headingId} className="hero-title" aria-label={hero.title.label}>
-              {hero.title.before}
-              <span className="hero-title-words">
-                {hero.title.words.map((word) => (
-                  <span key={word}>{word}</span>
-                ))}
-              </span>
-              {hero.title.after}
-            </h1>
-          </div>
+          <h1 id={headingId} className="hero-title" style={enterIndex(0)}>
+            {hero.title}
+          </h1>
           <p className="lead hero-gap" style={enterIndex(1)}>
             {hero.subtitle}
           </p>

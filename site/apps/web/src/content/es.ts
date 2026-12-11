@@ -19,17 +19,10 @@ export const es: SiteContent = {
     themeToDark: 'Cambiar al tema oscuro',
   },
   hero: {
-    shortcutBadge: 'Todo con atajos',
-    title: {
-      before: 'Traduce lo que ',
-      words: ['ves', 'escribes', 'dices'],
-      label: 'Traduce lo que ves, escribes y dices',
-    },
+    title: 'Traduce lo que ves, escribes y dices',
     subtitle:
       'Sustituye lo que escribes por su traducción en el mismo campo o dicta para insertarla. Traduce también texto seleccionado y capturas de pantalla.',
     providers: 'Proveedores de modelos compatibles',
-    pauseMotion: 'Pausar las animaciones',
-    resumeMotion: 'Reanudar las animaciones',
     demo: {
       label: 'Vista previa de la traducción',
       modes: [
@@ -38,9 +31,9 @@ export const es: SiteContent = {
           hint: 'Pulsa ⇧ dos veces para repetir la demostración de sustitución.',
           name: 'Reemplazo relámpago',
           keys: ['⇧', '⇧'],
-          before: '¿Podemos hacer la reunión mañana a las 3 de la tarde?',
+          before: 'La culpa no es mía, pero los platos sí los lavo.',
           beforeLang: 'es',
-          after: 'Could we do the meeting at 3 p.m. tomorrow?',
+          after: 'I won’t take the blame, but I’ll do the dishes.',
           afterLang: 'en',
           note: 'La traducción sustituye el texto en el mismo campo. Si cambias de campo o cancelas, se conserva el original.',
         },
@@ -49,9 +42,9 @@ export const es: SiteContent = {
           hint: 'Pulsa ⌥D para volver a ver la traducción del texto seleccionado.',
           name: 'Selección',
           keys: ['⌥', 'D'],
-          before: 'The quick brown fox jumps over the lazy dog.',
+          before: 'This meeting could’ve been a sandwich.',
           beforeLang: 'en',
-          after: 'El veloz zorro marrón salta sobre el perro perezoso.',
+          after: 'Esta reunión bien pudo haber sido un sándwich.',
           afterLang: 'es',
         },
         {
@@ -59,9 +52,9 @@ export const es: SiteContent = {
           hint: 'En tu Mac, pulsa ⌥S y arrastra para seleccionar la zona que quieres traducir.',
           name: 'Captura',
           keys: ['⌥', 'S'],
-          before: '終電は 23:40、2 番線から発車します。',
-          beforeLang: 'ja',
-          after: 'El último tren sale del andén 2 a las 23:40.',
+          before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
+          beforeLang: 'en',
+          after: 'No alimentar a la impresora después de medianoche.',
           afterLang: 'es',
         },
         {
@@ -69,9 +62,9 @@ export const es: SiteContent = {
           hint: 'Mantén pulsada Fn mientras hablas. Al soltar la tecla, se inserta la traducción.',
           name: 'Voz',
           keys: ['Fn'],
-          before: 'Eh, o sea, ¿podemos pasar la reunión al viernes?',
+          before: 'Eh, bueno, primero café y luego finjo que tengo un plan.',
           beforeLang: 'es',
-          after: 'Could we move the meeting to Friday?',
+          after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
           note: 'Tu Mac transcribe el audio. La primera vez se descarga un modelo de voz.',
         },
@@ -79,10 +72,12 @@ export const es: SiteContent = {
     },
     platform: {
       offer:
-        'Gratis y de [código abierto]. Usa tu clave de API o un modelo local, sin crear una cuenta.',
-      requirement: 'macOS 14 o posterior, solo Apple Silicon (chips M)',
+        'Gratis y de [código abierto], sin cuenta. Clave de API o modelo local: las solicitudes van directo a tu proveedor y la clave queda en el Llavero.',
+      requirement: 'macOS 14+, solo Apple Silicon (chips M), certificado por Apple',
       actionLabel: 'Descargar para macOS',
       statusLabel: 'Versión preliminar',
+      copyLinkLabel: 'Copiar enlace para Mac',
+      copyLinkCopied: 'Enlace copiado',
       afterDownload: {
         title: 'Instala y configura umuo',
         fallback: '¿No empieza la descarga? [Descarga umuo desde GitHub Releases]',

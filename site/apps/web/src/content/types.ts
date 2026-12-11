@@ -30,13 +30,17 @@ export interface NavContent {
 
 /** 首屏下载区：umuo 只做 macOS，只有这一个平台 */
 export interface PlatformCard {
-  /** 下载按钮正下方的一句：免费开源、自带 Key、无账号——访客决定下载前就该知道。`[ ]` 里的词链到源码仓库 */
+  /** 下载按钮正下方的一句：免费开源、自带 Key、无账号与数据直连说明。`[ ]` 里的词链到源码仓库 */
   offer: string
-  /** 系统要求，显示在 offer 下方 */
+  /** 系统要求与公证状态，显示在下载区并在点击下载后保持可见 */
   requirement: string
   actionLabel: string
   /** 下载按钮里的状态标签，例如「预览版」 */
   statusLabel: string
+  /** 手机（触屏）上的次要操作：复制页面链接，方便在 Mac 上打开下载 */
+  copyLinkLabel: string
+  /** 复制链接后的就地确认提示 */
+  copyLinkCopied: string
   /** 点了下载之后就地出现的收尾：下载后接下来要做的几步 */
   afterDownload: {
     title: string
@@ -66,17 +70,9 @@ export interface DemoMode {
 }
 
 export interface HeroContent {
-  shortcutBadge: string
-  title: {
-    before?: string
-    words: readonly [string, string, string]
-    after?: string
-    label: string
-  }
+  title: string
   subtitle: string
   providers: string
-  pauseMotion: string
-  resumeMotion: string
   demo: {
     label: string
     /** 第一项是默认展示的模式 */

@@ -19,18 +19,10 @@ export const zhTw: SiteContent = {
     themeToDark: '切換為深色主題',
   },
   hero: {
-    shortcutBadge: '按快速鍵即可翻譯',
-    title: {
-      before: '所',
-      words: ['見', '寫', '說'],
-      after: '皆可譯',
-      label: '看見的、寫下的、說出口的，都能譯',
-    },
+    title: '看見的、寫下的、\n說出口的，都能譯',
     subtitle:
       '直接把輸入欄位裡的文字換成譯文，也可以開口說話，讓譯文自動填入。選取文字或截圖也能翻譯。',
     providers: '支援的模型供應商',
-    pauseMotion: '暫停首頁動畫',
-    resumeMotion: '繼續首頁動畫',
     demo: {
       label: '翻譯預覽',
       modes: [
@@ -79,10 +71,13 @@ export const zhTw: SiteContent = {
       ],
     },
     platform: {
-      offer: '免費、[開源]，不需要帳號。使用自己的 API 金鑰或本機模型。',
-      requirement: 'macOS 14+，僅支援 Apple Silicon（M 系列晶片）',
+      offer:
+        '免費、[開源]，不需帳號。使用自己的 API 金鑰或本機模型，請求直連供應商，金鑰僅存系統鑰匙圈。',
+      requirement: 'macOS 14+，僅支援 Apple Silicon（M 系列晶片），經 Apple 公證',
       actionLabel: '下載 macOS 版',
       statusLabel: '預覽版',
+      copyLinkLabel: '複製連結，在 Mac 上開啟',
+      copyLinkCopied: '已複製連結',
       afterDownload: {
         title: '安裝並設定 umuo',
         fallback: '下載沒開始？[前往 GitHub Releases 下載]',

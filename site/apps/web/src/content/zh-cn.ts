@@ -19,17 +19,9 @@ export const zhCn: SiteContent = {
     themeToDark: '切换到深色主题',
   },
   hero: {
-    shortcutBadge: '快捷键驱动',
-    title: {
-      before: '所',
-      words: ['见', '写', '说'],
-      after: '皆可译',
-      label: '看见的、写下的、说出口的，都能译',
-    },
+    title: '看见的、写下的、\n说出口的，都能译',
     subtitle: '把输入框里的文字直接换成译文，也可以开口说话，让译文自动填入。划词、截图也能翻译。',
     providers: '支持的模型供应商',
-    pauseMotion: '暂停首页动画',
-    resumeMotion: '继续首页动画',
     demo: {
       label: '翻译预览',
       modes: [
@@ -78,10 +70,13 @@ export const zhCn: SiteContent = {
       ],
     },
     platform: {
-      offer: '免费、[开源]，无需账号。使用自己的 API Key 或本地模型。',
-      requirement: 'macOS 14+，仅支持 Apple Silicon（M 系列芯片）',
+      offer:
+        '免费、[开源]，无需账号。用自己的 API Key 或本地模型，请求直连供应商，Key 仅存系统钥匙串。',
+      requirement: 'macOS 14+，仅支持 Apple Silicon（M 系列芯片），经 Apple 公证',
       actionLabel: '下载 macOS 版',
       statusLabel: '预览版',
+      copyLinkLabel: '复制链接，在 Mac 上打开',
+      copyLinkCopied: '已复制链接',
       afterDownload: {
         title: '接下来：安装并设置 umuo',
         fallback: '下载没开始？[前往 GitHub Releases]',
