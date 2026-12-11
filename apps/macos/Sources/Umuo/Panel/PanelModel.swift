@@ -42,6 +42,14 @@ struct WordCard: Equatable {
         guard let first = senses.first else { return word }
         return [word, first.partOfSpeech, first.definition].filter { !$0.isEmpty }.joined(separator: ", ")
     }
+
+    /// 复制、替换与撰写提交时要交付的主文本：取第一条非空释义，没有释义时回退到原词（与 Rust 写历史同一口径）。
+    var primaryText: String {
+        senses.lazy
+            .map { $0.definition.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty }
+            ?? word.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
 
 struct PanelStart: Equatable {
@@ -255,6 +263,14 @@ struct PanelState: Equatable {
             next.requestId = max(requestId, floor ?? 0)
             return next
         }
+    }
+
+    /// 本次结果可直接交付（复制、替换、撰写提交、练习验收）的主文本：优先译文，词卡模式回退到词卡主释义。
+    var primaryText: String {
+        if !translation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return translation
+        }
+        return card?.primaryText ?? ""
     }
 
     /// 状态行：把「谁在翻、翻成什么」用一行说清。

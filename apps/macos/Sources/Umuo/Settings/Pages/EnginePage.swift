@@ -45,19 +45,22 @@ struct EnginePage: View {
                                     prompt: Text(model.keyConfigured == true ? t("prefs.engine.keyKeep") : t("prefs.engine.keyPaste")))
                             .textFieldStyle(.roundedBorder).labelsHidden().multilineTextAlignment(.leading).frame(width: 240)
                             .accessibilityLabel(t("prefs.engine.apiKey"))
-                        PrefButton(title: t("prefs.engine.keySave"), disabled: !engine.canSaveKey || engine.authorizingKey) {
+                        PrefButton(title: t("prefs.engine.keySave"),
+                                   disabled: !engine.canSaveKey || engine.authorizingKey || engine.clearingKey) {
                             Task { await engine.saveKey() }
                         }
                         // 读不出来的旧条目也要能清掉
                         if model.keyConfigured == true || model.keyStatusError != nil {
-                            PrefButton(title: t("prefs.engine.keyClear"), danger: true, disabled: engine.authorizingKey) {
+                            PrefButton(title: t("prefs.engine.keyClear"), danger: true,
+                                       disabled: engine.authorizingKey || engine.clearingKey) {
                                 Task { await engine.clearKey() }
                             }
                         }
                     } extra: {
                         HStack {
                             if model.keyStatusError != nil {
-                                PrefButton(title: t("prefs.engine.keyAuthorize"), disabled: engine.authorizingKey) {
+                                PrefButton(title: t("prefs.engine.keyAuthorize"),
+                                           disabled: engine.authorizingKey || engine.clearingKey) {
                                     Task { await engine.authorizeKey() }
                                 }
                             }

@@ -317,7 +317,7 @@ final class PanelController: PanelBackend {
             for await item in stream {
                 guard self.session.apply(route: item.route, event: item.event), completion != nil else { continue }
                 switch item.event {
-                case .done where !self.session.state.translation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty:
+                case .done where !self.session.state.primaryText.isEmpty:
                     outcome = .success(())
                 case .error:
                     if let message = self.session.errorText {

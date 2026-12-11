@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import UmuoCore
 
@@ -85,18 +86,36 @@ struct HotkeyRecorderButton: View {
     /// 行名：清空按钮的提示与 VoiceOver 标签带上它，各行的清空按钮才分得清
     let title: String
 
+    /// 读屏播报的合并快照：把录制状态、键位、不可录提示与冲突 / 失败信息放进同一处判断，避免重复播报。
+    private struct AnnouncementState: Equatable {
+        let recording: Bool
+        let value: String
+        let notice: String?
+        let message: String?
+    }
+
     var body: some View {
         let t = model.t
         let recording = editor.recording == field
         let value = model.values.string(field)
         let parts = HotkeyFormat.parts(value, rightLabel: t("prefs.hotkey.right"))
-        let label = recording ? t("prefs.hotkey.recordingShort") : parts.isEmpty ? t("prefs.hotkey.unset") : parts.joined(separator: " ")
+        let shortcut = parts.isEmpty ? t("prefs.hotkey.unset") : parts.joined(separator: " ")
+        let label = recording ? t("prefs.hotkey.recordingShort") : shortcut
+        let announcement = AnnouncementState(recording: recording, value: value,
+                                             notice: recording ? editor.notice : nil,
+                                             message: editor.message(field))
         VStack(alignment: .trailing, spacing: 4) {
             HStack(spacing: 6) {
                 let button = Button {
                     editor.toggle(field)
-                    // 开始录制时收走文字焦点：否则停在文本框里的焦点会让第一个按键就结束录制（`yieldsToText`）
-                    if editor.recording == field { NSApp.keyWindow?.makeFirstResponder(nil) }
+                    // 焦点停在文本框里时必须先收走，否则第一个按键会被 `yieldsToText` 判为给文本框输入而立刻结束录制；
+                    // 焦点本来在按钮或别处时不清空，免得键盘与读屏焦点丢失
+                    if editor.recording == field,
+                       let window = NSApp.keyWindow,
+                       SettingsWindowController.yieldsToText(window.firstResponder)
+                    {
+                        window.makeFirstResponder(nil)
+                    }
                 } label: {
                     HStack(spacing: 6) {
                         Text(label).monospaced().lineLimit(1).truncationMode(.middle)
@@ -111,6 +130,7 @@ struct HotkeyRecorderButton: View {
                 Group {
                     if recording { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered) }
                 }
+                .background(HotkeyFocusRestorer(editor: editor, recording: recording))
                 // 只读键位的话几行分不清是哪个功能：名字是行名，值是键位
                 .accessibilityLabel(title)
                 .accessibilityValue(label)
@@ -141,6 +161,90 @@ struct HotkeyRecorderButton: View {
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 260, alignment: .trailing)
                 .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        // 录键开始 / 结束、不可录按键与冲突提醒主动播报，读屏用户才知道当前状态与结果
+        .onChange(of: announcement) { old, new in
+            if !old.recording, new.recording {
+                AccessibilityNotification.Announcement("\(title), \(t("prefs.hotkey.recording"))").post()
+                return
+            }
+            if new.recording, new.notice != old.notice, let notice = new.notice, !notice.isEmpty {
+                AccessibilityNotification.Announcement(notice).post()
+                return
+            }
+            if old.recording, !new.recording {
+                // 直接点到另一行开始录制时，把播报留给新那一行，避免两条播报互相打断
+                guard editor.recording == nil else { return }
+                if let error = editor.errors[field], !error.isEmpty {
+                    AccessibilityNotification.Announcement("\(title), \(error)").post()
+                } else if let message = new.message, !message.isEmpty, new.value != old.value {
+                    AccessibilityNotification.Announcement("\(title), \(shortcut), \(message)").post()
+                } else if let message = new.message, !message.isEmpty, message != old.message {
+                    AccessibilityNotification.Announcement("\(title), \(message)").post()
+                } else {
+                    AccessibilityNotification.Announcement("\(title), \(shortcut)").post()
+                }
+                return
+            }
+            if new.value != old.value {
+                if let message = new.message, !message.isEmpty {
+                    AccessibilityNotification.Announcement("\(title), \(shortcut), \(message)").post()
+                } else {
+                    AccessibilityNotification.Announcement("\(title), \(shortcut)").post()
+                }
+            } else if new.message != old.message, let message = new.message, !message.isEmpty {
+                AccessibilityNotification.Announcement("\(title), \(message)").post()
+            }
+        }
+    }
+}
+
+/// 录键结束后把键盘焦点交回这一行的录键按钮（不用 `@FocusState`，兼容仅安装 CLT 的构建）。
+/// 按钮在普通 / 录制两种样式之间切换时会重建底层 `NSButton`，或开始录制前从文本框清走焦点；
+/// 录制结束时若焦点停在窗口上而非用户刚点进的别的控件，就把焦点交回按钮，免得键盘与读屏焦点丢失。
+private struct HotkeyFocusRestorer: NSViewRepresentable {
+    let editor: HotkeyEditor
+    let recording: Bool
+
+    final class AnchorView: NSView {
+        var wasRecording = false
+        override func hitTest(_: NSPoint) -> NSView? { nil }
+
+        static func button(containing point: NSPoint, in view: NSView?) -> NSButton? {
+            guard let view, !view.isHidden else { return nil }
+            if let button = view as? NSButton, button.isEnabled,
+               button.convert(button.bounds, to: nil).contains(point)
+            {
+                return button
+            }
+            for child in view.subviews {
+                if let found = button(containing: point, in: child) { return found }
+            }
+            return nil
+        }
+    }
+
+    func makeNSView(context _: Context) -> AnchorView {
+        AnchorView()
+    }
+
+    func updateNSView(_ view: AnchorView, context _: Context) {
+        let ended = view.wasRecording && !recording
+        view.wasRecording = recording
+        guard ended else { return }
+        let editor = editor
+        Task { @MainActor [weak view] in
+            // 等 SwiftUI 把按钮从强调样式换回普通样式并排好版，再按同位置找回对应的 NSButton
+            try? await Task.sleep(for: .milliseconds(16))
+            guard let view, editor.recording == nil, let window = view.window, window.isKeyWindow else { return }
+            let responder = window.firstResponder
+            // 用户点进了文本框或其他控件而结束录制时，不把焦点抢回来
+            if SettingsWindowController.yieldsToText(responder) || responder is NSControl { return }
+            let frame = view.convert(view.bounds, to: nil)
+            let center = NSPoint(x: frame.midX, y: frame.midY)
+            if let button = AnchorView.button(containing: center, in: window.contentView) {
+                window.makeFirstResponder(button)
             }
         }
     }
@@ -228,6 +332,7 @@ struct ExtraLanguagesPicker: View {
     let onChange: ([String]) -> Void
 
     private var chosen: [String] { selected.filter { $0 != excluded } }
+    private var summary: String { chosen.isEmpty ? none : chosen.map(Languages.label).joined(separator: "、") }
 
     var body: some View {
         Menu {
@@ -239,9 +344,10 @@ struct ExtraLanguagesPicker: View {
                 .disabled(!chosen.contains(language.code) && chosen.count >= Self.limit)
             }
         } label: {
-            Text(chosen.isEmpty ? none : chosen.map(Languages.label).joined(separator: "、"))
+            Text(summary)
         }
         .fixedSize()
         .accessibilityLabel(label)
+        .accessibilityValue(summary)
     }
 }

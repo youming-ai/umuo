@@ -446,4 +446,80 @@ struct PanelSessionTests {
         #expect(!session.pinned)
         #expect(session.capturesGlobalEscape)
     }
+
+    @Test func 词卡完成后可复制替换与在撰写窗打开() async {
+        let backend = FakeBackend()
+        let session = PanelSession(backend: backend)
+        session.writeTarget = "取词目标"
+        session.owner = "4242"
+
+        session.apply(route: route(1), event: .start(text: "hello", provider: "OpenAI", model: "gpt-4o-mini",
+                                                     targetLang: "中文", wordMode: true, mode: "selection"))
+        session.apply(route: route(1), event: .card(word: "hello", phonetic: "/həˈloʊ/",
+                                                    senses: [.init(partOfSpeech: "int.", definition: "你好"),
+                                                             .init(partOfSpeech: "n.", definition: "问候")]))
+        #expect(!session.canCopy && !session.canReplace, "词卡流式未完成时仍不能复制或替换")
+
+        session.apply(route: route(1), event: doneEvent)
+        #expect(session.hasContent)
+        #expect(session.canCopy)
+        #expect(session.canReplace)
+
+        session.copy()
+        await settle()
+        #expect(backend.copied == ["你好"])
+        #expect(session.copied)
+        #expect(session.isCopied("你好"))
+
+        session.replace()
+        await settle()
+        #expect(backend.replaced.map(\.0) == ["你好"])
+        #expect(backend.replaced.map(\.1) == ["hello"])
+        #expect(backend.replaced.map(\.2) == ["4242"])
+        #expect(session.actionNotice == "已替换原文")
+        #expect(!session.canReplace)
+
+        session.openCompose()
+        #expect(backend.composed.map(\.0) == ["hello"])
+        #expect(backend.composed.map(\.1) == ["你好"])
+        #expect(backend.composed.map(\.2) == ["4242"])
+    }
+
+    @Test func 词卡无释义回退到原词且保留OCR与截断守卫() async {
+        let backend = FakeBackend()
+        let session = PanelSession(backend: backend)
+        session.writeTarget = "取词目标"
+        session.owner = "4242"
+
+        // 原文为空、词卡无释义：仍以原词作为主文本，有内容且可复制与替换
+        session.apply(route: route(1), event: .start(text: "", provider: "OpenAI", model: "gpt-4o-mini",
+                                                     targetLang: "中文", wordMode: true, mode: "selection"))
+        session.apply(route: route(1), event: .card(word: "hello", phonetic: nil, senses: []))
+        session.apply(route: route(1), event: doneEvent)
+        #expect(session.hasContent)
+        #expect(session.canCopy && session.canReplace)
+        session.copy()
+        await settle()
+        #expect(backend.copied == ["hello"])
+
+        // OCR 模式下的词卡可复制但不可替换
+        session.apply(route: route(2), event: .start(text: "hello", provider: "OpenAI", model: "gpt-4o-mini",
+                                                     targetLang: "中文", wordMode: true, mode: "ocr"))
+        session.apply(route: route(2), event: .card(word: "hello", phonetic: nil,
+                                                    senses: [.init(partOfSpeech: "int.", definition: "你好")]))
+        session.apply(route: route(2), event: doneEvent)
+        #expect(session.canCopy)
+        #expect(!session.canReplace)
+
+        // 有截断提醒的词卡可复制但不可替换
+        session.apply(route: route(3), event: .start(text: "hello", provider: "OpenAI", model: "gpt-4o-mini",
+                                                     targetLang: "中文", wordMode: true, mode: "selection"))
+        session.apply(route: route(3), event: .card(word: "hello", phonetic: nil,
+                                                    senses: [.init(partOfSpeech: "int.", definition: "你好")]))
+        session.apply(route: route(3), event: .done(warning: "输出截断", model: "gpt-4o-mini",
+                                                    inputTokens: 1, outputTokens: 1, estimated: false,
+                                                    firstTokenMs: nil, totalMs: 10, replaced: false))
+        #expect(session.canCopy)
+        #expect(!session.canReplace)
+    }
 }

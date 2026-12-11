@@ -378,4 +378,59 @@ struct ComposeSessionTests {
         session.speak("hello")
         #expect(backend.spoken == ["hello"])
     }
+
+    @Test func 词卡结果完成后可以提交并粘贴主释义() async {
+        let (session, backend) = session()
+        session.owner = "7"
+        session.input = "hello"
+        await until { session.sentText == "hello" }
+        session.apply(route: route(1), event: .start(text: "hello", provider: "OpenAI", model: "gpt-4o-mini",
+                                                     targetLang: "zh-CN", wordMode: true, mode: "compose"))
+        session.apply(route: route(1), event: .card(word: "hello", phonetic: "/həˈloʊ/",
+                                                    senses: [.init(partOfSpeech: "int.", definition: "你好")]))
+        #expect(!session.settled && !session.canPaste, "流式未完成时词卡不能提交")
+
+        session.apply(route: route(1), event: doneEvent)
+        #expect(session.settled)
+        #expect(session.canPaste)
+
+        session.commit(paste: true)
+        await settle()
+        #expect(backend.commits.count == 1)
+        #expect(backend.commits.first?.text == "你好")
+        #expect(backend.commits.first?.paste == true)
+        #expect(backend.commits.first?.owner == "7")
+        #expect(backend.recorded == [1])
+        #expect(session.notice == "已复制并粘贴")
+
+        session.commit(paste: false)
+        await settle()
+        #expect(backend.commits.count == 2)
+        #expect(backend.commits.last?.text == "你好")
+        #expect(backend.commits.last?.paste == false)
+        #expect(session.notice == "已复制译文")
+    }
+
+    @Test func 词卡无释义回退原词_有截断提醒时不能自动粘贴() async {
+        let (session, backend) = session()
+        session.input = "hello"
+        await until { session.sentText == "hello" }
+        session.apply(route: route(1), event: .start(text: "hello", provider: "OpenAI", model: "gpt-4o-mini",
+                                                     targetLang: "zh-CN", wordMode: true, mode: "compose"))
+        session.apply(route: route(1), event: .card(word: "hello", phonetic: nil, senses: []))
+        session.apply(route: route(1), event: .done(warning: "译文可能不完整", model: "mock",
+                                                    inputTokens: 1, outputTokens: 1, estimated: false,
+                                                    firstTokenMs: nil, totalMs: 10, replaced: false))
+        #expect(session.settled)
+        #expect(!session.canPaste)
+
+        session.commit(paste: true)
+        await settle()
+        #expect(backend.commits.isEmpty)
+
+        session.commit(paste: false)
+        await until { backend.commits.count == 1 }
+        #expect(backend.commits.first?.text == "hello")
+        #expect(backend.commits.first?.paste == false)
+    }
 }

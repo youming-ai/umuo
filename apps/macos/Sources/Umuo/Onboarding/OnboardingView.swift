@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import UmuoCore
 
@@ -58,7 +59,13 @@ struct OnboardingView: View {
             if !model.state.hasUsableEngine, model.step == .practice {
                 NoticeLine(text: t("onboarding.noEngineWarning"), systemImage: "exclamationmark.triangle.fill")
             }
-            if let notice = model.notice { NoticeLine(text: notice, systemImage: nil) }
+            if let notice = model.notice {
+                if model.noticeIsError {
+                    ErrorLine(message: notice)
+                } else {
+                    NoticeLine(text: notice, systemImage: nil)
+                }
+            }
             HStack(spacing: 8) {
                 // 第一页没有「上一步」——那里本来就没有可回退的。其余步骤一律不拦（ARCHITECTURE §4.11）。
                 PrefButton(title: t("onboarding.prev"), disabled: model.step.previous == nil) { model.previous() }
@@ -179,14 +186,41 @@ struct OnboardingView: View {
                 }
                 PrefRow(title: t("prefs.engine.model"),
                         description: t("prefs.engine.modelHint")) {
-                    TextField(t("prefs.engine.model"), text: $model.draftModel,
-                              prompt: Text(model.draftDetail?.defaultModel ?? ""))
-                        .textFieldStyle(.roundedBorder).labelsHidden().frame(width: 280)
+                    if anonymous {
+                        TextField(t("prefs.engine.model"), text: $model.draftModel,
+                                  prompt: Text(model.draftDetail?.defaultModel ?? ""))
+                            .textFieldStyle(.roundedBorder).labelsHidden().multilineTextAlignment(.leading).frame(width: 280)
+                            .onSubmit {
+                                if model.canUseAnonymousCustom {
+                                    NSApp.keyWindow?.makeFirstResponder(nil)
+                                    Task { await model.useAnonymousCustom() }
+                                }
+                            }
+                    } else {
+                        DraftField(value: model.draftModel,
+                                   placeholder: model.draftDetail?.defaultModel ?? "",
+                                   width: 280, label: t("prefs.engine.model")) { model.saveModel($0) }
+                            .id("\(model.draftProvider)-model")
+                    }
+                }
+            } else if !local, !model.draftDisplayModel.isEmpty {
+                PrefRow(title: t("prefs.engine.model"), description: t("onboarding.defaultModelHint")) {
+                    Text(model.draftDisplayModel).foregroundStyle(Color.secondary).textSelection(.enabled)
                 }
             }
             if model.draftIsAnonymousCustom {
-                PrefButton(title: t("onboarding.useCustomModel"), disabled: !model.canUseAnonymousCustom) {
-                    Task { await model.useAnonymousCustom() }
+                HStack(spacing: 8) {
+                    PrefButton(title: t("onboarding.useCustomModel"), disabled: !model.canUseAnonymousCustom) {
+                        NSApp.keyWindow?.makeFirstResponder(nil)
+                        Task { await model.useAnonymousCustom() }
+                    }
+                    if model.canVerifyConnection {
+                        PrefButton(title: t("onboarding.verifyConnection"), disabled: model.verifying) {
+                            NSApp.keyWindow?.makeFirstResponder(nil)
+                            Task { await model.verifyConnection() }
+                        }
+                        if model.verifying { ProgressView().controlSize(.small) }
+                    }
                 }
             }
             if model.draftRequiresKey {
@@ -194,16 +228,26 @@ struct OnboardingView: View {
                         note: model.keyConfigured ? t("prefs.engine.keyConfigured") : t("prefs.engine.keyMissing")) {
                     SecureField(t("prefs.engine.apiKey"), text: $model.draftKey,
                                 prompt: Text(model.keyConfigured ? t("prefs.engine.keyKeep") : t("prefs.engine.keyPaste")))
-                        .textFieldStyle(.roundedBorder).labelsHidden().frame(width: 240)
+                        .textFieldStyle(.roundedBorder).labelsHidden().multilineTextAlignment(.leading).frame(width: 240)
                         .onSubmit { Task { await model.saveKey() } }
                     PrefButton(title: t("prefs.engine.keySave"),
                                disabled: model.draftKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
+                        NSApp.keyWindow?.makeFirstResponder(nil)
                         Task { await model.saveKey() }
                     }
                 } extra: {
-                    if let detail = model.draftDetail, !detail.keysUrl.isEmpty {
-                        Button(t("prefs.engine.getKey", ["name": detail.label])) { model.backend.openURL(detail.keysUrl) }
-                            .buttonStyle(.link).font(.callout)
+                    HStack(spacing: 12) {
+                        if model.canVerifyConnection {
+                            PrefButton(title: t("onboarding.verifyConnection"), disabled: model.verifying) {
+                                NSApp.keyWindow?.makeFirstResponder(nil)
+                                Task { await model.verifyConnection() }
+                            }
+                            if model.verifying { ProgressView().controlSize(.small) }
+                        }
+                        if let detail = model.draftDetail, !detail.keysUrl.isEmpty {
+                            Button(t("prefs.engine.getKey", ["name": detail.label])) { model.backend.openURL(detail.keysUrl) }
+                                .buttonStyle(.link).font(.callout)
+                        }
                     }
                 }
             }

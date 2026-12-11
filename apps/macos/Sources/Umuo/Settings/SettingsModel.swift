@@ -305,11 +305,22 @@ final class EngineEditor {
     var apiKey = ""
     var keyError: String?
     private(set) var authorizingKey = false
+    private(set) var clearingKey = false
     var models: [String] = []
     var modelNotice: String?
     @ObservationIgnored private var modelListRevision = 0
+    /// 清除 Key 前请用户确认（供应商名称），返回是否继续。默认是附在设置窗上的系统警告框；测试换成直接回答。
+    @ObservationIgnored var confirmClearKey: @MainActor (_ provider: String) async -> Bool
 
-    init(_ model: SettingsModel) { self.model = model }
+    init(_ model: SettingsModel) {
+        self.model = model
+        confirmClearKey = { [unowned model] provider in
+            await PrefConfirm.ask(model.t("prefs.engine.keyClearConfirm", ["provider": provider]),
+                                  detail: model.t("prefs.engine.keyClearConfirmDetail"),
+                                  confirm: model.t("prefs.engine.keyClear"),
+                                  cancel: model.t("common.cancel"))
+        }
+    }
 
     func reset() {
         apiKey = ""
@@ -355,7 +366,7 @@ final class EngineEditor {
     var canSaveKey: Bool { !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     func authorizeKey() async {
-        guard !authorizingKey, model.keyStatusError != nil, model.values.requiresKey(for: model.provider) else { return }
+        guard !authorizingKey, !clearingKey, model.keyStatusError != nil, model.values.requiresKey(for: model.provider) else { return }
         let providerId = model.providerId
         authorizingKey = true
         defer { authorizingKey = false }
@@ -373,7 +384,7 @@ final class EngineEditor {
     func saveKey() async {
         let providerId = model.providerId
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !authorizingKey, !key.isEmpty else { return }
+        guard !authorizingKey, !clearingKey, !key.isEmpty else { return }
         keyError = nil
         do {
             try await model.backend.saveApiKey(providerId, key)
@@ -388,8 +399,15 @@ final class EngineEditor {
     }
 
     func clearKey() async {
-        guard !authorizingKey else { return }
+        guard !authorizingKey, !clearingKey else { return }
         let providerId = model.providerId
+        let providerName = model.provider?.label ?? providerId
+        clearingKey = true
+        defer { clearingKey = false }
+        guard await confirmClearKey(providerName) else { return }
+        // 确认期间供应商变了就不删另一家的 Key
+        guard model.providerId == providerId else { return }
+        keyError = nil
         do {
             try await model.backend.deleteApiKey(providerId)
             model.keyConfigured(false, for: providerId)

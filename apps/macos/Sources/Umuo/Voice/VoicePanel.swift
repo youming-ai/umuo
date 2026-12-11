@@ -139,6 +139,12 @@ struct VoiceOverlayView: View {
         }
     }
 
+    /// 读屏要播报的一句话：阶段标题，没交付或失败时附带原因。
+    private var phaseAnnouncement: String {
+        guard !title.isEmpty else { return "" }
+        return announcedReason.map { "\(title)。\($0)" } ?? title
+    }
+
     var body: some View {
         Group {
             if VoicePanelController.isCapsule(model.phase, preparingEngine: model.preparingEngine) {
@@ -148,12 +154,14 @@ struct VoiceOverlayView: View {
             }
         }
         .accessibilityElement(children: .contain)
-        // 浮层不抢焦点：录音、处理、完成、失败各播报一次，读屏用户才知道进行到哪一步
-        .onChange(of: title) { _, title in
-            guard !title.isEmpty else { return }
-            // 没交付、失败时连原因一起读：只读「未能输入」「失败」，读屏用户不知道为什么、下一步该做什么
-            let reason = announcedReason.map { "\(title)。\($0)" } ?? title
-            AccessibilityNotification.Announcement(reason).post()
+        // 浮层不抢焦点：首次懒加载展示以及录音、处理、完成、失败各播报一次，读屏用户才知道进行到哪一步
+        .onChange(of: phaseAnnouncement, initial: true) { _, announcement in
+            guard !announcement.isEmpty else { return }
+            AccessibilityNotification.Announcement(announcement).post()
+        }
+        // 复制成功只改了按钮，读屏焦点不在浮层上时听不到
+        .onChange(of: model.copied) { _, copied in
+            if copied { AccessibilityNotification.Announcement(t("voice.copied")).post() }
         }
     }
 

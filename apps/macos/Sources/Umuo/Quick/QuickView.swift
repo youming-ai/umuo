@@ -14,6 +14,7 @@ struct QuickView: View {
         VStack(spacing: 0) {
             HStack {
                 Label("umuo", systemImage: "character.bubble").font(.headline)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
                 Toggle(t("quick.pause"), isOn: Binding(get: { model.paused }, set: { _ in model.togglePause() }))
                     .toggleStyle(.switch).controlSize(.small)
@@ -34,11 +35,13 @@ struct QuickView: View {
                 }
             } label: {
                 Text(t("quick.currentModel")).font(.caption).foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(t("quick.recent")).font(.subheadline).foregroundStyle(Color.secondary)
+                        .accessibilityAddTraits(.isHeader)
                         .padding(.bottom, 4)
                     if let state = model.state, state.recent.isEmpty {
                         Text(t("quick.noRecent")).font(.callout).foregroundStyle(Color.secondary)
@@ -57,6 +60,7 @@ struct QuickView: View {
                         }
                         .buttonStyle(.borderless)
                         .help(t("quick.copyTranslation"))
+                        .accessibilityHint(t("quick.copyTranslation"))
                         if record.id != recent.last?.id { divider }
                     }
                 }
@@ -81,6 +85,12 @@ struct QuickView: View {
         }
         // 不画底色：NSPopover 自带系统材质（macOS 26 起是 Liquid Glass）
         .frame(width: QuickPanelController.size.width, height: QuickPanelController.size.height)
+        // 复制成功或状态不可用时主动播报，读屏用户不必再挪去底部提示行查看
+        .onChange(of: model.notice, initial: true) { _, notice in
+            if let notice, !notice.isEmpty {
+                AccessibilityNotification.Announcement(notice).post()
+            }
+        }
     }
 
     private var divider: some View { Divider() }

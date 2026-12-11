@@ -360,12 +360,39 @@ struct SettingsModelTests {
     @Test func 存Key去掉首尾空白清空草稿并点亮已配置() async {
         let backend = FakeBackend(base)
         let model = await loaded(backend)
+        model.engine.confirmClearKey = { _ in true }
         model.engine.apiKey = "  sk-new  "
         await model.engine.saveKey()
         #expect(backend.keys["openai"] == "sk-new")
         #expect(model.engine.apiKey == "")
         #expect(model.keyConfigured == true)
         await model.engine.clearKey()
+        #expect(backend.keys["openai"] == nil)
+        #expect(model.keyConfigured == false)
+    }
+
+    @Test func 清除Key前先确认_取消保留_确认才删除() async {
+        let backend = FakeBackend(base)
+        backend.keys["openai"] = "sk-keep"
+        let model = await loaded(backend)
+        #expect(model.keyConfigured == true)
+
+        var asked: [String] = []
+        model.engine.confirmClearKey = { provider in
+            asked.append(provider)
+            return false
+        }
+        await model.engine.clearKey()
+        #expect(asked == ["OpenAI"])
+        #expect(backend.keys["openai"] == "sk-keep")
+        #expect(model.keyConfigured == true)
+
+        model.engine.confirmClearKey = { provider in
+            asked.append(provider)
+            return true
+        }
+        await model.engine.clearKey()
+        #expect(asked == ["OpenAI", "OpenAI"])
         #expect(backend.keys["openai"] == nil)
         #expect(model.keyConfigured == false)
     }

@@ -18,6 +18,43 @@ struct PanelView: View {
     private var t: Translate { session.t }
     private var state: PanelState { session.state }
 
+    /// 主译文或错误播报的触发键：带上请求号与错误文本，首次展示即出错或连续两次出错也会触发播报。
+    private struct ResultAnnouncement: Equatable {
+        let requestId: UInt64
+        let status: PanelStatus
+        let errorText: String?
+    }
+
+    /// 附加译文的播报快照：每种附加语言在当前请求里进入完成或出错时各播报一次。
+    private enum ExtraStatus: Equatable { case streaming, done, error }
+
+    private struct ExtraSnapshot: Equatable {
+        let requestId: UInt64
+        let language: String
+        let status: ExtraStatus
+    }
+
+    /// 复制成功的播报键：覆盖主译文与附加语言的复制按钮。
+    private struct CopyAnnouncement: Equatable {
+        let requestId: UInt64?
+        let text: String?
+    }
+
+    private var resultAnnouncement: ResultAnnouncement {
+        ResultAnnouncement(requestId: state.requestId, status: state.status, errorText: session.errorText)
+    }
+
+    private var extraSnapshots: [ExtraSnapshot] {
+        state.extras.map { extra in
+            let status: ExtraStatus = extra.error != nil ? .error : (extra.finished ? .done : .streaming)
+            return ExtraSnapshot(requestId: state.requestId, language: extra.targetLang, status: status)
+        }
+    }
+
+    private var copyAnnouncement: CopyAnnouncement {
+        CopyAnnouncement(requestId: session.copiedRequestId, text: session.copiedText)
+    }
+
     var body: some View {
         ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -40,14 +77,39 @@ struct PanelView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(t("panel.resultAria"))
         // 浮窗不抢焦点，读屏焦点留在源应用里：译文出来或出错时主动播报一次，否则读屏用户收不到结果
-        .onChange(of: state.status) { _, status in
-            let text = status == .done ? (state.card?.spoken ?? state.translation)
-                : status == .error ? session.errorText : nil
+        .onChange(of: resultAnnouncement, initial: true) { _, next in
+            guard next.status != .idle else { return }
+            let text = next.status == .done ? (state.card?.spoken ?? state.translation)
+                : next.status == .error ? next.errorText : nil
             if let text, !text.isEmpty { AccessibilityNotification.Announcement(text).post() }
         }
-        // 复制成功只改了按钮，读屏焦点不在浮窗上时听不到
-        .onChange(of: session.copied) { _, copied in
-            if copied { AccessibilityNotification.Announcement(t("panel.copied")).post() }
+        // 替换结果、复制失败等一次性提示也需要主动播报
+        .onChange(of: session.actionNotice, initial: true) { _, notice in
+            if let notice, !notice.isEmpty { AccessibilityNotification.Announcement(notice).post() }
+        }
+        // 多目标语言的附加译文往往晚于主译文收尾，每段完成或出错时各播报一次
+        .onChange(of: extraSnapshots) { previous, current in
+            var messages: [String] = []
+            for (index, snapshot) in current.enumerated() {
+                guard snapshot.status != .streaming else { continue }
+                let prior = previous.indices.contains(index) ? previous[index] : nil
+                guard prior != snapshot, state.extras.indices.contains(index) else { continue }
+                let extra = state.extras[index]
+                let detail = snapshot.status == .error ? extra.error : extra.text
+                guard let detail, !detail.isEmpty else { continue }
+                let label = Languages.label(extra.targetLang)
+                messages.append(label.isEmpty ? detail : "\(label), \(detail)")
+            }
+            if !messages.isEmpty {
+                AccessibilityNotification.Announcement(messages.joined(separator: "; ")).post()
+            }
+        }
+        // 复制成功只改了按钮，读屏焦点不在浮窗上时听不到（含附加语言的复制按钮）
+        .onChange(of: copyAnnouncement) { _, next in
+            guard next.requestId == state.requestId else { return }
+            if session.copied || !(next.text ?? "").isEmpty {
+                AccessibilityNotification.Announcement(t("panel.copied")).post()
+            }
         }
     }
 

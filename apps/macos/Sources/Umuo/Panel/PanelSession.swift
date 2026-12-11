@@ -50,9 +50,9 @@ final class PanelSession {
     var copiedRequestId: UInt64?
     /// 刚复制的是哪段译文：多目标语言时每段各有复制按钮，只给被复制的那段打勾。nil = 主译文。
     var copiedText: String?
-    var copied: Bool { canCopy && copiedRequestId == state.requestId && (copiedText ?? state.translation) == state.translation }
+    var copied: Bool { canCopy && copiedRequestId == state.requestId && (copiedText ?? state.primaryText) == state.primaryText }
     /// 某段译文是否刚被复制过（同一次请求里）。
-    func isCopied(_ text: String) -> Bool { copiedRequestId == state.requestId && (copiedText ?? state.translation) == text }
+    func isCopied(_ text: String) -> Bool { copiedRequestId == state.requestId && (copiedText ?? state.primaryText) == text }
     /// OCR 结果窗的原文可以改了再翻（PRD §5.5）。识别错字是常态，逼用户重新框选一次是最没必要的摩擦。
     var draft = ""
     /// 非 OCR 的原文默认只显示三行；长原文要能展开看全，才能和译文逐句对照。每次新的翻译开始时收回。
@@ -134,12 +134,12 @@ final class PanelSession {
     // MARK: - 能做什么（按钮的显示条件）
 
     /// 流式中途的半截译文不能拿去复制或替换（审查 M18）；出错时的译文可能是上一段的残留（审查 M15）。
-    var canCopy: Bool { !state.translation.isEmpty && state.status != .streaming }
+    var canCopy: Bool { !state.primaryText.isEmpty && state.status != .streaming }
     /// 只写回一次：写回进行中、这次译文已替换过（包括静默替换已经自动写回的）都不再给。
     /// OCR 结果窗没有源应用（归属是本应用自己），没有原文可替换，也不给。
     var canReplace: Bool {
         writeTarget != nil && state.warning == nil && !awaitingStart
-            && !state.translation.isEmpty && state.status == .done && state.mode != .ocr
+            && !state.primaryText.isEmpty && state.status == .done && state.mode != .ocr
             && !(state.mode == .silentReplace && state.replaced)
             && !replacing && replacedRequestId != state.requestId
     }
@@ -149,8 +149,8 @@ final class PanelSession {
         !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draft != state.source
     }
 
-    /// 有原文或译文时才有底部的朗读与操作两行。
-    var hasContent: Bool { !state.source.isEmpty || !state.translation.isEmpty }
+    /// 有原文或主结果文本（译文或词卡）时才有朗读与相关操作。
+    var hasContent: Bool { !state.source.isEmpty || !state.primaryText.isEmpty }
 
     /// 出错块里要不要给「打开模型设置」。
     var offersModelSettings: Bool {
@@ -195,7 +195,7 @@ final class PanelSession {
 
     func copy() {
         guard canCopy else { return }
-        copy(state.translation)
+        copy(state.primaryText)
     }
 
     /// 复制任意一段译文（多目标语言时每段自己的复制按钮）。
@@ -220,7 +220,7 @@ final class PanelSession {
 
     func replace() {
         guard canReplace, let backend, let writeTarget else { return }
-        let text = state.translation
+        let text = state.primaryText
         let original = state.source
         let owner = owner
         let requestId = state.requestId
@@ -240,7 +240,7 @@ final class PanelSession {
     }
 
     func openCompose() {
-        backend?.openCompose(text: state.source, translation: state.translation, owner: owner)
+        backend?.openCompose(text: state.source, translation: state.primaryText, owner: owner)
     }
 
     func openSettings() { backend?.openSettings() }

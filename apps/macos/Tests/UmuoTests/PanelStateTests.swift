@@ -35,6 +35,41 @@ struct PanelReducerTests {
         #expect(WordCard(word: "hi", phonetic: nil, senses: []).spoken == "hi")
     }
 
+    @Test func 词卡主文本优先取第一条非空释义_否则回退到原词() {
+        #expect(card.primaryText == "你好")
+        let trimmed = WordCard(word: "hello", phonetic: nil,
+                               senses: [.init(partOfSpeech: "n.", definition: "   "),
+                                        .init(partOfSpeech: "int.", definition: "  你好  ")])
+        #expect(trimmed.primaryText == "你好")
+        #expect(WordCard(word: "  hello ", phonetic: nil, senses: []).primaryText == "hello")
+        #expect(WordCard(word: "hello", phonetic: nil, senses: [.init(partOfSpeech: "n.", definition: " \n ")]).primaryText == "hello")
+        #expect(WordCard(word: "   ", phonetic: nil, senses: []).primaryText == "")
+    }
+
+    @Test func 状态主文本优先译文_词卡模式回退到词卡主文本() {
+        #expect(PanelState.initial.primaryText == "")
+
+        let plain = run(.start(start), .delta(requestId: 1, text: "你好世界"), .done(done))
+        #expect(plain.primaryText == "你好世界")
+
+        let cardState = run(.start(with(start) { $0.text = "hello"; $0.wordMode = true }),
+                            .card(requestId: 1, card), .done(done))
+        #expect(cardState.translation == "")
+        #expect(cardState.primaryText == "你好")
+
+        let whitespaceWithCard = run(.start(with(start) { $0.text = "hello"; $0.wordMode = true }),
+                                     .delta(requestId: 1, text: " \n "), .card(requestId: 1, card), .done(done))
+        #expect(whitespaceWithCard.primaryText == "你好")
+
+        let fallbackCard = WordCard(word: "hello", phonetic: nil, senses: [])
+        let fallbackState = run(.start(with(start) { $0.text = "hello"; $0.wordMode = true }),
+                                .card(requestId: 1, fallbackCard), .done(done))
+        #expect(fallbackState.primaryText == "hello")
+
+        let whitespaceOnly = run(.start(start), .delta(requestId: 1, text: "  \n\t "), .done(done))
+        #expect(whitespaceOnly.primaryText == "")
+    }
+
     @Test func startResetsEverythingFromThePreviousTranslation() {
         // 上一次的译文残留在这一次里，是浮窗最容易被漏掉的 bug。
         let fresh = run(.start(start), .delta(requestId: 1, text: "你好"), .start(with(start) { $0.text = "Another sentence" }))

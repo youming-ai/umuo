@@ -268,21 +268,119 @@ struct OnboardingModelTests {
         #expect(backend.stored["customBaseUrl"] == .string("https://original.example/v1"))
         #expect(backend.stored["customAnonymousBaseUrl"] == .string("http://192.0.2.10:8800/v1"))
         #expect(backend.keys["custom"] == nil)
-        #expect(!model.state.keyConfigured)
+        #expect(model.draftModel == "test-model")
+        #expect(model.state.hasUsableEngine)
+        #expect(OnboardingStep.model.isSatisfied(model.state))
+        #expect(model.notice == model.t("onboarding.customModelSaved", ["model": "test-model", "provider": "自定义端点"]))
+        #expect(!model.noticeIsError)
+
         backend.holdTranslation = true
         await model.practice()
-        #expect(!model.state.keyConfigured)
         let failed = try #require(backend.pendingTranslation)
         failed(.failure(.Failed(message: "模型不可用")))
-        #expect(!model.state.keyConfigured)
+        #expect(!model.practiced)
         #expect(model.notice == "模型不可用")
+        #expect(model.noticeIsError)
+        #expect(model.state.hasUsableEngine)
 
         await model.practice()
         let completed = try #require(backend.pendingTranslation)
         completed(.success(()))
-        #expect(model.state.keyConfigured)
-        try await model.saveEndpoint("http://example.test/v1")?.value
-        #expect(!model.state.keyConfigured)
+        #expect(model.practiced)
+        #expect(!model.noticeIsError)
+        #expect(model.state.hasUsableEngine)
+
+        try await model.saveEndpoint("")?.value
+        await settle()
+        #expect(!model.state.hasUsableEngine)
+    }
+
+    @Test func 载入时从已保存设置初始化draftModel_切走再切回保留已保存模型() async {
+        var values = defaults
+        values["providerId"] = .string("custom")
+        values["model"] = .string("saved-custom-model")
+        values["customBaseUrl"] = .string("https://gw.internal/v1")
+        let model = await loaded(FakeOnboarding(values))
+        #expect(model.draftProvider == "custom")
+        #expect(model.draftModel == "saved-custom-model")
+        model.draftProvider = "openai"
+        #expect(model.draftModel.isEmpty)
+        model.draftProvider = "custom"
+        #expect(model.draftModel == "saved-custom-model")
+    }
+
+    @Test func 自定义端点单独修改模型名不重输Key也能持久化() async throws {
+        var values = defaults
+        values["providerId"] = .string("custom")
+        values["model"] = .string("old-model")
+        values["customBaseUrl"] = .string("https://gw.internal/v1")
+        let backend = FakeOnboarding(values)
+        backend.keys["custom"] = "sk-c"
+        let model = await loaded(backend)
+        #expect(model.draftModel == "old-model")
+
+        try await model.saveModel("  new-model  ")?.value
+        await settle()
+        #expect(model.draftModel == "new-model")
+        #expect(backend.patches.last == ["model": .string("new-model")])
+        #expect(backend.stored.string("model") == "new-model")
+        #expect(model.notice == model.t("onboarding.modelSaved", ["model": "new-model"]))
+        #expect(!model.noticeIsError)
+
+        backend.rejectKeys = ["model"]
+        await #expect(throws: Rejected.self) { try await model.saveModel("bad-model")?.value }
+        await settle()
+        #expect(model.draftModel == "new-model")
+        #expect(backend.stored.string("model") == "new-model")
+        #expect(model.noticeIsError)
+    }
+
+    @Test func 未启用自定义端点时改模型草稿不污染当前首选引擎() async {
+        let backend = FakeOnboarding(defaults)
+        let model = await loaded(backend)
+        model.draftProvider = "custom"
+        let task = model.saveModel("  qwen-max  ")
+        #expect(task == nil)
+        #expect(model.draftModel == "qwen-max")
+        #expect(backend.patches.isEmpty)
+        #expect(backend.stored.string("model") == "gpt-4o-mini")
+    }
+
+    @Test func 已保存的无鉴权自定义端点重新打开引导即算可用() async {
+        var values = defaults
+        values["providerId"] = .string("custom")
+        values["model"] = .string("local-vllm")
+        values["customAnonymousBaseUrl"] = .string("http://127.0.0.1:8000/v1")
+        let model = await loaded(FakeOnboarding(values))
+        #expect(model.draftModel == "local-vllm")
+        #expect(model.state.hasUsableEngine)
+        #expect(OnboardingStep.model.isSatisfied(model.state))
+    }
+
+    @Test func 云端供应商展示当前或默认模型且可验证连接() async {
+        let backend = FakeOnboarding(defaults)
+        let model = await loaded(backend)
+        #expect(model.draftDisplayModel == "gpt-4o-mini")
+        #expect(!model.canVerifyConnection)
+
+        model.draftProvider = "anthropic"
+        await settle()
+        #expect(model.draftDisplayModel == "claude-3-5-haiku-latest")
+        #expect(!model.canVerifyConnection)
+
+        model.draftKey = "sk-ant"
+        await model.saveKey()
+        await settle()
+        #expect(model.canVerifyConnection)
+
+        await model.verifyConnection()
+        #expect(model.notice == model.t("onboarding.verifyFailed", ["reason": "连不上"]))
+        #expect(model.noticeIsError)
+
+        backend.local["anthropic"] = ["claude-3-5-haiku-latest"]
+        await model.verifyConnection()
+        #expect(model.notice == model.t("onboarding.verifySuccess", ["provider": "Anthropic"]))
+        #expect(!model.noticeIsError)
     }
 
     @Test func 自定义端点没填模型时不写空模型() async {

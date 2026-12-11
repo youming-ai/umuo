@@ -12,6 +12,17 @@ struct ComposeView: View {
     private var state: PanelState { session.state }
     private var secondaryText: Color { CoffeeColor.secondaryText(in: scheme, contrast: contrast) }
 
+    /// 译文完成或出错播报的触发键：带上请求号与错误文本，连续出错或首次即出错也会触发播报。
+    private struct ResultAnnouncement: Equatable {
+        let requestId: UInt64
+        let status: PanelStatus
+        let error: String?
+    }
+
+    private var resultAnnouncement: ResultAnnouncement {
+        ResultAnnouncement(requestId: state.requestId, status: state.status, error: state.error)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             pickers
@@ -29,6 +40,17 @@ struct ComposeView: View {
             .readingSurface()
             .padding(.horizontal, 10)
             footer
+        }
+        // 焦点通常留在输入框里，译文完成或出错时主动播报一次，免得读屏用户反复切去结果区查看
+        .onChange(of: resultAnnouncement, initial: true) { _, next in
+            guard next.status != .idle else { return }
+            let text = next.status == .done ? (state.card?.spoken ?? state.translation)
+                : next.status == .error ? next.error : nil
+            if let text, !text.isEmpty { AccessibilityNotification.Announcement(text).post() }
+        }
+        // 复制 / 粘贴结果与提交失败主动播报（撰写窗可能已收起，提示条不在视野里）
+        .onChange(of: session.notice, initial: true) { _, notice in
+            if let notice, !notice.isEmpty { AccessibilityNotification.Announcement(notice).post() }
         }
     }
 
@@ -74,7 +96,8 @@ struct ComposeView: View {
             .scrollContentBackground(.hidden)
             .scrollIndicators(session.input.isEmpty ? .hidden : .automatic)
             .autocorrectionDisabled()
-            .accessibilityLabel(t("compose.placeholder"))
+            .accessibilityLabel(t("panel.source"))
+            .accessibilityHint(t("compose.placeholder"))
             .padding(.horizontal, 12).padding(.bottom, 12)
             .frame(minHeight: 80, maxHeight: .infinity)
             .overlay(alignment: .topLeading) {
@@ -83,6 +106,7 @@ struct ComposeView: View {
                         .font(.body).foregroundStyle(secondaryText)
                         .padding(.horizontal, 17).padding(.top, 0)
                         .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
     }
@@ -109,7 +133,7 @@ struct ComposeView: View {
             if state.status == .idle {
                 Text(t("compose.emptyResult")).font(.callout).foregroundStyle(secondaryText)
             }
-            if state.status == .streaming, state.translation.isEmpty {
+            if state.status == .streaming, state.translation.isEmpty, state.card == nil {
                 Text(t("compose.translating")).font(.body).foregroundStyle(secondaryText)
             }
             // 撰写窗里打一个单词也会出词卡——它和划词走的是同一条判定规则

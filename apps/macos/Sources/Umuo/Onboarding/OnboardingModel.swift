@@ -43,23 +43,28 @@ final class OnboardingModel {
     /// 探测到的本机模型（供应商 + 模型名）。
     private(set) var localModel: EngineChoice?
     private(set) var detecting = false
+    private(set) var verifying = false
     private(set) var permissions = PermissionStatus()
     private(set) var practiced = false
     private(set) var practicing = false
-    private struct AnonymousConfiguration: Equatable {
+    private struct ConfiguredEngine: Equatable {
         let source: ModelListSource
         let model: String
     }
-    private var verifiedAnonymousConfiguration: AnonymousConfiguration?
-    var notice: String?
+    private(set) var noticeIsError = false
+    var notice: String? {
+        didSet { if notice == nil { noticeIsError = false } }
+    }
 
     /// 模型这一步的草稿：选中的供应商与还没保存的 Key。
     /// 换供应商就清掉 Key 草稿：它属于上一个供应商，留着的话按「保存」会把它存到新供应商名下；Key 状态也改查这一家。
+    /// 切回当前已保存的首选供应商时恢复已保存的模型名，切到别的供应商时清空，避免把上一家的模型名带过去。
     var draftProvider = "" {
         didSet {
             guard draftProvider != oldValue else { return }
             draftRevision += 1
             draftKey = ""
+            draftModel = draftProvider == values.string("providerId") ? values.string("model") : ""
             Task { await refreshKeyStatus() }
         }
     }
@@ -82,7 +87,7 @@ final class OnboardingModel {
     @ObservationIgnored private var keyCheck = 0
     /// 草稿的 Key 状态只用于输入框；完成度必须对应已经保存的首选引擎。
     @ObservationIgnored private var engineCheck = 0
-    private var configuredEngine: EngineChoice?
+    private var configuredEngine: ConfiguredEngine?
 
     init(backend: OnboardingBackend) {
         self.backend = backend
@@ -91,22 +96,22 @@ final class OnboardingModel {
     var values: SettingsValues { queue?.current ?? [:] }
     var isLoaded: Bool { queue != nil }
 
+    private func setNotice(_ text: String, isError: Bool = false) {
+        noticeIsError = isError
+        notice = text
+    }
+
     private var currentEngine: EngineChoice {
         EngineChoice(providerId: values.string("providerId"), model: values.string("model"))
     }
 
-    private var activeAnonymousConfiguration: AnonymousConfiguration? {
-        let source = ModelListSource(values)
-        return source.anonymous ? AnonymousConfiguration(source: source, model: currentEngine.model) : nil
+    private var currentEngineConfiguration: ConfiguredEngine {
+        ConfiguredEngine(source: ModelListSource(values), model: currentEngine.model)
     }
 
     var state: OnboardingState {
-        let configured = if let configuration = activeAnonymousConfiguration {
-            verifiedAnonymousConfiguration == configuration
-        } else {
-            configuredEngine == currentEngine
-        }
-        return OnboardingState(targetLang: values.string("targetLang"), keyConfigured: configured,
+        OnboardingState(targetLang: values.string("targetLang"),
+                        keyConfigured: configuredEngine == currentEngineConfiguration,
                         accessibilityTrusted: permissions.accessibility == true,
                         screenRecordingGranted: permissions.screenRecording == true,
                         inputMonitoringReady: !permissions.needsInputMonitoring || permissions.inputMonitoring == true,
@@ -123,6 +128,25 @@ final class OnboardingModel {
     /// 当前鉴权模式下已保存的自定义地址。
     var draftEndpoint: String { values.string(values.customEndpointUrlKey) }
 
+    /// 非自定义端点（云端供应商）在引导页展示的当前或默认模型名。
+    var draftDisplayModel: String {
+        if draftProvider == values.string("providerId") {
+            let saved = values.string("model").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !saved.isEmpty { return saved }
+        }
+        return draftDetail?.defaultModel ?? ""
+    }
+
+    /// 当前选中的云端或自定义端点是否具备验证连接的条件（本机 Ollama 由下方「检测本机模型」负责）。
+    var canVerifyConnection: Bool {
+        guard let detail = draftDetail, !detail.local else { return false }
+        if detail.requiresBaseUrl {
+            let hasUrl = !draftEndpoint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return hasUrl && (draftIsAnonymousCustom || keyConfigured)
+        }
+        return keyConfigured
+    }
+
     /// 打开窗口时载入。失败时页面停在载入页并说明原因。
     func load() async {
         do {
@@ -130,11 +154,12 @@ final class OnboardingModel {
             providers = await backend.providers()
             queue = SettingsQueue(initial: current) { [backend] patch in try await backend.applyPatch(patch) }
             draftProvider = current.string("providerId")
+            draftModel = current.string("model")
             permissions = await backend.permissions()
             await refreshKeyStatus()
             await refreshEngineStatus()
         } catch {
-            notice = t("onboarding.settingsFailed", ["reason": SettingsRules.message(error)])
+            setNotice(t("onboarding.settingsFailed", ["reason": SettingsRules.message(error)]), isError: true)
         }
     }
 
@@ -155,7 +180,7 @@ final class OnboardingModel {
             guard mine == keyCheck else { return }
             keyConfigured = false
             // 读不出（钥匙串拒绝）不等于没配：说出原因，免得用户以为 Key 丢了
-            notice = SettingsRules.message(error)
+            setNotice(SettingsRules.message(error), isError: true)
         }
     }
 
@@ -164,20 +189,22 @@ final class OnboardingModel {
         await queue?.settled()
         engineCheck += 1
         let mine = engineCheck
-        let requested = currentEngine
-        guard let detail = providers.first(where: { $0.id == requested.providerId }) else {
+        let requested = currentEngineConfiguration
+        guard let detail = providers.first(where: { $0.id == requested.source.providerId }) else {
             configuredEngine = nil
             return
         }
         let configured: Bool
         if values.requiresKey(for: detail) {
-            configured = (try? await backend.keyStatus(requested.providerId)) ?? false
+            configured = (try? await backend.keyStatus(requested.source.providerId)) ?? false
         } else if detail.id == "custom" {
-            configured = false
+            // 无鉴权自定义端点不需要 Key，但必须已保存非空地址与模型名才算可用。
+            configured = !requested.source.url.isEmpty
+                && !requested.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         } else {
             configured = true
         }
-        guard mine == engineCheck, requested == currentEngine else { return }
+        guard mine == engineCheck, requested == currentEngineConfiguration else { return }
         configuredEngine = configured ? requested : nil
     }
 
@@ -195,7 +222,7 @@ final class OnboardingModel {
             do {
                 try await task.value
                 await refreshEngineStatus()
-            } catch { self.notice = SettingsRules.message(error) }
+            } catch { self.setNotice(SettingsRules.message(error), isError: true) }
         }
         return task
     }
@@ -205,6 +232,30 @@ final class OnboardingModel {
         draftRevision += 1
         let url = url.trimmingCharacters(in: .whitespacesAndNewlines)
         return commitTask([values.customEndpointUrlKey: .string(url)])
+    }
+
+    /// 保存自定义端点的模型名：当前已启用该供应商时立即写入设置，未启用时只更新草稿供「保存 Key」或「使用此模型」提交。
+    @discardableResult
+    func saveModel(_ raw: String) -> Task<Void, Error>? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let previous = draftModel
+        let providerId = draftProvider
+        draftModel = trimmed
+        guard values.string("providerId") == providerId else { return nil }
+        let revision = draftRevision
+        guard let task = commitTask(["model": .string(trimmed)]) else { return nil }
+        return Task {
+            do {
+                try await task.value
+                guard !ended, revision == draftRevision, values.string("providerId") == providerId else { return }
+                if !trimmed.isEmpty {
+                    setNotice(t("onboarding.modelSaved", ["model": trimmed]))
+                }
+            } catch {
+                if draftModel == trimmed, draftProvider == providerId { draftModel = previous }
+                throw error
+            }
+        }
     }
 
     func setCustomEndpointAnonymous(_ anonymous: Bool) {
@@ -229,8 +280,43 @@ final class OnboardingModel {
         await queue?.settled()
         guard revision == draftRevision else { return }
         guard !ended, canUseAnonymousCustom else { return }
-        commit(["providerId": .string("custom"),
-                "model": .string(draftModel.trimmingCharacters(in: .whitespacesAndNewlines))])
+        let chosenModel = draftModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let task = commitTask(["providerId": .string("custom"),
+                                     "model": .string(chosenModel)])
+        else { return }
+        do {
+            try await task.value
+            guard !ended, revision == draftRevision else { return }
+            draftModel = chosenModel
+            let savedRevision = draftRevision
+            await refreshEngineStatus()
+            guard !ended, savedRevision == draftRevision else { return }
+            let providerLabel = draftDetail?.label ?? "custom"
+            setNotice(t("onboarding.customModelSaved", ["model": chosenModel, "provider": providerLabel]))
+        } catch {
+            guard !ended else { return }
+            setNotice(SettingsRules.message(error), isError: true)
+        }
+    }
+
+    /// 用当前已保存的 Key 或端点拉一次模型列表，确认连接与凭证可用（同设置窗「拉取模型」）。
+    func verifyConnection() async {
+        guard !verifying, !ended, canVerifyConnection else { return }
+        let providerId = draftProvider
+        let providerLabel = draftDetail?.label ?? providerId
+        let revision = draftRevision
+        verifying = true
+        defer { verifying = false }
+        await queue?.settled()
+        guard !ended, revision == draftRevision, draftProvider == providerId else { return }
+        do {
+            _ = try await backend.listModels(providerId)
+            guard !ended, revision == draftRevision, draftProvider == providerId else { return }
+            setNotice(t("onboarding.verifySuccess", ["provider": providerLabel]))
+        } catch {
+            guard !ended, revision == draftRevision, draftProvider == providerId else { return }
+            setNotice(t("onboarding.verifyFailed", ["reason": SettingsRules.message(error)]), isError: true)
+        }
     }
 
     // MARK: - 步骤
@@ -258,18 +344,21 @@ final class OnboardingModel {
             keyCheck += 1
             draftKey = ""
             keyConfigured = true
-            // 模型：需要端点的供应商用用户填的；没填时只有**换了供应商**才用新供应商的默认模型（沿用上一家的会 404）。
+            // 模型：需要端点的供应商用用户填的；没填或未改动时只有**换了供应商**才用新供应商的默认模型（沿用上一家的会 404）。
             // 重新运行引导只换 Key 时保留模型；自定义端点没有默认模型。
-            let fallback = providerId == values.string("providerId") ? nil : detail?.defaultModel
-            let chosen = needsEndpoint && !typed.isEmpty ? typed : fallback
+            let sameProvider = providerId == values.string("providerId")
+            let fallback = sameProvider ? nil : detail?.defaultModel
+            let modelChanged = !sameProvider || typed != values.string("model")
+            let chosen = needsEndpoint && !typed.isEmpty && modelChanged ? typed : fallback
             let engine = Onboarding.engineForSavedKey(providerId: providerId, defaultModel: chosen)
             var patch: SettingsValues = ["providerId": .string(engine.providerId)]
             if !engine.model.isEmpty { patch["model"] = .string(engine.model) }
+            if needsEndpoint, !typed.isEmpty { draftModel = typed }
             commit(patch)
-            notice = t("onboarding.keySaved", ["provider": detail?.label ?? providerId])
+            setNotice(t("onboarding.keySaved", ["provider": detail?.label ?? providerId]))
         } catch {
             guard !ended, mine == keySave, revision == draftRevision else { return }
-            notice = SettingsRules.message(error)
+            setNotice(SettingsRules.message(error), isError: true)
         }
     }
 
@@ -289,7 +378,7 @@ final class OnboardingModel {
         switch Onboarding.pickLocal(probes) {
         case let .success(found):
             localModel = found
-            notice = t("onboarding.detectedModel", ["model": detectedLabel(found)])
+            setNotice(t("onboarding.detectedModel", ["model": detectedLabel(found)]))
             // 看存着的首选有没有 Key，不看 `keyConfigured`：那是下拉里选中的那一家
             let requestedEngine = currentEngine
             let current = requestedEngine.providerId
@@ -304,7 +393,7 @@ final class OnboardingModel {
             }
         case let .failure(miss):
             localModel = nil
-            notice = miss == .noModels ? t("onboarding.localNoModels") : t("onboarding.localMissing")
+            setNotice(miss == .noModels ? t("onboarding.localNoModels") : t("onboarding.localMissing"))
         }
     }
 
@@ -335,25 +424,23 @@ final class OnboardingModel {
         notice = nil
         await queue?.settled()
         guard !ended else { practicing = false; return }
-        let engine = currentEngine
-        let configuration = activeAnonymousConfiguration
+        let configuration = currentEngineConfiguration
         do {
             try backend.translateSample(Self.sampleText) { [weak self] result in
                 guard let self else { return }
                 practicing = false
-                guard !ended, engine == currentEngine, configuration == activeAnonymousConfiguration else { return }
+                guard !ended, configuration == currentEngineConfiguration else { return }
                 switch result {
                 case .success:
-                    verifiedAnonymousConfiguration = configuration
                     practiced = true
-                    notice = t("onboarding.practiceSeen")
+                    setNotice(t("onboarding.practiceSeen"))
                 case let .failure(error):
-                    notice = SettingsRules.message(error)
+                    setNotice(SettingsRules.message(error), isError: true)
                 }
             }
         } catch {
             practicing = false
-            notice = SettingsRules.message(error)
+            setNotice(SettingsRules.message(error), isError: true)
         }
     }
 
@@ -368,7 +455,7 @@ final class OnboardingModel {
         } catch {
             // 没记下来、窗口也没关：引导还在，之后的探测结果照常生效
             ended = false
-            notice = SettingsRules.message(error)
+            setNotice(SettingsRules.message(error), isError: true)
         }
     }
 

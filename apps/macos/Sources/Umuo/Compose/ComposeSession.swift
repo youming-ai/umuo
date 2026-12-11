@@ -147,7 +147,8 @@ final class ComposeSession {
     /// 只有完成的、而且就是当前输入的译文才能提交：流式中途提交会把半截译文粘进聊天框（审查 M18）；
     /// 改了原文或语言之后，防抖期间、关着自动翻译时，译文区里还是上一版的结果，提交出去就错了。
     var settled: Bool {
-        !submitting && !queue.streaming && state.status == .done && !state.translation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !submitting && !queue.streaming && state.status == .done
+            && !state.primaryText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && sentText == input.trimmingCharacters(in: .whitespacesAndNewlines) && sentOverrides == overrides
     }
 
@@ -160,7 +161,7 @@ final class ComposeSession {
         guard paste ? canPaste : settled, let backend else { return }
         submitting = true
         let requestId = state.requestId
-        let text = state.translation
+        let text = state.primaryText
         let owner = owner
         let t = t
         Task {
