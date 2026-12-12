@@ -1,5 +1,6 @@
 import { SOURCE_PUBLIC, SOURCE_URL } from '../config'
 import type { Locale, NavContent } from '../content/types'
+import { useHomeHref } from '../lib/router'
 import type { Theme } from '../lib/theme'
 import { GitHubIcon, LogoMark } from './icons'
 import { LanguageMenu } from './LanguageSwitcher'
@@ -17,11 +18,13 @@ export function Nav({
   theme: Theme
   onToggleTheme: () => void
 }) {
+  const homeHref = useHomeHref(locale)
+
   return (
     <header className="site-nav absolute z-40">
       <div className="container-page flex items-center">
         <a
-          href="/"
+          href={homeHref}
           className="nav-brand flex items-center gap-2.5 text-xl font-semibold tracking-tight text-text-primary !no-underline"
         >
           <LogoMark className="h-10 w-10" />

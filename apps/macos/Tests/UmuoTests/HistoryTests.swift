@@ -123,14 +123,29 @@ private final class FakeHistory: HistoryBackend {
     var composed: [(String, String)] = []
     var privacy = false
     var limits: [UInt32] = []
+    var beforeIds: [Int64?] = []
     /// 一次最多返回几条：对应 Rust 侧 `ops.rs` 的 `HISTORY_PAGE_MAX`（超过的 limit 被内核截掉）。
     let cap: UInt32 = 500
     var afterQuery: (() -> Void)?
+    /// 置 true 时带游标的翻页查询挂起到 `pendingLoadMore`，用于确定性测试并发点击与 generation 失效。
+    var holdLoadMore = false
+    var pendingLoadMore: CheckedContinuation<[HistoryRecord], Error>?
+    /// 若设置，带游标的翻页查询直接返回该列表并清空，用于模拟边界重复 ID。
+    var nextPageOverride: [HistoryRecord]?
 
     func query(_ filter: HistoryFilter, limit: UInt32, beforeId: Int64?) async throws -> [HistoryRecord] {
         filters.append(filter)
         limits.append(limit)
+        beforeIds.append(beforeId)
+        if beforeId != nil, holdLoadMore {
+            return try await withCheckedThrowingContinuation { pendingLoadMore = $0 }
+        }
         if fail { throw Broken() }
+        if beforeId != nil, let override = nextPageOverride {
+            nextPageOverride = nil
+            afterQuery?()
+            return override
+        }
         let result = Array(rows.sorted { $0.id > $1.id }
             .filter { beforeId == nil || $0.id < beforeId! }
             .prefix(Int(min(limit, cap))))
@@ -445,5 +460,134 @@ struct HistoryModelTests {
         await model.copySelected()
         #expect(model.status == "剪贴板忙")
         #expect(model.copyAnnouncementCount == 1)
+    }
+
+    @Test func loadMore只增量查询下一页并去重追加_不重查首页() async {
+        let backend = FakeHistory()
+        backend.rows = (1 ... 250).map { id in with { $0.id = Int64(id) } }
+        let model = HistoryModel(backend: backend, sleep: instant)
+
+        await model.reload()
+        #expect(backend.beforeIds == [nil])
+        #expect(model.records.count == 100)
+        #expect(model.records.last?.id == 151)
+        #expect(model.hasMore)
+        #expect(!model.loadingMore)
+
+        await model.loadMore()
+        #expect(backend.beforeIds == [nil, 151])
+        #expect(model.records.count == 200)
+        #expect(model.records.first?.id == 250)
+        #expect(model.records.last?.id == 51)
+        #expect(model.pages == 2)
+        #expect(model.hasMore)
+        #expect(!model.loadingMore)
+
+        // 模拟后端返回包含已存在 ID 的边界重叠项，确认去重追加且只查下一页一次
+        backend.nextPageOverride = [with { $0.id = 51 }] + (1 ... 50).reversed().map { id in with { $0.id = Int64(id) } }
+        await model.loadMore()
+        #expect(backend.beforeIds == [nil, 151, 51])
+        #expect(model.records.count == 250)
+        #expect(Set(model.records.map(\.id)).count == 250)
+        #expect(model.records.last?.id == 1)
+        #expect(model.pages == 3)
+        #expect(!model.hasMore)
+        #expect(!model.loadingMore)
+    }
+
+    @Test func loadingMore进行中时并发loadMore会被忽略() async {
+        let backend = FakeHistory()
+        backend.rows = (1 ... 250).map { id in with { $0.id = Int64(id) } }
+        let model = HistoryModel(backend: backend, sleep: instant)
+        await model.reload()
+        #expect(backend.beforeIds == [nil])
+
+        backend.holdLoadMore = true
+        let first = Task { await model.loadMore() }
+        for _ in 0 ..< 50 where backend.pendingLoadMore == nil { await Task.yield() }
+        #expect(backend.pendingLoadMore != nil)
+        #expect(model.loadingMore)
+        #expect(backend.beforeIds == [nil, 151])
+
+        // loadingMore == true 时重复点击应被直接忽略，不发出第二次查询
+        await model.loadMore()
+        #expect(backend.beforeIds == [nil, 151])
+        #expect(model.loadingMore)
+
+        let nextPage = (50 ... 150).reversed().map { id in with { $0.id = Int64(id) } }
+        backend.pendingLoadMore?.resume(returning: nextPage)
+        backend.pendingLoadMore = nil
+        await first.value
+
+        #expect(!model.loadingMore)
+        #expect(backend.beforeIds == [nil, 151])
+        #expect(model.records.count == 200)
+        #expect(model.pages == 2)
+        #expect(model.hasMore)
+    }
+
+    @Test func reload会通过generation作废进行中的loadMore() async {
+        let backend = FakeHistory()
+        backend.rows = (1 ... 250).map { id in with { $0.id = Int64(id) } }
+        let model = HistoryModel(backend: backend, sleep: instant)
+        await model.reload()
+
+        backend.holdLoadMore = true
+        let staleLoadMore = Task { await model.loadMore() }
+        for _ in 0 ..< 50 where backend.pendingLoadMore == nil { await Task.yield() }
+        #expect(backend.pendingLoadMore != nil)
+        #expect(model.loadingMore)
+
+        // reload 递增 generation 并清掉 loadingMore
+        backend.rows = [with { $0.id = 999 }]
+        await model.reload()
+        #expect(model.records.map(\.id) == [999])
+        #expect(model.pages == 1)
+        #expect(!model.hasMore)
+        #expect(!model.loadingMore)
+
+        // 迟到的旧 loadMore 返回后必须被丢弃，不能污染新列表或恢复 hasMore
+        let staleRows = (50 ... 150).reversed().map { id in with { $0.id = Int64(id) } }
+        backend.pendingLoadMore?.resume(returning: staleRows)
+        backend.pendingLoadMore = nil
+        await staleLoadMore.value
+
+        #expect(model.records.map(\.id) == [999])
+        #expect(model.pages == 1)
+        #expect(!model.hasMore)
+        #expect(!model.loadingMore)
+    }
+
+    @Test func 新搜索会通过generation作废进行中的loadMore() async {
+        let backend = FakeHistory()
+        backend.rows = (1 ... 250).map { id in with { $0.id = Int64(id) } }
+        let model = HistoryModel(backend: backend, sleep: instant)
+        await model.reload()
+
+        backend.holdLoadMore = true
+        let staleLoadMore = Task { await model.loadMore() }
+        for _ in 0 ..< 50 where backend.pendingLoadMore == nil { await Task.yield() }
+        #expect(backend.pendingLoadMore != nil)
+        #expect(model.loadingMore)
+
+        backend.rows = [with { $0.id = 777 }]
+        model.query = "needle"
+        #expect(!model.loadingMore)
+        for _ in 0 ..< 200 where backend.filters.last?.query != "needle" || model.records.map(\.id) != [777] {
+            await Task.yield()
+        }
+        #expect(backend.filters.last == HistoryFilter(query: "needle"))
+        #expect(model.records.map(\.id) == [777])
+
+        // 旧搜索词的迟到翻页结果不能混入新搜索结果
+        let staleRows = (50 ... 150).reversed().map { id in with { $0.id = Int64(id) } }
+        backend.pendingLoadMore?.resume(returning: staleRows)
+        backend.pendingLoadMore = nil
+        await staleLoadMore.value
+
+        #expect(model.records.map(\.id) == [777])
+        #expect(model.pages == 1)
+        #expect(!model.hasMore)
+        #expect(!model.loadingMore)
     }
 }

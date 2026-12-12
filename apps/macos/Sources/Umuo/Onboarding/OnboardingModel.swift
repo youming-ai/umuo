@@ -32,12 +32,35 @@ protocol OnboardingBackend: AnyObject {
 /// 失败时界面退回存好的值。结束前等最后一次保存落定，否则窗口关掉时最后一次改动可能还在路上。
 @MainActor @Observable
 final class OnboardingModel {
-    /// 引导里用的示例句：一句常见的英文，够短、看一眼就知道翻得对不对。
+    /// 默认英文示例句：当第一目标语言不是英文时使用，够短、看一眼就知道翻得对不对。
     static let sampleText = "The quick brown fox jumps over the lazy dog."
+    /// 第一目标语言是英文时的默认非英文示例句，避免落到第二目标语言。
+    static let chineseSampleText = "今天天气不错，我们去喝杯咖啡吧。"
+
+    /// 按当前第一目标语言与界面语言选择试译示例句：
+    /// 目标语言为英文时提供非英文句子（按界面语言优先匹配，其余回落中文），否则提供英文句子。
+    static func sampleText(for targetLang: String, locale: AppLocale) -> String {
+        let primary = targetLang.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard primary == "en" || primary.hasPrefix("en-") || primary.hasPrefix("en_") else {
+            return sampleText
+        }
+        switch locale {
+        case .zhTW: return "今天天氣不錯，我們去喝杯咖啡吧。"
+        case .ja: return "今日はいい天気ですね。コーヒーでも飲みに行きましょう。"
+        case .ko: return "오늘 날씨가 참 좋네요. 커피 한잔 마시러 갈까요?"
+        case .fr: return "Il fait beau aujourd'hui, allons prendre un café."
+        case .de: return "Heute ist schönes Wetter, lass uns einen Kaffee trinken gehen."
+        case .es: return "Hace buen tiempo hoy, vamos a tomar un café."
+        case .vi: return "Hôm nay thời tiết đẹp quá, chúng ta đi uống cà phê nhé."
+        case .zhCN, .en: return chineseSampleText
+        }
+    }
 
     let backend: OnboardingBackend
     var step = OnboardingStep.welcome
     private(set) var queue: SettingsQueue<JSONValue>?
+    private(set) var loading = false
+    private(set) var loadError: String?
     private(set) var providers: [ProviderDetail] = []
     private(set) var keyConfigured = false
     /// 探测到的本机模型（供应商 + 模型名）。
@@ -95,6 +118,7 @@ final class OnboardingModel {
 
     var values: SettingsValues { queue?.current ?? [:] }
     var isLoaded: Bool { queue != nil }
+    var sampleText: String { Self.sampleText(for: values.string("targetLang"), locale: t.locale) }
 
     private func setNotice(_ text: String, isError: Bool = false) {
         noticeIsError = isError
@@ -147,8 +171,13 @@ final class OnboardingModel {
         return keyConfigured
     }
 
-    /// 打开窗口时载入。失败时页面停在载入页并说明原因。
+    /// 打开窗口时载入。失败时页面停在载入页并说明原因，支持重试。
     func load() async {
+        guard !loading else { return }
+        loading = true
+        loadError = nil
+        notice = nil
+        defer { loading = false }
         do {
             let current = try await backend.loadSettings()
             providers = await backend.providers()
@@ -159,7 +188,9 @@ final class OnboardingModel {
             await refreshKeyStatus()
             await refreshEngineStatus()
         } catch {
-            setNotice(t("onboarding.settingsFailed", ["reason": SettingsRules.message(error)]), isError: true)
+            let message = t("onboarding.settingsFailed", ["reason": SettingsRules.message(error)])
+            loadError = message
+            setNotice(message, isError: true)
         }
     }
 
@@ -426,7 +457,7 @@ final class OnboardingModel {
         guard !ended else { practicing = false; return }
         let configuration = currentEngineConfiguration
         do {
-            try backend.translateSample(Self.sampleText) { [weak self] result in
+            try backend.translateSample(sampleText) { [weak self] result in
                 guard let self else { return }
                 practicing = false
                 guard !ended, configuration == currentEngineConfiguration else { return }

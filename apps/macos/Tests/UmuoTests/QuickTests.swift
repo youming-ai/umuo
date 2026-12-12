@@ -141,6 +141,22 @@ struct QuickModelTests {
         await quick.copy(record)
         #expect(quick.notice == "剪贴板写不进去")
     }
+
+    @Test func 首次异步刷新完成前显示加载占位_拿到状态或报错后隐藏() async {
+        let backend = FakeQuick()
+        let quick = model(backend)
+        #expect(QuickView.showsRecentLoading(state: quick.state, notice: quick.notice))
+
+        backend.fail = "内核启动中…"
+        await quick.refresh()
+        #expect(!QuickView.showsRecentLoading(state: quick.state, notice: quick.notice), "首次读取失败已有错误提示，不再显示加载指示")
+
+        backend.fail = nil
+        quick.notice = nil
+        #expect(QuickView.showsRecentLoading(state: quick.state, notice: quick.notice))
+        await quick.refresh()
+        #expect(!QuickView.showsRecentLoading(state: quick.state, notice: quick.notice))
+    }
 }
 
 @Suite("菜单栏图标")

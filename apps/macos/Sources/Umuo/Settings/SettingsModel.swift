@@ -21,20 +21,29 @@ final class SettingsModel {
     /// 读 Key 出错的原因，例如自签名版本升级后 Keychain 需要重新授权。
     private(set) var keyStatusError: String?
     private(set) var permissions = PermissionStatus()
+    /// 当前麦克风授权状态；nil = 还没读出来。由 `checkMicrophonePermission` 闭包提供，避免单测碰真实 TCC。
+    private(set) var microphonePermission: Bool?
     /// 开机启动以磁盘上的 LaunchAgent 为准；nil = 还没读出来。
     private(set) var autostart: Bool?
     private(set) var hotkeyFailures: [String] = []
     /// 换分区就结束录键：录键器不随页面消失，不停的话
     /// 在别的页上按的键（比如在 Key 输入框里按 ⌘V）会被当成快捷键录进去，全局快捷键也一直停着。
+    /// 切到「权限」页时自动重查权限，避免在翻译页改完修饰键快捷键后「输入监控」状态陈旧。
     var tab: SettingsTab? {
         didSet {
             guard tab != oldValue else { return }
             hotkeys.stop()
             onTabChange?(tab)
+            if tab == .permissions, !settingInitialTab, queue != nil {
+                Task { await recheckPermissions() }
+            }
         }
     }
     /// 窗口的分区工具栏跟着切页（`SettingsPaneController`）。
     @ObservationIgnored var onTabChange: ((SettingsTab?) -> Void)?
+    /// 读取麦克风授权状态（只读，不弹系统授权框）；测试可注入假实现，不碰真实 TCC。
+    @ObservationIgnored var checkMicrophonePermission: @MainActor () -> Bool
+    @ObservationIgnored private var settingInitialTab = false
     var saveError: String?
     /// 文本框一行的保存错误（行名 → 原因），显示在那一行下面。
     var rowErrors: [String: String] = [:]
@@ -53,8 +62,11 @@ final class SettingsModel {
     @ObservationIgnored private var shownModelSource: ModelListSource?
     private var legacyProvider: ProviderDetail?
 
-    init(backend: SettingsBackend) {
+    init(backend: SettingsBackend,
+         checkMicrophonePermission: @escaping @MainActor () -> Bool = { MicrophoneAccess.status == .authorized })
+    {
         self.backend = backend
+        self.checkMicrophonePermission = checkMicrophonePermission
     }
 
     /// 界面上此刻的设置（含尚在保存中的改动）。
@@ -98,10 +110,13 @@ final class SettingsModel {
         await refreshKeyStatus()
         let perms = await backend.permissions()
         permissions = perms
+        microphonePermission = checkMicrophonePermission()
+        settingInitialTab = true
         tab = SettingsTabs.initial(SettingsAttentionInput(
             keyConfigured: keyStatusError == nil ? keyConfigured : false,
             permissionMissing: perms.missing
         ))
+        settingInitialTab = false
 
         // 下面这些都是参考信息：读不到不该拖垮设置窗。
         hotkeyFailures = backend.hotkeyFailures()
@@ -125,6 +140,7 @@ final class SettingsModel {
             guard previous?.providerId != next.providerId || previous?.anonymous != next.anonymous else { return }
             engine.apiKey = ""
             engine.keyError = nil
+            engine.keyNotice = nil
             // 端点、模型那两行的错误属于上一个供应商（Azure 端点存失败后切到自定义端点，错误不该挂到新那一行上）
             rowErrors["endpoint"] = nil
             rowErrors["model"] = nil
@@ -168,6 +184,7 @@ final class SettingsModel {
 
     func recheckPermissions() async {
         permissions = await backend.permissions()
+        microphonePermission = checkMicrophonePermission()
     }
 
     /// 快捷键重注册完成之后（`HotkeyCenter.onRegistered`）重读失败清单。
@@ -302,10 +319,18 @@ struct ModelListSource: Equatable {
 @MainActor @Observable
 final class EngineEditor {
     @ObservationIgnored private unowned let model: SettingsModel
-    var apiKey = ""
+    var apiKey = "" {
+        didSet {
+            if apiKey != oldValue, !apiKey.isEmpty { keyNotice = nil }
+        }
+    }
     var keyError: String?
+    /// 保存或更新 Key 成功后的确认提示；切供应商、重新输入或清掉时清空。
+    var keyNotice: String?
+    private(set) var savingKey = false
     private(set) var authorizingKey = false
     private(set) var clearingKey = false
+    private(set) var fetchingModels = false
     var models: [String] = []
     var modelNotice: String?
     @ObservationIgnored private var modelListRevision = 0
@@ -325,11 +350,13 @@ final class EngineEditor {
     func reset() {
         apiKey = ""
         keyError = nil
+        keyNotice = nil
         clearModels()
     }
 
     func clearModels() {
         modelListRevision += 1
+        fetchingModels = false
         models = []
         modelNotice = nil
     }
@@ -343,12 +370,18 @@ final class EngineEditor {
     /// 用用户自己的 Key 拉一次模型列表（同时也就校验了 Key）。结果回来时供应商换了就不作数。
     /// 内核按存好的设置取地址：先等还在路上的保存（端点框失焦提交与点这个按钮是同一下点击），否则拉的是旧地址。
     func fetchModels() async {
+        guard !fetchingModels else { return }
+        fetchingModels = true
         await model.queue?.settled()
         let requested = model.modelListSource
         modelListRevision += 1
         let revision = modelListRevision
+        fetchingModels = true
         func stillCurrent() -> Bool {
             revision == modelListRevision && requested == model.modelListSource
+        }
+        defer {
+            if revision == modelListRevision { fetchingModels = false }
         }
         modelNotice = nil
         do {
@@ -366,11 +399,12 @@ final class EngineEditor {
     var canSaveKey: Bool { !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     func authorizeKey() async {
-        guard !authorizingKey, !clearingKey, model.keyStatusError != nil, model.values.requiresKey(for: model.provider) else { return }
+        guard !savingKey, !authorizingKey, !clearingKey, model.keyStatusError != nil, model.values.requiresKey(for: model.provider) else { return }
         let providerId = model.providerId
         authorizingKey = true
         defer { authorizingKey = false }
         keyError = nil
+        keyNotice = nil
         do {
             try await model.backend.authorizeApiKey(providerId)
             guard model.providerId == providerId else { return }
@@ -384,13 +418,17 @@ final class EngineEditor {
     func saveKey() async {
         let providerId = model.providerId
         let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !authorizingKey, !clearingKey, !key.isEmpty else { return }
+        guard !savingKey, !authorizingKey, !clearingKey, !key.isEmpty else { return }
+        savingKey = true
+        defer { savingKey = false }
         keyError = nil
+        keyNotice = nil
         do {
             try await model.backend.saveApiKey(providerId, key)
             guard model.providerId == providerId else { return }
             apiKey = ""
             model.keyConfigured(true, for: providerId)
+            keyNotice = model.t("prefs.engine.keySaved")
         } catch {
             // 等钥匙串期间换了供应商：这条错误不属于现在显示的那个 Key
             guard model.providerId == providerId else { return }
@@ -399,7 +437,7 @@ final class EngineEditor {
     }
 
     func clearKey() async {
-        guard !authorizingKey, !clearingKey else { return }
+        guard !savingKey, !authorizingKey, !clearingKey else { return }
         let providerId = model.providerId
         let providerName = model.provider?.label ?? providerId
         clearingKey = true
@@ -408,6 +446,7 @@ final class EngineEditor {
         // 确认期间供应商变了就不删另一家的 Key
         guard model.providerId == providerId else { return }
         keyError = nil
+        keyNotice = nil
         do {
             try await model.backend.deleteApiKey(providerId)
             model.keyConfigured(false, for: providerId)

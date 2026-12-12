@@ -45,12 +45,14 @@ describe('多语言全屏背景', () => {
     expect(html.match(/<span/g)).toHaveLength(256)
   })
 
-  it('移动按帧合并并使用最新位置，离开时熄灭，卸载后移除监听', () => {
+  it('移动按帧合并并使用最新位置（不触发 getBoundingClientRect），离开时熄灭，卸载后移除监听', () => {
     const { host, root, grid, frames } = mount()
+    const rectSpy = vi.spyOn(grid, 'getBoundingClientRect')
     move(host)
     move(host, 180, 90)
     expect(frames).toHaveLength(1)
     frames[0](0)
+    expect(rectSpy).not.toHaveBeenCalled()
     expect(grid.style.getPropertyValue('--grid-x')).toBe('180px')
     expect(grid.style.getPropertyValue('--grid-y')).toBe('90px')
     expect(grid.style.getPropertyValue('--grid-active')).toBe('1')

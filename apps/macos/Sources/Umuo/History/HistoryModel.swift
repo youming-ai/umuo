@@ -54,15 +54,19 @@ final class HistoryModel {
     private(set) var copiedRecordId: Int64?
     /// 每次复制成功递增，驱动视图触发 VoiceOver 播报。
     private(set) var copyAnnouncementCount = 0
-    /// 已经读了几页。「显示更多」就是多读一页，整页重读时按页逐个读。
+    /// 已经读了几页；「显示更多」每次只增量追读下一页，整页重读时重置为 1。
     private(set) var pages = 1
     /// 后面还有没显示的记录：列表末尾给出「显示更多」，而不是静默截断。
     private(set) var hasMore = false
+    /// 正在追读下一页：防止连点「显示更多」发出重复查询。
+    private(set) var loadingMore = false
 
     /// 搜索关键词。改了就（防抖后）从第一页重查。
     var query = "" {
         didSet {
             guard query != oldValue else { return }
+            generation += 1
+            loadingMore = false
             pages = 1
             scheduleReload()
         }
@@ -91,29 +95,23 @@ final class HistoryModel {
         }
     }
 
-    /// 整页重读（打开窗口、窗口重新获得焦点、增删之后）。数据库打不开时要说清楚，而不是显示一个空列表让用户以为记录没了。
+    /// 从第一页重读（打开窗口、窗口重新获得焦点、搜索变更、增删之后）。数据库打不开时要说清楚，而不是显示一个空列表让用户以为记录没了。
     func reload() async {
         generation += 1
         let mine = generation
+        loadingMore = false
         let filter = HistoryFilter(query: query)
         let size = Int(Self.pageSize)
         do {
-            // 下一页从已读取的最后一个 id 往前找，不用会随新增、删除而移动的偏移。
-            // 每页多读一条判断后面还有没有；这条留到下一页，不能当游标跳过去。
-            var rows: [HistoryRecord] = []
-            var more = false
-            for _ in 0 ..< pages {
-                let fetched = try await backend.query(filter, limit: Self.pageSize + 1,
-                                                      beforeId: rows.last?.id)
-                guard mine == generation else { return }
-                rows += fetched.prefix(size)
-                more = fetched.count > size
-                if !more { break }
-            }
+            // 第一页游标为 nil；多读一条判断后面还有没有，这条留到下一页，不能当游标跳过去。
+            let fetched = try await backend.query(filter, limit: Self.pageSize + 1, beforeId: nil)
+            guard mine == generation else { return }
             let privacy = try await backend.privacyMode()
             guard mine == generation else { return }
+            let rows = Array(fetched.prefix(size))
+            pages = 1
             hasLoaded = true
-            hasMore = more
+            hasMore = fetched.count > size
             records = rows
             let visibleIds = Set(rows.map(\.id))
             // 搜索或重载后不能让 Delete 仍指向列表外的旧记录。
@@ -134,11 +132,37 @@ final class HistoryModel {
         }
     }
 
-    /// 列表末尾的「显示更多」：多读一页。
+    /// 列表末尾的「显示更多」：以当前最后一条记录 ID 为游标，只增量查下一页并去重追加（O(1) 查询）。
     func loadMore() async {
-        guard hasMore else { return }
-        pages += 1
-        await reload()
+        guard hasMore, !loadingMore, let beforeId = records.last?.id else { return }
+        let mine = generation
+        loadingMore = true
+        defer {
+            if mine == generation { loadingMore = false }
+        }
+        let filter = HistoryFilter(query: query)
+        let size = Int(Self.pageSize)
+        do {
+            // 下一页从已读取的最后一个 id 往前找，不用会随新增、删除而移动的偏移。
+            // 多读一条判断后面还有没有；这条留到下一页，不能当游标跳过去。
+            let fetched = try await backend.query(filter, limit: Self.pageSize + 1, beforeId: beforeId)
+            guard mine == generation else { return }
+            var existingIds = Set(records.map(\.id))
+            var nextRows: [HistoryRecord] = []
+            nextRows.reserveCapacity(min(fetched.count, size))
+            for row in fetched.prefix(size) where existingIds.insert(row.id).inserted {
+                nextRows.append(row)
+            }
+            records.append(contentsOf: nextRows)
+            pages += 1
+            hasMore = fetched.count > size
+            if status == reloadStatus { status = nil }
+            reloadStatus = nil
+        } catch {
+            guard mine == generation else { return }
+            status = t("history.unavailable", ["reason": SettingsRules.message(error)])
+            reloadStatus = status
+        }
     }
 
     func delete(_ id: Int64) async {

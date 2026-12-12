@@ -23,7 +23,10 @@ final class PanelController: PanelBackend {
         // 用户亲手拖过大小：这次显示期间不再按内容改高度，下次弹出再恢复
         NotificationCenter.default.addObserver(forName: NSWindow.didEndLiveResizeNotification, object: window,
                                                queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.userSized = true }
+            MainActor.assumeIsolated {
+                self?.userSized = true
+                self?.cancelPendingFit()
+            }
         }
         return window
     }()
@@ -34,7 +37,10 @@ final class PanelController: PanelBackend {
     private var userSized = false
     /// 视图最近一次量到的「完整放下内容所需的窗口高度」。
     private var neededHeight: CGFloat = 0
-    private var fitScheduled = false
+    private var fitThrottle = PanelFitThrottle()
+    private var fitWorkItem: DispatchWorkItem?
+    private var lastSourceExpanded = false
+    private var lastDraft = ""
 
     /// 每次显示加一：显示之后在后台取到的归属只认最新的那次显示。
     private var showGeneration = 0
@@ -59,8 +65,13 @@ final class PanelController: PanelBackend {
         self.app = app
         session.backend = self
         session.onNeededHeight = { [weak self] height in
-            self?.neededHeight = height
-            self?.scheduleFit()
+            guard let self else { return }
+            self.neededHeight = height
+            let userChanged = self.session.sourceExpanded != self.lastSourceExpanded
+                || self.session.draft != self.lastDraft
+            self.lastSourceExpanded = self.session.sourceExpanded
+            self.lastDraft = self.session.draft
+            self.scheduleFit(immediate: userChanged)
         }
     }
 
@@ -85,7 +96,7 @@ final class PanelController: PanelBackend {
             PanelRules.appKitRect(fromAX: rect, primaryHeight: NSScreen.screens.first?.frame.height ?? 0)
         })
         window.orderFrontRegardless()
-        scheduleFit()
+        scheduleFit(immediate: true)
         syncEscape()
         startAutoHide()
         session.owner = nil
@@ -108,7 +119,7 @@ final class PanelController: PanelBackend {
             place(anchor: region)
             window.orderFrontRegardless()
         }
-        scheduleFit()
+        scheduleFit(immediate: true)
         syncEscape()
         startAutoHide()
         sampleFrontmost(asOwner: false)
@@ -138,6 +149,7 @@ final class PanelController: PanelBackend {
 
     /// 只收窗口，不碰按键：切走或点到外面时自动收起走这里——之后按的新快捷键还要照常弹出浮窗。
     private func orderOut() {
+        cancelPendingFit()
         window.orderOut(nil)
         escape.release(.panel)
         stopAutoHide()
@@ -192,6 +204,7 @@ final class PanelController: PanelBackend {
     /// `rect`：原文外框（AppKit 坐标）。
     private func place(anchor rect: CGRect? = nil) {
         userSized = false
+        cancelPendingFit()
         let mouse = NSEvent.mouseLocation
         let screens = NSScreen.screens
         let anchor = PanelRules.usableAnchor(rect, screens: screens.map(\.frame))
@@ -205,28 +218,59 @@ final class PanelController: PanelBackend {
         window.setFrame(placement.frame, display: true)
     }
 
+    /// 取消尚未执行的窗口高度调整，并重置节流状态。
+    private func cancelPendingFit() {
+        fitWorkItem?.cancel()
+        fitWorkItem = nil
+        fitThrottle.reset()
+    }
+
+    private func makeFitWorkItem() -> DispatchWorkItem {
+        DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.fitWorkItem = nil
+                let fitted = self.fit()
+                self.fitThrottle.didFire(now: ProcessInfo.processInfo.systemUptime, fitted: fitted)
+            }
+        }
+    }
+
     /// 视图在布局过程中回调尺寸：排到下一轮主线程再改窗口，不在 SwiftUI 布局当中改。
-    private func scheduleFit() {
-        guard !fitScheduled else { return }
-        fitScheduled = true
-        DispatchQueue.main.async { [weak self] in
-            self?.fitScheduled = false
-            self?.fit()
+    /// 流式翻译期间按 `PanelFitThrottle.streamingInterval` 节流，避免每来一个增量都触发向上扩展的窗口抖动；
+    /// 切到终态、展开原文或编辑 OCR 时立即取消延迟并调整到最终尺寸。
+    private func scheduleFit(immediate: Bool = false) {
+        let now = ProcessInfo.processInfo.systemUptime
+        switch fitThrottle.request(streaming: session.state.status == .streaming, immediate: immediate, now: now) {
+        case .coalesce:
+            return
+        case .immediate:
+            fitWorkItem?.cancel()
+            let item = makeFitWorkItem()
+            fitWorkItem = item
+            DispatchQueue.main.async(execute: item)
+        case let .delay(delay):
+            fitWorkItem?.cancel()
+            let item = makeFitWorkItem()
+            fitWorkItem = item
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
         }
     }
 
     /// 按内容调窗口：高度放下全部内容（有上限，超出滚动），宽度随这次排不排两栏。
-    /// 用户拖过大小、正在拖、窗口没显示时不动。
-    private func fit() {
+    /// 用户拖过大小、正在拖、窗口没显示时不动。返回值表示是否已按有效测量高度执行调整检查。
+    @discardableResult
+    private func fit() -> Bool {
         guard window.isVisible, !userSized, !window.inLiveResize, neededHeight > 0,
-              let visible = window.screen?.visibleFrame else { return }
+              let visible = window.screen?.visibleFrame else { return false }
         let current = window.frame
         let width = PanelRules.initialSize.width
         let frame = PanelRules.fittedFrame(current: current, width: width,
                                            contentHeight: neededHeight,
                                            visible: visible, growsUp: growsUp)
-        guard abs(frame.height - current.height) >= 1 || abs(frame.width - current.width) >= 1 else { return }
+        guard abs(frame.height - current.height) >= 1 || abs(frame.width - current.width) >= 1 else { return true }
         window.setFrame(frame, display: true)
+        return true
     }
 
     /// 每次显示时同步界面语言和布局设置；主题由 `ThemeChoice.apply` 设到整个应用上。
@@ -305,7 +349,7 @@ final class PanelController: PanelBackend {
             return
         }
         refreshAppearance()
-        scheduleFit()
+        scheduleFit(immediate: true)
         let ticketId = ticketId ?? engine.beginRequest(surface: Self.surface)
         // 每条入口（重试、截图、引导练习、外部链接）都记下「等 Start」：否则 Start 到之前 Esc / ✕ 只收窗，请求照发照计费
         session.pendingStart = ticketId
@@ -315,7 +359,11 @@ final class PanelController: PanelBackend {
         Task {
             var outcome: Result<Void, EngineError>?
             for await item in stream {
-                guard self.session.apply(route: item.route, event: item.event), completion != nil else { continue }
+                guard self.session.apply(route: item.route, event: item.event) else { continue }
+                if self.session.state.status != .streaming {
+                    self.scheduleFit(immediate: true)
+                }
+                guard completion != nil else { continue }
                 switch item.event {
                 case .done where !self.session.state.primaryText.isEmpty:
                     outcome = .success(())
@@ -359,6 +407,7 @@ final class PanelController: PanelBackend {
     func report(requestId: UInt64, message: String, permission: PermissionKind?, actions: [SuggestedAction] = []) {
         session.apply(.error(PanelError(requestId: requestId, message: message, actions: actions,
                                         needsPermission: permission != nil, permission: permission, source: nil)))
+        scheduleFit(immediate: true)
     }
 
     // MARK: - PanelBackend
@@ -497,5 +546,64 @@ final class PanelStreamSink: TranslateSink, @unchecked Sendable {
             return state.mainDone && state.openExtras.isEmpty
         }
         if ended { continuation.finish() }
+    }
+}
+
+/// 浮窗高度调整的节流器：流式翻译期间按 `streamingInterval`（70 ms）合并高频窗口缩放，
+/// 避免向上生长的浮窗随每个增量 token 抖动；进入终态、显式立即调整或用户展开/编辑时取消延迟立即排程。
+struct PanelFitThrottle: Sendable {
+    static let streamingInterval: TimeInterval = 0.07
+
+    enum Decision: Equatable, Sendable {
+        /// 立刻排到下一轮主线程执行（同时取消未到期的延迟任务）。
+        case immediate
+        /// 延迟指定秒数后执行。
+        case delay(TimeInterval)
+        /// 已有待执行的调整任务，本次直接合并。
+        case coalesce
+    }
+
+    let interval: TimeInterval
+    private(set) var lastFitTime: TimeInterval?
+    private(set) var pendingImmediate = false
+    private(set) var pendingDelayed = false
+
+    init(interval: TimeInterval = Self.streamingInterval) {
+        self.interval = interval
+    }
+
+    mutating func request(streaming: Bool, immediate: Bool = false, now: TimeInterval) -> Decision {
+        if immediate || !streaming {
+            pendingDelayed = false
+            guard !pendingImmediate else { return .coalesce }
+            pendingImmediate = true
+            return .immediate
+        }
+        if pendingImmediate || pendingDelayed {
+            return .coalesce
+        }
+        if let last = lastFitTime {
+            let remaining = interval - (now - last)
+            if remaining > 0 {
+                pendingDelayed = true
+                return .delay(remaining)
+            }
+        }
+        pendingImmediate = true
+        return .immediate
+    }
+
+    mutating func didFire(now: TimeInterval, fitted: Bool) {
+        pendingImmediate = false
+        pendingDelayed = false
+        if fitted {
+            lastFitTime = now
+        }
+    }
+
+    mutating func reset() {
+        pendingImmediate = false
+        pendingDelayed = false
+        lastFitTime = nil
     }
 }

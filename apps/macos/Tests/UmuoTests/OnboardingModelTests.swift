@@ -660,6 +660,45 @@ struct OnboardingModelTests {
         #expect(again.notice == "没有 Key")
     }
 
+    @Test func 初始载入失败记下loadError_重试后可正常进入引导() async {
+        final class Flaky: FakeOnboarding {
+            var shouldFail = true
+            override func loadSettings() async throws -> SettingsValues {
+                if shouldFail { throw Rejected(message: "内核尚未就绪") }
+                return try await super.loadSettings()
+            }
+        }
+        let backend = Flaky(defaults)
+        let model = await loaded(backend)
+        #expect(!model.isLoaded)
+        #expect(!model.loading)
+        #expect(model.loadError == "读取设置失败：内核尚未就绪")
+        #expect(model.notice == "读取设置失败：内核尚未就绪")
+
+        backend.shouldFail = false
+        await model.load()
+        #expect(model.isLoaded)
+        #expect(!model.loading)
+        #expect(model.loadError == nil)
+        #expect(model.notice == nil)
+    }
+
+    @Test func 示例句随第一目标语言调整_目标为英文时使用非英文示例句() async {
+        var values = defaults
+        values["targetLang"] = .string("en")
+        let backend = FakeOnboarding(values)
+        let model = OnboardingModel(backend: backend)
+        model.t = Translate(locale: .en)
+        await model.load()
+        #expect(model.sampleText == OnboardingModel.chineseSampleText)
+        await model.practice()
+        #expect(backend.translated == [OnboardingModel.chineseSampleText])
+
+        #expect(OnboardingModel.sampleText(for: "en", locale: .ja) == "今日はいい天気ですね。コーヒーでも飲みに行きましょう。")
+        #expect(OnboardingModel.sampleText(for: "en-US", locale: .fr) == "Il fait beau aujourd'hui, allons prendre un café.")
+        #expect(OnboardingModel.sampleText(for: "ja", locale: .en) == OnboardingModel.sampleText)
+    }
+
     @Test func 权限只在点了请求时才申请并重新检查() async {
         let backend = FakeOnboarding(defaults)
         let model = await loaded(backend)

@@ -19,6 +19,11 @@ struct ComposeView: View {
         state.errorActions.contains(.openModelSettings)
     }
 
+    /// 译文页头是否提供朗读按钮：非词卡、非流式且已有译文时显示（词卡自带朗读按钮）。
+    static func offersSpeakTranslation(for state: PanelState) -> Bool {
+        !state.translation.isEmpty && state.card == nil && state.status != .streaming
+    }
+
     /// 译文完成或出错播报的触发键：带上请求号与错误文本，连续出错或首次即出错也会触发播报。
     private struct ResultAnnouncement: Equatable {
         let requestId: UInt64
@@ -95,6 +100,7 @@ struct ComposeView: View {
         .font(.subheadline)
         .fixedSize()
         .help(hint)
+        .accessibilityLabel(hint)
     }
 
     // MARK: - 输入框
@@ -133,6 +139,11 @@ struct ComposeView: View {
                 Spacer(minLength: 0)
                 if state.status == .streaming {
                     ProgressView().controlSize(.mini).accessibilityLabel(t("compose.translating"))
+                }
+                if Self.offersSpeakTranslation(for: state) {
+                    PanelButton(t("panel.speakTranslation"), systemImage: "speaker.wave.2", compact: true) {
+                        session.speak(state.translation)
+                    }
                 }
                 if !state.provider.isEmpty {
                     Text(state.provider).font(.caption).foregroundStyle(secondaryText).lineLimit(1)

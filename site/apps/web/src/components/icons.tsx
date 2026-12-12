@@ -125,11 +125,20 @@ export function LanguagesIcon() {
   )
 }
 
-export function ThemeContrastIcon({ className }: { className?: string }) {
+/**
+ * 主题切换图标：同一 SVG 内同时含太阳与月亮两层，由 CSS 按 `html[data-theme]` 显隐。
+ * 保持服务端与客户端 DOM 结构一致，避免预渲染主题未知时出现 hydration 警告。
+ */
+export function ThemeIcon({ className }: { className?: string }) {
   return (
     <Svg className={className}>
-      <circle cx="12" cy="12" r="10.5" />
-      <path d="M12 1.5v21M12 8.5l5.4-5.4M12 14.7l8.6-8.6M12 20.9l10.3-10.3" />
+      <g className="theme-icon-sun">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+      </g>
+      <g className="theme-icon-moon">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+      </g>
     </Svg>
   )
 }

@@ -625,25 +625,71 @@ private struct VoiceModelSection: View {
     }
 }
 
-/// 录音波形：每帧读最近的电平（`VoiceLevel`），一格一根竖条，新的在右。减少动态效果时降到每秒几帧。
+/// 录音波形：通过 `Canvas` 一次绘制 20 根胶囊竖条，避免 30 fps 重建视图树与打断隐式动画。
+/// 开启「减少动态效果」时停止 4 Hz 刷新跳动，改为静止的低对比度对称波形。
 struct VoiceWaveform: View {
+    static let barWidth: CGFloat = 2.5
+    static let barSpacing: CGFloat = 2
+    static let minBarHeight: CGFloat = 3
+    static let maxBarHeight: CGFloat = 18
+
+    struct Bar: Equatable {
+        let rect: CGRect
+        let opacity: Double
+    }
+
     let reduceMotion: Bool
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 30)) { _ in
-            let levels = VoiceLevel.shared.recent()
-            HStack(spacing: 2) {
-                ForEach(levels.indices, id: \.self) { index in
-                    let level = CGFloat(levels[index])
-                    // 安静时是一排低矮的竖条，说话时上下对称地长高、变实；两端渐隐，像声音从中间传出来
-                    Capsule().fill(.tint)
-                        .frame(width: 2.5, height: 3 + level * 15)
-                        .opacity((0.35 + 0.65 * level) * Self.edgeFade(index, count: levels.count))
+        Group {
+            if reduceMotion {
+                waveformCanvas(levels: Self.reducedMotionLevels(count: VoiceLevel.capacity), reduceMotion: true)
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 30)) { _ in
+                    waveformCanvas(levels: VoiceLevel.shared.recent(), reduceMotion: false)
                 }
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: levels)
         }
+        .frame(height: Self.maxBarHeight)
         .accessibilityHidden(true)
+    }
+
+    private func waveformCanvas(levels: [Float], reduceMotion: Bool) -> some View {
+        Canvas { context, size in
+            for bar in Self.bars(levels: levels, reduceMotion: reduceMotion, in: size) {
+                let path = Path(roundedRect: bar.rect, cornerRadius: Self.barWidth / 2)
+                context.opacity = bar.opacity
+                context.fill(path, with: .style(TintShapeStyle.tint))
+            }
+        }
+    }
+
+    /// 减少动态效果时的静止对称电平：温和示意录音进行中，不随帧跳动。
+    static func reducedMotionLevels(count: Int) -> [Float] {
+        guard count > 0 else { return [] }
+        guard count > 1 else { return [0.25] }
+        return (0 ..< count).map { index in
+            let progress = Double(index) / Double(count - 1)
+            return Float(0.08 + 0.22 * sin(progress * .pi))
+        }
+    }
+
+    /// 计算每根胶囊竖条的居中矩形与透明度。
+    static func bars(levels: [Float], reduceMotion: Bool, in size: CGSize) -> [Bar] {
+        let source = reduceMotion ? reducedMotionLevels(count: max(levels.count, VoiceLevel.capacity)) : levels
+        let count = source.count
+        guard count > 0 else { return [] }
+        let totalWidth = CGFloat(count) * barWidth + CGFloat(max(0, count - 1)) * barSpacing
+        let originX = (size.width - totalWidth) / 2
+        let midY = size.height / 2
+        return source.indices.map { index in
+            let level = Double(min(1, max(0, source[index])))
+            let height = minBarHeight + CGFloat(level) * (maxBarHeight - minBarHeight)
+            let x = originX + CGFloat(index) * (barWidth + barSpacing)
+            let rect = CGRect(x: x, y: midY - height / 2, width: barWidth, height: height)
+            let baseOpacity = reduceMotion ? 0.45 : (0.35 + 0.65 * level)
+            return Bar(rect: rect, opacity: baseOpacity * edgeFade(index, count: count))
+        }
     }
 
     /// 两端各三格渐隐。
