@@ -73,14 +73,13 @@ export function LanguageGrid() {
     }
     const move = (event: PointerEvent) => {
       if (!pointer.matches || motion.matches || event.pointerType === 'touch') return
-      // 只记坐标；读布局放进帧回调里，每帧最多一次，而不是每次 pointermove 都强制回流
+      // `.language-grid` 是全视口 fixed（inset: 0），clientX / clientY 即相对元素坐标，无需触发回流读边界
       x = event.clientX
       y = event.clientY
       if (frame) return
       frame = requestAnimationFrame(() => {
-        const bounds = element.getBoundingClientRect()
-        element.style.setProperty('--grid-x', `${x - bounds.left}px`)
-        element.style.setProperty('--grid-y', `${y - bounds.top}px`)
+        element.style.setProperty('--grid-x', `${x}px`)
+        element.style.setProperty('--grid-y', `${y}px`)
         element.style.setProperty('--grid-active', '1')
         frame = 0
       })

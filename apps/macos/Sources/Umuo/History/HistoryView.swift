@@ -26,6 +26,10 @@ struct HistoryView: View {
                         Text(t("history.shown", ["count": "\(model.records.count)"]))
                             .foregroundStyle(Color.secondary)
                         Button(t("history.loadMore")) { Task { await model.loadMore() } }
+                            .disabled(model.loadingMore)
+                        if model.loadingMore {
+                            ProgressView().controlSize(.small)
+                        }
                     }
                     .font(.callout)
                     .frame(maxWidth: .infinity)

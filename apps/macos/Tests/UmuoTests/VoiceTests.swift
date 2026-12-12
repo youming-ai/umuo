@@ -1261,4 +1261,27 @@ struct SystemVoiceRecorderTests {
         overlay.onOpenModelSettings?()
         #expect(accessibilityOpened == 1 && modelSettingsOpened == 1)
     }
+
+    @Test func 波形Canvas计算居中竖条_减少动态效果时忽略实时跳动保持静止对称() {
+        let size = CGSize(width: 90, height: 18)
+        let quiet = [Float](repeating: 0, count: VoiceLevel.capacity)
+        let loud = [Float](repeating: 1.5, count: VoiceLevel.capacity)
+
+        let liveQuiet = VoiceWaveform.bars(levels: quiet, reduceMotion: false, in: size)
+        let liveLoud = VoiceWaveform.bars(levels: loud, reduceMotion: false, in: size)
+        #expect(liveQuiet.count == VoiceLevel.capacity)
+        #expect(liveLoud.count == VoiceLevel.capacity)
+        #expect(liveQuiet.allSatisfy { abs($0.rect.height - VoiceWaveform.minBarHeight) < 0.001 })
+        #expect(liveLoud.allSatisfy { abs($0.rect.height - VoiceWaveform.maxBarHeight) < 0.001 })
+        #expect(liveLoud.allSatisfy { abs($0.rect.midY - size.height / 2) < 0.001 })
+        #expect(liveLoud[0].opacity < liveLoud[3].opacity, "两端保持渐隐")
+
+        // 减少动态效果下，不同实时电平渲染结果完全一致（静止不跳动），且左右对称
+        let reducedA = VoiceWaveform.bars(levels: quiet, reduceMotion: true, in: size)
+        let reducedB = VoiceWaveform.bars(levels: loud, reduceMotion: true, in: size)
+        #expect(reducedA == reducedB)
+        #expect(reducedA.count == VoiceLevel.capacity)
+        #expect(abs(reducedA[0].rect.height - reducedA[VoiceLevel.capacity - 1].rect.height) < 0.001)
+        #expect(reducedA[VoiceLevel.capacity / 2].rect.height > reducedA[0].rect.height)
+    }
 }

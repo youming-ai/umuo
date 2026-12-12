@@ -464,4 +464,24 @@ struct ComposeSessionTests {
         #expect(!failed.delivered && failed.notice != nil)
         #expect(announced.count == 1, "复制失败留在撰写窗里提示，不重复播报复制成功")
     }
+
+    @Test func 译文页头仅在非词卡非流式且已有译文时提供朗读按钮() async {
+        let (session, _) = session()
+        #expect(!ComposeView.offersSpeakTranslation(for: session.state))
+
+        session.apply(route: route(1), event: start("你好"))
+        session.apply(route: route(1), event: .delta(text: "Hello"))
+        #expect(!ComposeView.offersSpeakTranslation(for: session.state), "流式翻译进行中不显示朗读按钮")
+
+        session.apply(route: route(1), event: doneEvent)
+        #expect(ComposeView.offersSpeakTranslation(for: session.state))
+
+        // 词卡自带朗读按钮，译文页头不重复显示
+        session.apply(route: route(2), event: .start(text: "hello", provider: "OpenAI", model: "gpt-4o-mini",
+                                                     targetLang: "zh-CN", wordMode: true, mode: "compose"))
+        session.apply(route: route(2), event: .card(word: "hello", phonetic: "/həˈloʊ/",
+                                                    senses: [.init(partOfSpeech: "int.", definition: "你好")]))
+        session.apply(route: route(2), event: doneEvent)
+        #expect(!ComposeView.offersSpeakTranslation(for: session.state))
+    }
 }

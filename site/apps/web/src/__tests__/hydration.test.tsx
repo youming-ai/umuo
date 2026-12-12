@@ -73,6 +73,39 @@ describe('各语言的预渲染均可 hydrate', () => {
       expect(document.querySelector('meta[name="twitter:card"]')?.getAttribute('content')).toBe(
         'summary',
       )
+      expect(container.querySelector('header a.nav-brand')?.getAttribute('href')).toBe('/')
     })
   }
+
+  it('固定语言地址 /ja 下 hydrate 同样零告警，挂载后同步 Logo 链接与主题无障碍标签', async () => {
+    window.history.replaceState(null, '', '/ja')
+    document.documentElement.dataset.locale = 'ja'
+    const browserWindow = window
+    let html: string
+    vi.stubGlobal('window', undefined)
+    try {
+      html = render('ja')
+    } finally {
+      vi.stubGlobal('window', browserWindow)
+    }
+    const container = document.createElement('div')
+    container.innerHTML = html
+    document.body.append(container)
+    window.localStorage.setItem('umuo-theme', 'light')
+    document.documentElement.dataset.theme = 'light'
+    const errors: unknown[][] = []
+    const spy = vi.spyOn(console, 'error').mockImplementation((...args) => errors.push(args))
+    try {
+      await act(async () => {
+        roots.push(hydrateRoot(container, <App />))
+      })
+    } finally {
+      spy.mockRestore()
+    }
+    expect(errors).toEqual([])
+    expect(container.querySelector('header a.nav-brand')?.getAttribute('href')).toBe('/ja')
+    expect(
+      container.querySelector('header button[aria-label="ダークテーマに切り替え"]'),
+    ).not.toBeNull()
+  })
 })

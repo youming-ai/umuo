@@ -15,15 +15,7 @@ struct WordCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(card.word).font(.title2.weight(.semibold))
-                    .foregroundStyle(Color.primary)
-                if let phonetic = card.phonetic, !phonetic.isEmpty {
-                    Text(phonetic).font(.callout).foregroundStyle(secondaryText)
-                }
-                Spacer(minLength: 0)
-                PanelButton(t("wordCard.speak"), systemImage: "speaker.wave.2", action: speak)
-            }
+            header
 
             if !card.senses.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
@@ -43,5 +35,47 @@ struct WordCardView: View {
             }
         }
         .textSelection(.enabled)
+    }
+
+    /// 单词与音标页头：窄面板放不下长复合词与长 IPA 音标时自动把音标落到第二行，避免被挤成破碎折行。
+    @ViewBuilder private var header: some View {
+        if let phonetic = card.phonetic, !phonetic.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(card.word).font(.title2.weight(.semibold))
+                        .foregroundStyle(Color.primary)
+                        .fixedSize(horizontal: true, vertical: false)
+                    Text(phonetic).font(.callout)
+                        .foregroundStyle(secondaryText)
+                        .fixedSize(horizontal: true, vertical: false)
+                    Spacer(minLength: 0)
+                    speakButton
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(card.word).font(.title2.weight(.semibold))
+                            .foregroundStyle(Color.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        speakButton
+                    }
+                    Text(phonetic).font(.callout)
+                        .foregroundStyle(secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(card.word).font(.title2.weight(.semibold))
+                    .foregroundStyle(Color.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                speakButton
+            }
+        }
+    }
+
+    private var speakButton: some View {
+        PanelButton(t("wordCard.speak"), systemImage: "speaker.wave.2", action: speak)
     }
 }

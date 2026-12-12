@@ -203,6 +203,8 @@ struct DraftField: NSViewRepresentable {
             text.isAutomaticDashSubstitutionEnabled = false
             text.isAutomaticSpellingCorrectionEnabled = false
             text.isContinuousSpellCheckingEnabled = false
+            text.isEditable = context.environment.isEnabled
+            text.isSelectable = context.environment.isEnabled
             text.delegate = context.coordinator
             text.setAccessibilityLabel(label)
             return scroll
@@ -223,22 +225,27 @@ struct DraftField: NSViewRepresentable {
         field.lineBreakMode = .byTruncatingTail
         field.usesSingleLineMode = true
         field.font = NSFont.preferredFont(forTextStyle: .body)
+        field.isEnabled = context.environment.isEnabled
         field.setAccessibilityLabel(label)
         return field
     }
 
     func updateNSView(_ view: NSView, context: Context) {
-        // 切换界面语言或动态字体后，标签、占位提示与字号都要立刻同步，不依赖外部值是否变化
+        let enabled = context.environment.isEnabled
+        // 切换界面语言、禁用状态或动态字体后，标签、占位提示与字号都要立刻同步，不依赖外部值是否变化
         if let scroll = view as? NSScrollView {
             scroll.documentView?.setAccessibilityLabel(label)
             if let text = scroll.documentView as? NSTextView {
                 text.font = NSFont.preferredFont(forTextStyle: .body)
+                text.isEditable = enabled
+                text.isSelectable = enabled
             }
         } else {
             view.setAccessibilityLabel(label)
             if let field = view as? NSTextField {
                 field.placeholderString = placeholder
                 field.font = NSFont.preferredFont(forTextStyle: .body)
+                field.isEnabled = enabled
             }
         }
         let previous = context.coordinator.parent.suggestions
@@ -267,12 +274,36 @@ struct DraftField: NSViewRepresentable {
 
 /// 多行编辑框（OCR 结果窗里可改的原文）：边打边写回视图模型，不是「失焦提交」的设置项。
 /// 用 NSTextView 而不是 SwiftUI 的 TextEditor：要关掉智能引号与自动替换——原文里的 `"` 被换成 `”` 就不是用户识别出的那段文字了。
-struct PlainTextEditor: NSViewRepresentable {
+struct PlainTextEditor: View {
     let text: String
     var label: String?
     let onChange: (String) -> Void
 
-    private static let font = NSFont.preferredFont(forTextStyle: .callout, options: [:])
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        PlainTextEditorRepresentable(text: text, label: label, dynamicTypeSize: dynamicTypeSize, onChange: onChange)
+            .background(shape.fill(Color(nsColor: .textBackgroundColor).opacity(contrast == .increased ? 1 : 0.45)))
+            .clipShape(shape)
+            .overlay {
+                shape
+                    .strokeBorder(Color(nsColor: .separatorColor), lineWidth: contrast == .increased ? 1 : 0.5)
+                    .allowsHitTesting(false)
+            }
+    }
+}
+
+private struct PlainTextEditorRepresentable: NSViewRepresentable {
+    let text: String
+    var label: String?
+    let dynamicTypeSize: DynamicTypeSize
+    let onChange: (String) -> Void
+
+    private static let horizontalInset: CGFloat = 6
+    private static let verticalInset: CGFloat = 3
+    private static let maxEditorHeight: CGFloat = 236
     private static let paragraph: NSParagraphStyle = {
         let style = NSMutableParagraphStyle()
         style.lineSpacing = 3
@@ -280,8 +311,8 @@ struct PlainTextEditor: NSViewRepresentable {
     }()
 
     @MainActor final class Coordinator: NSObject, NSTextViewDelegate {
-        var parent: PlainTextEditor
-        init(_ parent: PlainTextEditor) { self.parent = parent }
+        var parent: PlainTextEditorRepresentable
+        init(_ parent: PlainTextEditorRepresentable) { self.parent = parent }
 
         func textDidChange(_ note: Notification) {
             guard let view = note.object as? NSTextView else { return }
@@ -302,9 +333,9 @@ struct PlainTextEditor: NSViewRepresentable {
         view.isRichText = false
         view.drawsBackground = false
         view.textColor = .textColor
-        view.font = Self.font
+        view.font = NSFont.preferredFont(forTextStyle: .body)
         view.defaultParagraphStyle = Self.paragraph
-        view.textContainerInset = .zero
+        view.textContainerInset = NSSize(width: Self.horizontalInset, height: Self.verticalInset)
         view.textContainer?.lineFragmentPadding = 0
         view.isAutomaticQuoteSubstitutionEnabled = false
         view.isAutomaticDashSubstitutionEnabled = false
@@ -319,22 +350,31 @@ struct PlainTextEditor: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.parent = self
+        guard let view = scroll.documentView as? NSTextView else { return }
+        let font = NSFont.preferredFont(forTextStyle: .body)
+        if view.font != font {
+            view.font = font
+        }
+        view.setAccessibilityLabel(label)
         // 输入法正在组字时不回写：浮窗里译文流式刷新会触发重绘，回写会把未上屏的拼音冲掉
-        guard let view = scroll.documentView as? NSTextView, !view.hasMarkedText(), view.string != text else { return }
+        guard !view.hasMarkedText(), view.string != text else { return }
         view.string = text
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView _: NSScrollView, context _: Context) -> CGSize? {
+        let font = NSFont.preferredFont(forTextStyle: .body)
         let width = max(proposal.width ?? 360, 1)
+        let textWidth = max(width - Self.horizontalInset * 2, 1)
         // 补一个不可见字符，使空内容或末尾换行仍为光标保留一行。
         let content = text.isEmpty || text.last?.isNewline == true ? text + "\u{200B}" : text
         let height = (content as NSString).boundingRect(
-            with: CGSize(width: width, height: .greatestFiniteMagnitude),
+            with: CGSize(width: textWidth, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
-            attributes: [.font: Self.font, .paragraphStyle: Self.paragraph]
+            attributes: [.font: font, .paragraphStyle: Self.paragraph]
         ).height
-        let lineHeight = ceil(Self.font.ascender - Self.font.descender + Self.font.leading)
-        return CGSize(width: width, height: min(max(ceil(height), lineHeight), 12 * (lineHeight + Self.paragraph.lineSpacing)))
+        let lineHeight = ceil(font.ascender - font.descender + font.leading)
+        let maxHeight = min(12 * (lineHeight + Self.paragraph.lineSpacing), Self.maxEditorHeight)
+        return CGSize(width: width, height: min(max(ceil(height), lineHeight) + Self.verticalInset * 2, maxHeight))
     }
 }
 

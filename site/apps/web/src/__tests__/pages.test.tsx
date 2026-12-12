@@ -76,7 +76,23 @@ describe('首页一屏', () => {
     const controls = [...host.querySelectorAll('header .nav-control')]
     expect(controls).toHaveLength(3)
     expect(controls.every((control) => control.querySelectorAll('svg').length === 1)).toBe(true)
-    expect(host.querySelector('header button[aria-label="主题"]')).not.toBeNull()
+    const themeBtn = host.querySelector('header button[aria-label="切换到浅色主题"]')
+    expect(themeBtn).not.toBeNull()
+    expect(themeBtn?.querySelector('.theme-icon-sun')).not.toBeNull()
+    expect(themeBtn?.querySelector('.theme-icon-moon')).not.toBeNull()
+  })
+
+  it('在固定语言地址 /<locale> 下，品牌 Logo 链接保留当前语言并随切换更新', () => {
+    act(() => root.unmount())
+    window.history.replaceState(null, '', '/ja')
+    document.documentElement.dataset.locale = 'ja'
+    root = createRoot(host)
+    act(() => root.render(<App />))
+    expect(host.querySelector('header a.nav-brand')?.getAttribute('href')).toBe('/ja')
+    click('header button[aria-expanded]')
+    click('header a[href="/ko"]')
+    expect(window.location.pathname).toBe('/ko')
+    expect(host.querySelector('header a.nav-brand')?.getAttribute('href')).toBe('/ko')
   })
 
   it('首屏回归纯静态对照本：无眉题、无轮播标题词、无无限滚动与暂停按钮', () => {
@@ -164,6 +180,13 @@ describe('首页一屏', () => {
       'Tiếng Việt',
     ])
     expect(host.querySelector('header ul')?.className).toContain('top-full')
+    // BCP-47 lang 属性与选中态勾选标记
+    expect(host.querySelector('header a[href="/zh-cn"]')?.getAttribute('lang')).toBe('zh-Hans')
+    expect(host.querySelector('header a[href="/zh-tw"]')?.getAttribute('lang')).toBe('zh-Hant')
+    expect(
+      host.querySelector('header a[href="/zh-cn"][aria-current="true"] svg.lang-check'),
+    ).not.toBeNull()
+    expect(host.querySelector('header a[href="/en"] svg.lang-check')).toBeNull()
     click('header a[href="/ko"]')
     // 就地切换：地址不变，语言记进 cookie 给 Worker 下次用
     expect(window.location.pathname).toBe('/')
@@ -176,7 +199,7 @@ describe('首页一屏', () => {
     ).toContain('한국어')
   })
 
-  it('语言菜单支持 Escape 和点外部关闭', () => {
+  it('语言菜单支持 Escape、点外部与焦点移出（Tab 离开）关闭', () => {
     click('header button[aria-expanded]')
     act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
     expect(host.querySelector('header ul')).toBeNull()
@@ -184,20 +207,40 @@ describe('首页一屏', () => {
     click('header button[aria-expanded]')
     act(() => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })))
     expect(host.querySelector('header ul')).toBeNull()
+    // 菜单内部切换焦点保持展开，焦点移到菜单容器外自动关闭
+    click('header button[aria-expanded]')
+    const firstItem = host.querySelector<HTMLAnchorElement>('header ul a')
+    const secondItem = host.querySelectorAll<HTMLAnchorElement>('header ul a')[1]
+    const themeBtn = host.querySelector<HTMLButtonElement>(
+      'header button[aria-label="切换到浅色主题"]',
+    )
+    act(() => {
+      firstItem?.dispatchEvent(
+        new FocusEvent('focusout', { bubbles: true, relatedTarget: secondItem }),
+      )
+    })
+    expect(host.querySelector('header ul')).not.toBeNull()
+    act(() => {
+      secondItem?.dispatchEvent(
+        new FocusEvent('focusout', { bubbles: true, relatedTarget: themeBtn }),
+      )
+    })
+    expect(host.querySelector('header ul')).toBeNull()
   })
 
-  it('页眉主题切换在用户操作后保存主题', () => {
-    expect(host.querySelector('footer button[aria-label="主题"]')).toBeNull()
+  it('页眉主题切换在用户操作后保存主题并更新无障碍标签', () => {
+    expect(host.querySelector('footer button[aria-label*="主题"]')).toBeNull()
     expect(window.localStorage.getItem('umuo-theme')).toBeNull()
-    click('header button[aria-label="主题"]')
+    click('header button[aria-label="切换到浅色主题"]')
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(window.localStorage.getItem('umuo-theme')).toBe('light')
-    expect(host.querySelector('header button[aria-label="主题"]')?.getAttribute('title')).toBe(
-      '切换到深色主题',
-    )
-    click('header button[aria-label="主题"]')
+    const toDarkBtn = host.querySelector('header button[aria-label="切换到深色主题"]')
+    expect(toDarkBtn).not.toBeNull()
+    expect(toDarkBtn?.getAttribute('title')).toBe('切换到深色主题')
+    click('header button[aria-label="切换到深色主题"]')
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(window.localStorage.getItem('umuo-theme')).toBe('dark')
+    expect(host.querySelector('header button[aria-label="切换到浅色主题"]')).not.toBeNull()
   })
 
   it('aria-live 持久挂载，点了下载后在其中显示步骤且保留系统要求行', () => {
@@ -314,5 +357,53 @@ describe('已删除的页面', () => {
     expect(
       host.querySelector('a[href="/terms"], a[href="/privacy"], a[href="/activate"]'),
     ).toBeNull()
+  })
+})
+
+describe('性能、语义令牌与边界条件', () => {
+  const css = readFileSync(join(import.meta.dirname, '../styles/app.css'), 'utf8')
+
+  it('隐藏占位与非激活场景不运行动画，rise-in 不使用 blur 滤镜', () => {
+    expect(css).toContain('.download-live .download-next-title')
+    expect(css).toContain('.demo-scene[data-active] .demo-wave > span')
+    expect(css).not.toContain('filter: blur(')
+    expect(css).toMatch(/@media \(max-width: 639px\)[\s\S]*?\.download-ghost\s*\{\s*display: none;/)
+  })
+
+  it('状态标签、演示面板与浮窗使用主题语义令牌而非硬编码 rgb', () => {
+    expect(css).toContain('--status-tag-border:')
+    expect(css).toContain('--shadow-panel:')
+    expect(css).toContain('--shadow-popover:')
+    expect(css).toContain('border: 1px solid var(--status-tag-border);')
+    expect(css).toContain('box-shadow: var(--shadow-panel);')
+    expect(css).toContain('box-shadow: var(--shadow-popover);')
+  })
+
+  it('SOURCE_PUBLIC 关闭时不渲染不可点击的 GitHub Releases 退路文案', async () => {
+    vi.resetModules()
+    vi.doMock('../config', async (importOriginal) => {
+      const original = await importOriginal<typeof import('../config')>()
+      return { ...original, SOURCE_PUBLIC: false }
+    })
+    try {
+      const [{ DownloadPanel }, { zhCn }] = await Promise.all([
+        import('../components/DownloadButton'),
+        import('../content/zh-cn'),
+      ])
+      const box = document.createElement('div')
+      document.body.append(box)
+      const privateRoot = createRoot(box)
+      act(() => privateRoot.render(<DownloadPanel platform={zhCn.hero.platform} />))
+      document.addEventListener('click', (event) => event.preventDefault(), { once: true })
+      const btn = box.querySelector<HTMLAnchorElement>('a.btn-solid')
+      act(() => btn?.click())
+      expect(box.querySelector('.download-fallback')).toBeNull()
+      expect(box.textContent).not.toContain('GitHub Releases')
+      act(() => privateRoot.unmount())
+      box.remove()
+    } finally {
+      vi.doUnmock('../config')
+      vi.resetModules()
+    }
   })
 })

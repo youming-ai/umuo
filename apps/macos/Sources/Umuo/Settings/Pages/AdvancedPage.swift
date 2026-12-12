@@ -37,12 +37,14 @@ struct AdvancedPage: View {
             }
 
             PrefGroup(title: t("prefs.advanced.history")) {
+                let historyEnabled = s.bool("historyEnabled", true)
                 PrefRow(title: t("prefs.advanced.historyEnabled"), description: t("prefs.advanced.historyEnabledHint")) {
                     toggle("historyEnabled", t("prefs.advanced.historyEnabled"), fallback: true)
                 }
                 PrefRow(title: t("prefs.advanced.privacy"), description: t("prefs.advanced.privacyHint")) {
                     toggle("privacyMode", t("prefs.advanced.privacy"), fallback: false)
                 }
+                .disabled(!historyEnabled)
                 PrefRow(title: t("prefs.advanced.retention"), description: t("prefs.advanced.retentionHint"),
                         error: advanced.retentionError) {
                     DraftField(value: SettingsRules.format(s.number("historyRetentionDays")), width: 72,
@@ -50,6 +52,7 @@ struct AdvancedPage: View {
                         advanced.commitRetention($0)
                     }
                 }
+                .disabled(!historyEnabled)
                 HStack {
                     Spacer(minLength: 0)
                     PrefButton(title: t("prefs.advanced.openHistory")) { model.backend.openHistory() }

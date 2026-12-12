@@ -23,6 +23,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         // 只要窗口还在（含最小化）就复用；不能看 `isVisible`——最小化时它是 false，
         // 会再开一个新窗，旧窗关闭时又把新窗的引用清掉。
         if let window {
+            refreshAppearance()
             if window.isMiniaturized { window.deminiaturize(nil) }
             NSApp.activate(ignoringOtherApps: true)
             window.makeKeyAndOrderFront(nil)
@@ -30,7 +31,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         }
         let model = OnboardingModel(backend: EngineOnboardingBackend(app: app) { [weak self] in self?.close() })
         self.model = model
-        refreshAppearance(model)
+        refreshAppearance()
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: Self.size),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: true)
@@ -40,7 +41,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         window.delegate = self
         window.center()
         self.window = window
-        refreshAppearance(model)
+        refreshAppearance()
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         Task { await model.load() }
@@ -48,14 +49,16 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
 
     func close() { window?.close() }
 
-    private func refreshAppearance(_ model: OnboardingModel) {
+    /// 同步界面语言到已打开的首次引导模型与窗口标题（设置窗切语言时当场生效）。
+    func refreshAppearance() {
+        guard let model else { return }
         model.t = Translate(locale: app.locale)
         window?.title = model.t("onboarding.title")
     }
 
     func windowDidBecomeKey(_: Notification) {
         guard let model, model.isLoaded else { return }
-        refreshAppearance(model)
+        refreshAppearance()
         Task { await model.recheckPermissions() }
     }
 

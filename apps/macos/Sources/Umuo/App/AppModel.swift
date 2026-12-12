@@ -239,6 +239,8 @@ final class AppModel {
         locale = resolved
         hostLocale.withLock { $0 = resolved }
         statusBar?.syncPauseState()
+        history?.refreshAppearance()
+        onboarding?.refreshAppearance()
     }
 
     /// 切换全局快捷键暂停状态，并同步菜单栏图标的视觉与无障碍提示。
