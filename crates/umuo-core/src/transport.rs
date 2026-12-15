@@ -393,7 +393,13 @@ pub async fn stream_chat(
 
     // 流尾可能残留一个没有以空行收尾的事件；不处理它会丢掉最后一段译文。
     // 结束哨兵也可能就是这条残留事件，同样要算数，否则完整的流会被误判成截断。
-    for payload in decoder.finish() {
+    // 超长截断时缓冲里多半是被分块切断的半个事件，解析它只会报错，直接丢掉。
+    let leftover = if outcome.truncated {
+        Vec::new()
+    } else {
+        decoder.finish()
+    };
+    for payload in leftover {
         if apply(protocol, &payload, &mut outcome, started, on_delta)? {
             sentinel = true;
         }
