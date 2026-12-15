@@ -25,6 +25,7 @@ final class PanelController: PanelBackend {
                                                queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.userSized = true
+                self?.session.scrollsInPlace = true
                 self?.cancelPendingFit()
             }
         }
@@ -204,6 +205,7 @@ final class PanelController: PanelBackend {
     /// `rect`：原文外框（AppKit 坐标）。
     private func place(anchor rect: CGRect? = nil) {
         userSized = false
+        session.scrollsInPlace = false
         cancelPendingFit()
         let mouse = NSEvent.mouseLocation
         let screens = NSScreen.screens
@@ -268,6 +270,8 @@ final class PanelController: PanelBackend {
         let frame = PanelRules.fittedFrame(current: current, width: width,
                                            contentHeight: neededHeight,
                                            visible: visible, growsUp: growsUp)
+        let capped = PanelRules.isCapped(frame: frame, contentHeight: neededHeight)
+        if session.scrollsInPlace != capped { session.scrollsInPlace = capped }
         guard abs(frame.height - current.height) >= 1 || abs(frame.width - current.width) >= 1 else { return true }
         window.setFrame(frame, display: true)
         return true

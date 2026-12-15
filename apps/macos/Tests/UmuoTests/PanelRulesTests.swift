@@ -163,6 +163,18 @@ struct PanelRulesTests {
         #expect(long.maxY == current.maxY)
     }
 
+    /// 只有窗口到顶、放不下内容时才显示滚动条：还在跟着内容长高时显示，滚动条会挤窄文字区让译文来回重排。
+    @Test func 只有封顶后内容才在窗口里滚动() {
+        let current = CGRect(x: 100, y: 400, width: 680, height: 340)
+        let short = PanelRules.fittedFrame(current: current, width: 680, contentHeight: 180, visible: screen, growsUp: false)
+        #expect(!PanelRules.isCapped(frame: short, contentHeight: 180))
+        // 小数高度向上取整后正好放下，不算封顶
+        let exact = PanelRules.fittedFrame(current: current, width: 680, contentHeight: 300.4, visible: screen, growsUp: false)
+        #expect(!PanelRules.isCapped(frame: exact, contentHeight: 300.4))
+        let long = PanelRules.fittedFrame(current: current, width: 680, contentHeight: 2000, visible: screen, growsUp: false)
+        #expect(PanelRules.isCapped(frame: long, contentHeight: 2000))
+    }
+
     @Test func 按内容定高_在光标上方时固定底边() {
         let current = CGRect(x: 100, y: 120, width: 520, height: 340)
         let frame = PanelRules.fittedFrame(current: current, width: 520, contentHeight: 500, visible: screen, growsUp: true)

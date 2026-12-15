@@ -67,6 +67,7 @@ struct PanelView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { session.measuredContent($0) }
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicators(session.scrollsInPlace ? .automatic : .never)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { session.measuredViewport($0) }
             .frame(maxHeight: .infinity, alignment: .top)
         }
