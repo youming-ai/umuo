@@ -178,9 +178,13 @@ fi
 [ -d "$bin_dir/Sparkle.framework" ] || fail "Sparkle.framework 缺失"
 ditto "$bin_dir/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
 # 本地语音转写引擎（Package.swift 的 TranscribeCpp 二进制目标，transcribe.cpp v0.4.1）。
-# 官方包与 Sparkle 一样是 arm64 + x86_64 通用框架，原样嵌入（多出的 x86_64 切片无害，不为省体积再 lipo -thin）
 [ -d "$bin_dir/CTranscribe.framework" ] || fail "CTranscribe.framework 缺失"
 ditto "$bin_dir/CTranscribe.framework" "$app/Contents/Frameworks/CTranscribe.framework"
+# 两个上游框架都是 arm64 + x86_64 通用包；App 只支持 Apple Silicon，去掉 x86_64 切片（更新包约小 2 MB），下面统一重签
+find "$app/Contents/Frameworks" -type f -perm -u+x | while read -r bin; do
+  lipo "$bin" -verify_arch x86_64 2>/dev/null || continue
+  lipo "$bin" -thin arm64 -output "$bin.arm64" && mv "$bin.arm64" "$bin"
+done
 # MIT 要求随二进制附带许可原文：官方包把 transcribe.cpp / ggml / Silero VAD / miniz 的许可放在 xcframework 根目录，
 # 不在 framework 里。SwiftPM 解出的产物在各自 scratch 目录的 artifacts 下（冒烟是 .build，正式组装是 .build/bundle-arm64）
 transcribe_license="$(find "$here/.build" -path '*/TranscribeCpp.xcframework/LICENSE' -print -quit)"
@@ -292,10 +296,10 @@ codesign -dv "$app" 2>&1 | grep -q 'flags=.*runtime' || fail "没开 hardened ru
 if [ "$quick" = 0 ]; then
   check SUFeedURL "$(plist_get SUFeedURL)" 'https://github.com/youming-ai/umuo/releases/latest/download/appcast.xml'
   check SUPublicEDKey "$(plist_get SUPublicEDKey)" "$SPARKLE_PUBLIC_ED_KEY"
-  # 主程序只有 arm64；两个框架是上游的通用包，只要求含 arm64 切片
+  # 主程序与两个框架（含 Sparkle 的辅助程序）都只有 arm64
   check "主程序架构" "$(lipo -archs "$app/Contents/MacOS/$exe_name")" arm64
-  for bin in "$framework/Sparkle" "$app/Contents/Frameworks/CTranscribe.framework/CTranscribe"; do
-    case " $(lipo -archs "$bin") " in *" arm64 "*) ;; *) fail "$(basename "$bin") 缺 arm64 切片：$(lipo -archs "$bin")" ;; esac
+  for bin in "$framework/Sparkle" "$framework/Versions/B/Autoupdate" "$app/Contents/Frameworks/CTranscribe.framework/CTranscribe"; do
+    check "$(basename "$bin") 架构" "$(lipo -archs "$bin")" arm64
   done
 fi
 step "从 .app 里跑 --selftest（证明启动得起来、资源包找得到）"
