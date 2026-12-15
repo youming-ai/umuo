@@ -151,13 +151,18 @@ struct PanelView: View {
         .background(WindowDragHandle())
     }
 
+    /// 顶栏是否显示朗读菜单：词卡自带独立的朗读按钮，不再重复显示（也避免把读原词标成「朗读译文」）。
+    static func showsSpeakMenu(hasContent: Bool, card: WordCard?) -> Bool {
+        hasContent && card == nil
+    }
+
     private var actionBar: some View {
         HStack(spacing: 0) {
             if translating {
                 ProgressView().controlSize(.mini).accessibilityLabel(t("panel.translating"))
                     .padding(.horizontal, 6)
             }
-            if session.hasContent { speakMenu }
+            if Self.showsSpeakMenu(hasContent: session.hasContent, card: state.card) { speakMenu }
             if session.canReplace {
                 PanelButton(t("panel.replace"), systemImage: "arrow.left.arrow.right",
                             help: t("panel.replaceHint")) { session.replace() }
@@ -428,6 +433,9 @@ struct ErrorLine: View {
 /// 否则是文字按钮（出错块里的「重试」等用带边框款）；调用方可通过 `help` 传入更详细的悬停说明或快捷键提示，避免被内部 `.help` 覆盖。
 /// 咖啡色只表示状态：已钉住（实心）、刚复制（`active`）；平时的图标按钮一律次要色。`compact` 是段落行尾的小号图标。
 struct PanelButton: View {
+    static let regularHitSize = CGSize(width: 28, height: 28)
+    static let compactHitSize = CGSize(width: 24, height: 24)
+
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -461,9 +469,10 @@ struct PanelButton: View {
         let tooltip = help ?? (iconOnly && systemImage != nil ? title : "")
         let button = Button(action: action) {
             if let systemImage, iconOnly {
+                let hitSize = compact ? Self.compactHitSize : Self.regularHitSize
                 Label(title, systemImage: systemImage).labelStyle(.iconOnly)
                     .font(compact ? .caption : nil)
-                    .frame(width: compact ? 22 : 28, height: compact ? 18 : 28).contentShape(Rectangle())
+                    .frame(width: hitSize.width, height: hitSize.height).contentShape(Rectangle())
             } else if let systemImage {
                 Label(title, systemImage: systemImage).lineLimit(1).fixedSize()
             } else {

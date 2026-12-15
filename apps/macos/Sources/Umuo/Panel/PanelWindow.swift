@@ -147,7 +147,16 @@ private struct ReadingSurface: ViewModifier {
     func body(content: Content) -> some View {
         let color = CoffeeColor.readingSurface(in: scheme, contrast: contrast)
         let shape = RoundedRectangle(cornerRadius: 12)
-        content.background(color, in: shape).clipShape(shape)
+        content
+            .background(color, in: shape)
+            .clipShape(shape)
+            .overlay {
+                if contrast == .increased {
+                    shape
+                        .strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+            }
     }
 }
 

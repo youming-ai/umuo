@@ -3,8 +3,8 @@ import SwiftUI
 /// 权限：每一项都如实显示状态，并能「重新检查」——用户多半是从系统设置切回来的，
 /// 窗口重新成为 key 时外层也会自动再查一次。
 ///
-/// 辅助功能与屏幕录制总是列出；「输入监控」只在配了连按修饰键（⌃⌃ 等）时列出——缺它时监听会被系统停用，辅助功能代替不了。
-/// 麦克风不在这里：语音输入第一次按键时才申请，被拒时由语音浮层给出去系统设置的入口。
+/// 辅助功能、屏幕录制与麦克风总是列出；「输入监控」只在配了连按修饰键（⌃⌃ 等）时列出——缺它时监听会被系统停用，辅助功能代替不了。
+/// 麦克风只在这里查状态并提供去系统设置的入口，不在设置页主动弹系统授权框（首次按语音键时才申请）。
 struct PermissionsPage: View {
     let model: SettingsModel
 
@@ -37,6 +37,13 @@ struct PermissionsPage: View {
                 }
                 PrefButton(title: t("prefs.permissions.openSettings")) {
                     model.backend.openSystemSettings(.screenRecording)
+                }
+            }
+            PermissionRow(t: t, title: t("prefs.permissions.microphone"),
+                          description: t("prefs.permissions.microphoneHint"),
+                          granted: model.microphonePermission) {
+                PrefButton(title: t("prefs.permissions.openSettings")) {
+                    model.backend.openURL(MicrophoneAccess.settingsURL.absoluteString)
                 }
             }
         }

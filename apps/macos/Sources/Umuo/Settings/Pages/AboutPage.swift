@@ -7,6 +7,7 @@ struct AboutPage: View {
     let updater: AppUpdater?
 
     static let siteURL = "https://umuo.app"
+    static let sourceURL = "https://github.com/youming-ai/umuo"
     static let feedbackURL = "mailto:hello@umuo.app"
 
     var body: some View {
@@ -26,7 +27,7 @@ struct AboutPage: View {
 
             PrefGroup(title: t("prefs.about.updates")) {
                 PrefRow(
-                    title: t("prefs.about.checkUpdates"),
+                    title: t("prefs.about.appUpdates"),
                     description: t("prefs.about.checkUpdatesHint"),
                     note: updater?.isConfigured == true ? nil : t("prefs.about.checkUpdatesUnavailable")
                 ) {
@@ -42,6 +43,9 @@ struct AboutPage: View {
                 }
                 PrefRow(title: t("prefs.about.website")) {
                     Button("umuo.app") { model.backend.openURL(Self.siteURL) }.buttonStyle(.link)
+                }
+                PrefRow(title: t("prefs.about.sourceCode"), description: t("prefs.about.sourceCodeHint")) {
+                    Button("github.com/youming-ai/umuo") { model.backend.openURL(Self.sourceURL) }.buttonStyle(.link)
                 }
             }
 

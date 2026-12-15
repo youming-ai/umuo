@@ -39,28 +39,29 @@ struct EnginePage: View {
                 if let provider, s.requiresKey(for: provider) {
                     PrefRow(title: t("prefs.engine.apiKey"),
                             note: model.keyStatusError != nil ? nil
-                                : model.keyConfigured == true ? t("prefs.engine.keyConfigured") : t("prefs.engine.keyMissing"),
+                                : engine.keyNotice ?? (model.keyConfigured == true ? t("prefs.engine.keyConfigured") : t("prefs.engine.keyMissing")),
                             error: engine.keyError ?? model.keyStatusError) {
                         SecureField(t("prefs.engine.apiKey"), text: $engine.apiKey,
                                     prompt: Text(model.keyConfigured == true ? t("prefs.engine.keyKeep") : t("prefs.engine.keyPaste")))
                             .textFieldStyle(.roundedBorder).labelsHidden().multilineTextAlignment(.leading).frame(width: 210)
                             .accessibilityLabel(t("prefs.engine.apiKey"))
+                            .onSubmit { Task { await engine.saveKey() } }
                         PrefButton(title: t("prefs.engine.keySave"),
-                                   disabled: !engine.canSaveKey || engine.authorizingKey || engine.clearingKey) {
+                                   disabled: !engine.canSaveKey || engine.savingKey || engine.authorizingKey || engine.clearingKey) {
                             Task { await engine.saveKey() }
                         }
                     } extra: {
                         HStack(spacing: 8) {
                             if model.keyStatusError != nil {
                                 PrefButton(title: t("prefs.engine.keyAuthorize"),
-                                           disabled: engine.authorizingKey || engine.clearingKey) {
+                                           disabled: engine.savingKey || engine.authorizingKey || engine.clearingKey) {
                                     Task { await engine.authorizeKey() }
                                 }
                             }
                             // 读不出来的旧条目也要能清掉；放在下方动作行，避免德语 / 法语下与输入框、保存按钮挤占左侧说明
                             if model.keyConfigured == true || model.keyStatusError != nil {
                                 PrefButton(title: t("prefs.engine.keyClear"), danger: true,
-                                           disabled: engine.authorizingKey || engine.clearingKey) {
+                                           disabled: engine.savingKey || engine.authorizingKey || engine.clearingKey) {
                                     Task { await engine.clearKey() }
                                 }
                             }
@@ -118,7 +119,13 @@ struct EnginePage: View {
                                label: t("prefs.engine.model")) {
                         model.commitRow("model", ["model": .string($0)])
                     }
-                    PrefButton(title: t("prefs.engine.fetchModels")) { Task { await engine.fetchModels() } }
+                    if engine.fetchingModels {
+                        ProgressView().controlSize(.small)
+                            .accessibilityLabel(t("prefs.engine.fetchingModels"))
+                    }
+                    PrefButton(title: t("prefs.engine.fetchModels"), disabled: engine.fetchingModels) {
+                        Task { await engine.fetchModels() }
+                    }
                 }
             }
         }

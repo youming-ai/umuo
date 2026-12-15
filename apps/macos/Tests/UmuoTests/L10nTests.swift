@@ -113,11 +113,24 @@ struct CatalogTests {
             "onboarding.speak", "onboarding.speakDesc", "onboarding.localProviderHint",
             "error.selectionTargetChanged", "prefs.advanced.retentionConfirm", "prefs.advanced.retentionConfirmDetail", "prefs.advanced.retentionConfirmAction",
             "prefs.engine.ollamaCloud", "prefs.hotkey.recordingVoice", "history.tokens", "history.expand", "history.collapse",
+            "prefs.engine.keySaved", "prefs.engine.fetchingModels",
+            "prefs.permissions.microphone", "prefs.permissions.microphoneHint",
+            "prefs.about.appUpdates", "prefs.about.sourceCode", "prefs.about.sourceCodeHint",
+            "onboarding.retry", "onboarding.detectingLocal", "onboarding.practicing", "onboarding.verifying",
         ]
         for key in keys {
             #expect(catalog.entries[key]?.values.count == AppLocale.allCases.count, "缺文案：\(key)")
         }
         #expect(HotkeyConflict.systemKeys.count == 13)
+    }
+
+    @Test func 关于页更新行标题与按钮文案在所有语言下互不重复() throws {
+        let titleEntry = try #require(catalog.entries["prefs.about.appUpdates"])
+        let buttonEntry = try #require(catalog.entries["prefs.about.checkUpdates"])
+        for locale in AppLocale.allCases {
+            let code = locale.catalogCode
+            #expect(titleEntry.values[code] != buttonEntry.values[code], "\(code) 的更新行标题与按钮文案重复")
+        }
     }
 
     @Test func 清空历史确认文案不再提及已退出的收藏功能() throws {

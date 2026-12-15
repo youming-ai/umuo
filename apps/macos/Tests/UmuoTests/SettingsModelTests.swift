@@ -77,7 +77,15 @@ private final class FakeBackend: SettingsBackend {
         keyError = nil
     }
 
-    func saveApiKey(_ providerId: String, _ key: String) async throws { keys[providerId] = key }
+    var holdSaveKey = false
+    var pendingSaveKey: CheckedContinuation<Void, Never>?
+    var saveKeyCalls = 0
+
+    func saveApiKey(_ providerId: String, _ key: String) async throws {
+        saveKeyCalls += 1
+        if holdSaveKey { await withCheckedContinuation { pendingSaveKey = $0 } }
+        keys[providerId] = key
+    }
     func deleteApiKey(_ providerId: String) async throws { keys[providerId] = nil }
     /// 每次拉模型时后端存着的设置：看拉的是不是刚提交的端点。
     var listedWith: [SettingsValues] = []
@@ -89,7 +97,11 @@ private final class FakeBackend: SettingsBackend {
         if holdModelList { return await withCheckedContinuation { pendingModelList = $0 } }
         return ["\(providerId)-a", "\(providerId)-b"]
     }
-    func permissions() async -> PermissionStatus { perms }
+    var permissionChecks = 0
+    func permissions() async -> PermissionStatus {
+        permissionChecks += 1
+        return perms
+    }
     func requestScreenRecording() async { calls.append("requestScreen") }
     func openSystemSettings(_ permission: PermissionKind) { calls.append("open:\(permission.rawValue)") }
     func openURL(_ url: String) { calls.append("url:\(url)") }
@@ -150,8 +162,10 @@ private func eventually(_ condition: () -> Bool) async {
 }
 
 @MainActor
-private func loaded(_ backend: FakeBackend) async -> SettingsModel {
-    let model = SettingsModel(backend: backend)
+private func loaded(_ backend: FakeBackend,
+                    checkMicrophonePermission: @escaping @MainActor () -> Bool = { true }) async -> SettingsModel
+{
+    let model = SettingsModel(backend: backend, checkMicrophonePermission: checkMicrophonePermission)
     await model.load()
     return model
 }
@@ -715,6 +729,80 @@ struct SettingsEditorsTests {
         #expect(backend.patches.count == count)
     }
 
+    @Test func 保存Key显示确认提示_重新编辑或切供应商后清除() async {
+        let backend = FakeBackend(base)
+        backend.keys["openai"] = "sk-old"
+        let model = await loaded(backend)
+        #expect(model.keyConfigured == true)
+        #expect(model.engine.keyNotice == nil)
+
+        model.engine.apiKey = "sk-updated"
+        await model.engine.saveKey()
+        #expect(backend.keys["openai"] == "sk-updated")
+        #expect(model.engine.keyNotice == model.t("prefs.engine.keySaved"))
+
+        model.engine.apiKey = "sk-typing"
+        #expect(model.engine.keyNotice == nil)
+
+        await model.engine.saveKey()
+        #expect(model.engine.keyNotice == model.t("prefs.engine.keySaved"))
+        model.engine.switchProvider("deepseek")
+        #expect(model.engine.keyNotice == nil)
+    }
+
+    @Test func 并发保存Key和并发拉取模型列表均防重() async throws {
+        let backend = FakeBackend(base)
+        let model = await loaded(backend)
+
+        backend.holdSaveKey = true
+        model.engine.apiKey = "sk-once"
+        let save1 = Task { await model.engine.saveKey() }
+        await eventually { backend.pendingSaveKey != nil }
+        #expect(model.engine.savingKey)
+        let save2 = Task { await model.engine.saveKey() }
+        await save2.value
+        #expect(backend.saveKeyCalls == 1)
+        let saveGate = try #require(backend.pendingSaveKey)
+        backend.pendingSaveKey = nil
+        saveGate.resume()
+        await save1.value
+        #expect(!model.engine.savingKey)
+        #expect(backend.saveKeyCalls == 1)
+
+        backend.holdModelList = true
+        let fetch1 = Task { await model.engine.fetchModels() }
+        await eventually { backend.pendingModelList != nil }
+        #expect(model.engine.fetchingModels)
+        let fetch2 = Task { await model.engine.fetchModels() }
+        await fetch2.value
+        #expect(backend.listedWith.count == 1)
+        let listGate = try #require(backend.pendingModelList)
+        backend.pendingModelList = nil
+        listGate.resume(returning: ["gpt-4o"])
+        await fetch1.value
+        #expect(!model.engine.fetchingModels)
+        #expect(model.engine.models == ["gpt-4o"])
+    }
+
+    @Test func 切到权限页自动重查权限并同步麦克风状态() async {
+        let backend = FakeBackend(base)
+        backend.keys["openai"] = "sk"
+        var micGranted = false
+        let model = await loaded(backend) { micGranted }
+        #expect(model.tab == .general)
+        #expect(model.microphonePermission == false)
+        #expect(backend.permissionChecks == 1)
+
+        backend.perms = PermissionStatus(accessibility: true, screenRecording: true,
+                                         inputMonitoring: false, needsInputMonitoring: true)
+        micGranted = true
+        model.tab = .permissions
+        await eventually { backend.permissionChecks == 2 }
+        #expect(model.permissions.needsInputMonitoring == true)
+        #expect(model.permissions.inputMonitoring == false)
+        #expect(model.microphonePermission == true)
+    }
+
 }
 
 @Suite("设置窗：每一页都画得出来")
@@ -742,7 +830,7 @@ struct SettingsPaneLocalizationTests {
     @Test func 首次载入已保存语言后刷新分区标题() async {
         _ = NSApplication.shared
         let backend = FakeBackend(base)
-        let model = SettingsModel(backend: backend)
+        let model = SettingsModel(backend: backend, checkMicrophonePermission: { true })
         // 控制器先创建、设置后载入，与设置窗口首次打开的顺序一致。
         backend.stored["locale"] = .string(model.t.locale == .en ? "ja" : "en")
         let controller = SettingsPaneController(model: model, updater: nil)
@@ -756,7 +844,7 @@ struct SettingsPaneLocalizationTests {
     @Test func 切换语言及保存失败回滚时保持当前分区() async throws {
         _ = NSApplication.shared
         let backend = FakeBackend(base)
-        let model = SettingsModel(backend: backend)
+        let model = SettingsModel(backend: backend, checkMicrophonePermission: { true })
         await model.load()
         let controller = SettingsPaneController(model: model, updater: nil)
         let window = NSWindow(contentViewController: controller)

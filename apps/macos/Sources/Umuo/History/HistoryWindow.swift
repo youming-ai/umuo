@@ -18,7 +18,10 @@ final class HistoryWindowController: NSObject, NSWindowDelegate, NSToolbarDelega
     private let search = NSSearchToolbarItem(itemIdentifier: searchItem)
     private let clear = NSToolbarItem(itemIdentifier: clearItem)
 
-    private lazy var window: NSWindow = {
+    private var window: NSWindow?
+
+    private func ensureWindow() -> NSWindow {
+        if let window { return window }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 620),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: true)
@@ -34,8 +37,9 @@ final class HistoryWindowController: NSObject, NSWindowDelegate, NSToolbarDelega
         window.center()
         // 记住上次的位置与大小：系统窗口的习惯
         window.setFrameAutosaveName("History")
+        self.window = window
         return window
-    }()
+    }
 
     init(app: AppModel) {
         self.app = app
@@ -52,6 +56,7 @@ final class HistoryWindowController: NSObject, NSWindowDelegate, NSToolbarDelega
 
     /// 菜单栏应用开窗前要先 `activate`，否则窗口开在当前前台应用的后面。
     func show() {
+        let window = ensureWindow()
         refreshAppearance()
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
@@ -59,14 +64,15 @@ final class HistoryWindowController: NSObject, NSWindowDelegate, NSToolbarDelega
 
     /// 内核刚打开：历史窗若在内核就绪前就开了（页头停在「历史不可用：内核启动中…」），现在重读。
     func engineReady() {
-        guard window.isVisible else { return }
+        guard let window, window.isVisible else { return }
         Task { await model.reload() }
     }
 
-    private func refreshAppearance() {
+    /// 同步界面语言到历史模型、窗口标题与工具栏控件；窗口已打开时当场刷新，未开窗时不提前创建窗口。
+    func refreshAppearance() {
         model.t = Translate(locale: app.locale)
         // 标题跟随界面语言（原来写死中文）
-        window.title = model.t("menu.history")
+        window?.title = model.t("menu.history")
         search.searchField.placeholderString = model.t("history.searchPlaceholder")
         search.label = model.t("history.searchPlaceholder")
         clear.label = model.t("history.clear")

@@ -1,5 +1,5 @@
-import { type MouseEvent, type ReactNode, useEffect, useState } from 'react'
-import { DEFAULT_LOCALE, LOCALES } from '../config'
+import { type MouseEvent, type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
+import { DEFAULT_LOCALE, HTML_LANG, LOCALES } from '../config'
 import type { Locale } from '../content/types'
 import { withViewTransition } from './transition'
 
@@ -75,6 +75,37 @@ export function useLocale(): Locale {
   return locale
 }
 
+function subscribeFixedLocale(onStoreChange: () => void) {
+  window.addEventListener('umuo:locale', onStoreChange)
+  window.addEventListener('popstate', onStoreChange)
+  return () => {
+    window.removeEventListener('umuo:locale', onStoreChange)
+    window.removeEventListener('popstate', onStoreChange)
+  }
+}
+
+function getFixedLocaleSnapshot(): boolean {
+  return localeFromPath(window.location.pathname) !== null
+}
+
+function getFixedLocaleServerSnapshot(): boolean {
+  return false
+}
+
+/**
+ * 品牌 Logo 首页链接：在固定语言地址 `/<locale>` 下指向 `/${locale}`，在 `/` 下指向 `/`。
+ * 同一份预渲染 HTML 同时服务 `/` 与 `/<locale>`，因此 SSR 与首次 hydration 阶段固定返回 `/`，
+ * 挂载后再同步真实地址，避免 hydration 不一致。
+ */
+export function useHomeHref(locale: Locale): string {
+  const fixed = useSyncExternalStore(
+    subscribeFixedLocale,
+    getFixedLocaleSnapshot,
+    getFixedLocaleServerSnapshot,
+  )
+  return fixed ? `/${locale}` : '/'
+}
+
 interface LocaleLinkProps {
   locale: Locale
   children: ReactNode
@@ -101,9 +132,12 @@ export function LocaleLink({ locale, children, className, current, onNavigate }:
   return (
     <a
       href={`/${locale}`}
-      lang={locale}
+      lang={HTML_LANG[locale] ?? locale}
       className={className}
       aria-current={current ? 'true' : undefined}
+      onMouseDown={(event) => {
+        if (event.button === 0) event.preventDefault()
+      }}
       onClick={handleClick}
     >
       {children}

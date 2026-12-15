@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { type FocusEvent, useEffect, useId, useRef, useState } from 'react'
 import { LOCALE_LABEL, LOCALES } from '../config'
 import type { Locale } from '../content/types'
 import { LocaleLink } from '../lib/router'
-import { LanguagesIcon } from './icons'
+import { CheckIcon, LanguagesIcon } from './icons'
 
 /** 语言菜单向下展开，切换就地生效。 */
 export function LanguageMenu({ locale, label }: { locale: Locale; label: string }) {
@@ -30,8 +30,16 @@ export function LanguageMenu({ locale, label }: { locale: Locale; label: string 
     }
   }, [open])
 
+  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (!open) return
+    const next = event.relatedTarget
+    if (!(next instanceof Node) || !container.current?.contains(next)) {
+      setOpen(false)
+    }
+  }
+
   return (
-    <div ref={container} className="language-switcher">
+    <div ref={container} className="language-switcher" onBlur={handleBlur}>
       <button
         ref={trigger}
         type="button"
@@ -50,26 +58,30 @@ export function LanguageMenu({ locale, label }: { locale: Locale; label: string 
           aria-label={label}
           className="lang-menu top-full z-50 mt-2 rounded-card border border-border bg-surface shadow-lg"
         >
-          {LOCALES.map((code) => (
-            <li key={code}>
-              <LocaleLink
-                locale={code}
-                current={code === locale}
-                onNavigate={() => {
-                  setOpen(false)
-                  trigger.current?.focus()
-                }}
-                className={[
-                  'lang-item block rounded-control py-2 text-sm',
-                  code === locale
-                    ? 'bg-background-tertiary text-text-primary'
-                    : 'text-text-secondary hover:bg-background-tertiary hover:text-text-primary',
-                ].join(' ')}
-              >
-                {LOCALE_LABEL[code]}
-              </LocaleLink>
-            </li>
-          ))}
+          {LOCALES.map((code) => {
+            const active = code === locale
+            return (
+              <li key={code}>
+                <LocaleLink
+                  locale={code}
+                  current={active}
+                  onNavigate={() => {
+                    setOpen(false)
+                    trigger.current?.focus()
+                  }}
+                  className={[
+                    'lang-item flex items-center justify-between gap-2 rounded-control py-2 text-sm',
+                    active
+                      ? 'bg-background-tertiary text-text-primary'
+                      : 'text-text-secondary hover:bg-background-tertiary hover:text-text-primary',
+                  ].join(' ')}
+                >
+                  <span>{LOCALE_LABEL[code]}</span>
+                  {active ? <CheckIcon className="lang-check" /> : null}
+                </LocaleLink>
+              </li>
+            )
+          })}
         </ul>
       ) : null}
     </div>

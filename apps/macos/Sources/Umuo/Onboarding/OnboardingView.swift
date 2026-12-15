@@ -19,13 +19,26 @@ struct OnboardingView: View {
                     footer
                 }
             } else {
-                Text(model.notice ?? t("onboarding.readingSettings")).font(.body)
-                    .foregroundStyle(Color.secondary).padding(32)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                loading
             }
         }
         .frame(minWidth: OnboardingWindowController.minSize.width, maxWidth: .infinity,
                minHeight: OnboardingWindowController.minSize.height, maxHeight: .infinity)
+    }
+
+    private var loading: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let error = model.loadError {
+                ErrorLine(message: error)
+                PrefButton(title: t("onboarding.retry")) {
+                    Task { await model.load() }
+                }
+            } else {
+                ProgressView(t("onboarding.readingSettings")).controlSize(.small)
+            }
+        }
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     // MARK: - 页头与页脚
@@ -228,7 +241,10 @@ struct OnboardingView: View {
                             NSApp.keyWindow?.makeFirstResponder(nil)
                             Task { await model.verifyConnection() }
                         }
-                        if model.verifying { ProgressView().controlSize(.small) }
+                        if model.verifying {
+                            ProgressView().controlSize(.small)
+                                .accessibilityLabel(t("onboarding.verifying"))
+                        }
                     }
                 }
             }
@@ -251,7 +267,10 @@ struct OnboardingView: View {
                                 NSApp.keyWindow?.makeFirstResponder(nil)
                                 Task { await model.verifyConnection() }
                             }
-                            if model.verifying { ProgressView().controlSize(.small) }
+                            if model.verifying {
+                                ProgressView().controlSize(.small)
+                                    .accessibilityLabel(t("onboarding.verifying"))
+                            }
                         }
                         if let detail = model.draftDetail, !detail.keysUrl.isEmpty {
                             Button(t("prefs.engine.getKey", ["name": detail.label])) { model.backend.openURL(detail.keysUrl) }
@@ -266,7 +285,10 @@ struct OnboardingView: View {
         Section {
             LabeledContent {
                 HStack(spacing: 8) {
-                    if model.detecting { ProgressView().controlSize(.small) }
+                    if model.detecting {
+                        ProgressView().controlSize(.small)
+                            .accessibilityLabel(t("onboarding.detectingLocal"))
+                    }
                     PrefButton(title: t("onboarding.detectLocal"), disabled: model.detecting) {
                         Task { await model.detectLocal() }
                     }
@@ -324,12 +346,15 @@ struct OnboardingView: View {
 
     private var practice: some View {
         Section {
-            Text(OnboardingModel.sampleText).font(.body.monospaced()).textSelection(.enabled)
+            Text(model.sampleText).font(.body.monospaced()).textSelection(.enabled)
             HStack(spacing: 8) {
                 PrefButton(title: t("onboarding.practiceButton"), disabled: model.practicing) {
                     Task { await model.practice() }
                 }
-                if model.practicing { ProgressView().controlSize(.small) }
+                if model.practicing {
+                    ProgressView().controlSize(.small)
+                        .accessibilityLabel(t("onboarding.practicing"))
+                }
                 if model.practiced {
                     Label(t("onboarding.practiceSeen"), systemImage: "checkmark.circle.fill")
                         .symbolRenderingMode(.multicolor).foregroundStyle(Color.secondary)

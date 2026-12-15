@@ -77,8 +77,12 @@
     --button-fill-hover: #8c5d3f;
     --button-edge: #553620;
     --button-text: #ffffff;
-    /* 按钮里「预览版」标签的底：浅色主题压深一档（白色半透明叠在深咖上只有 4.4:1），深色与高对比沿用提亮 */
+    /* 按钮里「预览版」标签的底与边：浅色主题压深一档（白色半透明叠在深咖上只有 4.4:1），深色与高对比沿用各自语义令牌 */
     --status-tag-fill: rgb(85 54 32 / 0.5);
+    --status-tag-border: rgb(255 255 255 / 0.28);
+    --shadow-panel: 0 1px 0 var(--rule), 0 26px 52px -32px rgb(42 31 26 / 0.28);
+    --shadow-popover:
+      0 14px 30px -18px rgb(126 82 54 / 0.22), 0 8px 20px -14px rgb(42 31 26 / 0.25);
     /* 「节拍」厚底可按压：深度与位移是几何量、不随主题变化，三个主题共享 */
     --press-depth: 4px;
     --press-depth-active: 1px;
@@ -89,9 +93,9 @@
     --dur-base: 180ms;
     --dur-enter: 520ms;
     --stagger: 70ms;
-    /* 首屏译文开始流出的时刻：最后一块（演示面板，序号 3）进场收完，再停 170ms。
-       Hero.tsx 首次流出用的就是它；改进场的块数、时长或间隔时这里跟着变，不用另外对数 */
-    --stream-start: calc(var(--stagger) * 3 + var(--dur-enter) + 170ms);
+    /* 首屏译文开始流出的时刻：最后一块（演示面板，序号 3）基本落稳即开始流出（约 570ms），
+       避免等待过久。Hero.tsx 首次流出用的就是它；改 --stagger 时这里跟着变 */
+    --stream-start: calc(var(--stagger) * 3 + 360ms);
     --ease-out: cubic-bezier(0.2, 0, 0, 1);
     --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -118,6 +122,9 @@
     --button-edge: #8a5b3d;
     --button-text: #1c140f;
     --status-tag-fill: rgb(255 255 255 / 0.18);
+    --status-tag-border: rgb(28 20 15 / 0.22);
+    --shadow-panel: 0 1px 0 var(--rule), 0 26px 52px -32px rgb(0 0 0 / 0.55);
+    --shadow-popover: 0 14px 30px -18px rgb(0 0 0 / 0.45), 0 8px 20px -14px rgb(0 0 0 / 0.5);
   }
 }
 
@@ -147,6 +154,9 @@
     --button-edge: #c98a5a;
     --button-text: #000000;
     --status-tag-fill: rgb(255 255 255 / 0.18);
+    --status-tag-border: var(--button-text);
+    --shadow-panel: none;
+    --shadow-popover: none;
   }
 
   /* 高对比下三层纸面皆为纯黑，必须用反色或清晰内描边区分当前态与悬停态 */
@@ -172,6 +182,10 @@
     background: var(--accent);
     color: var(--button-text);
     font-weight: 600;
+  }
+
+  .lang-item[aria-current='true'] .lang-check {
+    color: currentColor;
   }
 
   .lang-item:hover:not([aria-current='true']),
@@ -332,7 +346,7 @@
     margin-inline-start: 0.25rem;
     padding: 0.0625rem 0.375rem;
     border-radius: 4px;
-    border: 1px solid rgb(255 255 255 / 0.28);
+    border: 1px solid var(--status-tag-border);
     background: var(--status-tag-fill);
     font-size: 0.75rem;
     font-weight: 500;
@@ -384,6 +398,19 @@
     @apply size-6 shrink-0;
   }
 
+  /* 主题切换图标随 html[data-theme] 显隐：浅色显月亮（切深色），深色显太阳（切浅色）；DOM 不变，避免 hydration 不一致 */
+  .theme-icon-sun {
+    display: none;
+  }
+
+  html[data-theme='dark'] .theme-icon-sun {
+    display: inline;
+  }
+
+  html[data-theme='dark'] .theme-icon-moon {
+    display: none;
+  }
+
   /* —— 语言菜单从触发按钮下方展开 —— */
   .language-switcher {
     position: relative;
@@ -412,6 +439,13 @@
     transition:
       background-color var(--dur-fast) var(--ease-out),
       color var(--dur-fast) var(--ease-out);
+  }
+
+  .lang-check {
+    width: 0.9375rem;
+    height: 0.9375rem;
+    flex: none;
+    color: var(--accent-strong);
   }
 
   .nav-brand svg {
@@ -579,8 +613,8 @@
   }
 
   /* —— 首屏进场：加载时只演一次，标题 → 导读 → 下载区 → 演示面板依次浮上来 ——
-     位移类只动 opacity / transform / filter，不占位、不改尺寸，首屏不跳；`backwards` 让结束后不留下 transform。
-     预渲染的 HTML 一上屏就开始，hydrate 不会重播。全部在首屏译文流出（`--stream-start`）之前收完。 */
+     位移类只动 opacity / transform，不占位、不改尺寸，首屏不跳；`backwards` 让结束后不留下 transform。
+     预渲染的 HTML 一上屏就开始，hydrate 不会重播。 */
   .hero-copy > *,
   .hero-demo {
     animation: rise-in var(--dur-enter) var(--ease-enter) backwards;
@@ -596,7 +630,6 @@
     from {
       opacity: 0;
       transform: translateY(10px);
-      filter: blur(4px);
     }
   }
 
@@ -682,9 +715,9 @@
     font-size: 0.8125rem;
   }
 
-  .download-next-title,
-  .download-next li,
-  .download-fallback {
+  .download-live .download-next-title,
+  .download-live .download-next li,
+  .download-live .download-fallback {
     animation: step-in var(--dur-enter) var(--ease-enter) backwards;
     animation-delay: calc(var(--enter-i, 0) * var(--stagger));
   }
@@ -727,9 +760,7 @@
     border: 1px solid var(--rule-strong);
     border-radius: 12px;
     background: var(--paper-elevated);
-    box-shadow:
-      0 1px 0 var(--rule),
-      0 26px 52px -32px rgb(42 31 26 / 0.28);
+    box-shadow: var(--shadow-panel);
     overflow: hidden;
   }
 
@@ -798,9 +829,7 @@
     border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule-strong));
     border-radius: 8px;
     background: var(--paper-elevated);
-    box-shadow:
-      0 14px 30px -18px rgb(126 82 54 / 0.22),
-      0 8px 20px -14px rgb(42 31 26 / 0.25);
+    box-shadow: var(--shadow-popover);
   }
 
   /* 浮窗指向选区的小尖角 */
@@ -875,6 +904,9 @@
     height: var(--h);
     border-radius: 2px;
     background: var(--accent);
+  }
+
+  .demo-scene[data-active] .demo-wave > span {
     animation: wave 700ms ease-in-out calc(var(--i) * 35ms) 2 alternate;
   }
 
@@ -982,7 +1014,7 @@
   }
 
   .stream-char {
-    --dur-stream-step: 45ms;
+    --dur-stream-step: 28ms;
     --stream-char-start: calc(var(--d, 600ms) + var(--i) * var(--dur-stream-step));
     position: relative;
     animation: stream-in 1ms linear var(--stream-char-start) backwards;
@@ -1162,6 +1194,10 @@
       flex-wrap: wrap;
       white-space: normal;
       text-align: center;
+    }
+    /* 非触屏窄窗口同样纵向紧凑，不预留下载后步骤的隐形占位高度 */
+    .download-ghost {
+      display: none;
     }
   }
 

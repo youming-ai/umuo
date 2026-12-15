@@ -560,4 +560,45 @@ struct PanelSessionTests {
         #expect(session.pendingStart == nil)
         #expect(backend.hidden == 2)
     }
+
+    @Test func 流式高度调整节流合并高频增量_终态与交互立即调整() {
+        var throttle = PanelFitThrottle(interval: 0.07)
+        // 首次有效测量前未真正调整窗口（fitted == false），不应节流第一次真实高度测量
+        #expect(throttle.request(streaming: false, immediate: true, now: 1.0) == .immediate)
+        throttle.didFire(now: 1.0, fitted: false)
+        #expect(throttle.request(streaming: true, now: 1.01) == .immediate)
+        throttle.didFire(now: 1.01, fitted: true)
+
+        // 流式增量落在 70 ms 窗口内：第一次排延迟，后续增量直接合并
+        if case let .delay(delay) = throttle.request(streaming: true, now: 1.03) {
+            #expect(abs(delay - 0.05) < 0.001)
+        } else {
+            Issue.record("流式窗口内应返回延迟决策")
+        }
+        #expect(throttle.request(streaming: true, now: 1.04) == .coalesce)
+        #expect(throttle.request(streaming: true, now: 1.05) == .coalesce)
+
+        // 状态切到完成 / 出错 / 空闲，或用户展开原文 / 编辑 OCR：取消延迟并立即排程
+        #expect(throttle.request(streaming: false, now: 1.055) == .immediate)
+        #expect(throttle.request(streaming: false, now: 1.056) == .coalesce)
+        throttle.didFire(now: 1.056, fitted: true)
+
+        // 用户在流式中显式触发立即调整（如展开原文）也绕过节流
+        if case .delay = throttle.request(streaming: true, now: 1.06) {} else {
+            Issue.record("流式窗口内应先进入延迟态")
+        }
+        #expect(throttle.request(streaming: true, immediate: true, now: 1.065) == .immediate)
+        throttle.reset()
+        #expect(throttle.lastFitTime == nil)
+        #expect(throttle.request(streaming: true, now: 1.07) == .immediate)
+    }
+
+    @Test func 词卡模式下顶栏隐藏重复朗读菜单_紧凑按钮热区不小于24pt() {
+        let card = WordCard(word: "hello", phonetic: "/həˈloʊ/",
+                            senses: [.init(partOfSpeech: "int.", definition: "你好")])
+        #expect(!PanelView.showsSpeakMenu(hasContent: false, card: nil))
+        #expect(PanelView.showsSpeakMenu(hasContent: true, card: nil))
+        #expect(!PanelView.showsSpeakMenu(hasContent: true, card: card))
+        #expect(PanelButton.compactHitSize.width >= 24 && PanelButton.compactHitSize.height >= 24)
+    }
 }

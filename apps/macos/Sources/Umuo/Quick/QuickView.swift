@@ -7,8 +7,15 @@ import UmuoCore
 /// 使用系统分组与列表按钮，模型、最近记录与窗口入口各自分区。
 struct QuickView: View {
     @Bindable var model: QuickModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hoveredRecordId: Int64?
 
     private var t: Translate { model.t }
+
+    /// 首次异步刷新完成前（尚未拿到状态且未报错）显示轻量加载占位，避免「最近翻译」下留白。
+    static func showsRecentLoading(state: QuickState?, notice: String?) -> Bool {
+        state == nil && notice == nil
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,11 +50,20 @@ struct QuickView: View {
                     Text(t("quick.recent")).font(.subheadline).foregroundStyle(Color.secondary)
                         .accessibilityAddTraits(.isHeader)
                         .padding(.bottom, 4)
-                    if let state = model.state, state.recent.isEmpty {
+                    if Self.showsRecentLoading(state: model.state, notice: model.notice) {
+                        HStack {
+                            ProgressView()
+                                .controlSize(.small)
+                                .accessibilityLabel(t("settings.loading"))
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.vertical, 8)
+                    } else if let state = model.state, state.recent.isEmpty {
                         Text(t("quick.noRecent")).font(.callout).foregroundStyle(Color.secondary)
                     }
                     let recent = model.state?.recent ?? []
                     ForEach(recent, id: \.id) { record in
+                        let hovered = hoveredRecordId == record.id
                         Button { Task { await model.copy(record) } } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(record.source).font(.subheadline).foregroundStyle(Color.secondary)
@@ -55,11 +71,26 @@ struct QuickView: View {
                             }
                             .lineLimit(1).truncationMode(.tail)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 8)
+                            .padding(.horizontal, 8).padding(.vertical, 8)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(.fill.tertiary)
+                                    .opacity(hovered ? 1 : 0)
+                            )
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.borderless)
+                        .padding(.horizontal, -8)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovered)
+                        .onHover { inside in
+                            if inside {
+                                hoveredRecordId = record.id
+                            } else if hoveredRecordId == record.id {
+                                hoveredRecordId = nil
+                            }
+                        }
                         .help(t("quick.copyTranslation"))
+                        .accessibilityElement(children: .combine)
                         .accessibilityHint(t("quick.copyTranslation"))
                         if record.id != recent.last?.id { divider }
                     }

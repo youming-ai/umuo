@@ -143,12 +143,14 @@ export function DownloadPanel({ platform }: { platform: PlatformCard }) {
           </li>
         ))}
       </ol>
-      <p
-        className="download-fallback"
-        style={live ? enterIndex(platform.afterDownload.steps.length + 1) : undefined}
-      >
-        {linked(platform.afterDownload.fallback, `${SOURCE_URL}/releases/latest`)}
-      </p>
+      {SOURCE_PUBLIC ? (
+        <p
+          className="download-fallback"
+          style={live ? enterIndex(platform.afterDownload.steps.length + 1) : undefined}
+        >
+          {linked(platform.afterDownload.fallback, `${SOURCE_URL}/releases/latest`)}
+        </p>
+      ) : null}
       <p id={reqId} className="download-requirement">
         {platform.requirement}
       </p>
