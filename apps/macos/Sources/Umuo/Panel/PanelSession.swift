@@ -64,6 +64,10 @@ final class PanelSession {
     var owner: String?
     var writeTarget: String?
     var locale: AppLocale = .source
+    /// 内容在窗口里滚动（窗口到了最大高度放不下，或用户调过大小），这时才显示滚动条。
+    /// 窗口还在跟着内容长高时，新文字会先超出一瞬、再等窗口长高：这时显示滚动条，「始终显示滚动条」下
+    /// 它会挤窄文字区，整段译文先重排变窄、窗口长高后又排回去，看起来就是文字在来回跳。由窗口宿主写回。
+    var scrollsInPlace = false
     /// 滚动区的尺寸（视图量到后写回）：宽度决定排不排两栏，只在窗口宽度变了时才变，不会自激。
     private(set) var viewport: CGSize = .zero
     /// 内容高与整个浮窗内容的高：只交给窗口宿主，视图不读，所以不进观察。

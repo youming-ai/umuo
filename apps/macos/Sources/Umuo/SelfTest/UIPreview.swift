@@ -114,6 +114,8 @@ private enum PreviewWindows {
                 let frame = PanelRules.fittedFrame(current: result.frame, width: result.frame.width,
                                                    contentHeight: height,
                                                    visible: visible, growsUp: false)
+                let capped = PanelRules.isCapped(frame: frame, contentHeight: height)
+                if panel.scrollsInPlace != capped { panel.scrollsInPlace = capped }
                 if abs(frame.height - result.frame.height) >= 1 { result.setFrame(frame, display: true) }
             }
         }

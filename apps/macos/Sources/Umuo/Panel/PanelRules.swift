@@ -27,6 +27,11 @@ enum PanelRules {
         frame.origin.y = min(max(frame.origin.y, visible.minY), max(visible.minY, visible.maxY - height))
         return frame
     }
+    /// 按内容调过的窗口仍放不下全部内容（到了高度上限）：内容要在窗口里滚动。
+    static func isCapped(frame: CGRect, contentHeight: CGFloat) -> Bool {
+        frame.height + 1 < contentHeight.rounded(.up)
+    }
+
     /// 浮窗左上角相对鼠标的偏移（14, 18），屏幕坐标向下为正。
     static let cursorOffset = CGSize(width: 14, height: 18)
 
