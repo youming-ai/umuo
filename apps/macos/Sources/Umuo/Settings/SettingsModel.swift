@@ -780,7 +780,8 @@ final class AdvancedEditor {
 /// 支持者许可（`SupporterLicense`）。不锁功能，这里只管激活与显示致谢；只在用户点「激活」时联网。
 @MainActor @Observable
 final class SupporterEditor {
-    @ObservationIgnored private unowned let model: SettingsModel
+    /// 关于页的 `.task` 会自动触发 `refresh`，可能晚于模型释放，所以用 weak 而不是其他编辑器的 unowned。
+    @ObservationIgnored private weak var model: SettingsModel?
     var key = "" {
         didSet { if key != oldValue { error = nil } }
     }
@@ -797,13 +798,14 @@ final class SupporterEditor {
     }
 
     func refresh() async {
+        guard let model else { return }
         activated = await model.backend.supporterActivated()
     }
 
     var canActivate: Bool { !activating && !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     func activate() async {
-        guard !activating else { return }
+        guard !activating, let model else { return }
         // 格式不对就不发请求：抄错一个字符时当场提示，也少给 Worker 一次无效调用
         guard let normalized = SupporterLicense.normalize(key) else {
             error = model.t(SupporterLicense.Failure.malformed.text)

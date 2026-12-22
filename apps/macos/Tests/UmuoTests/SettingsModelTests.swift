@@ -915,6 +915,15 @@ struct SupporterEditorTests {
         #expect(model.supporter.error == nil)
     }
 
+    /// 页面的任务可能晚于模型释放才执行（CI 上崩过）。
+    @Test func 模型已释放时刷新与激活都不崩() async {
+        let supporter = await loaded(FakeBackend(base)).supporter
+        supporter.key = "UMUO-ABCDE-FGHJK-MNPQR-STVWX"
+        await supporter.refresh()
+        await supporter.activate()
+        #expect(supporter.activated == nil)
+    }
+
     @Test func 服务端拒绝_显示本地化原因且不算激活() async {
         let backend = FakeBackend(base)
         backend.supporterError = SupporterLicense.Failure.revoked
