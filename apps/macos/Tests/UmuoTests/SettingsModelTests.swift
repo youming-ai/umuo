@@ -125,6 +125,14 @@ private final class FakeBackend: SettingsBackend {
     func openHistory() { calls.append("history") }
     func openOnboarding() { calls.append("onboarding") }
     var appVersion: String? { nil }
+    var supporterKey: String?
+    var supporterError: Error?
+    func supporterActivated() async -> Bool { supporterKey != nil }
+    func activateSupporter(_ key: String) async throws {
+        calls.append("activate:\(key)")
+        if let supporterError { throw supporterError }
+        supporterKey = key
+    }
 }
 
 func summary(styles: UInt32 = 0, glossaries: UInt32 = 0, version: UInt32 = 1,
@@ -878,6 +886,80 @@ struct SettingsPaneLocalizationTests {
         #expect(controller.splitViewItems.first?.canCollapse == false)
         if let tab = model.tab {
             #expect(controller.selectedTabViewItemIndex == SettingsTab.allCases.firstIndex(of: tab))
+        }
+    }
+}
+
+@Suite("设置窗：支持者许可")
+@MainActor
+struct SupporterEditorTests {
+    @Test func 格式不对不发请求() async {
+        let backend = FakeBackend(base)
+        let model = await loaded(backend)
+        model.supporter.key = "umuo-123"
+        await model.supporter.activate()
+        #expect(!backend.calls.contains { $0.hasPrefix("activate:") })
+        #expect(model.supporter.error == model.t("prefs.supporter.malformed"))
+    }
+
+    @Test func 激活成功_规范化密钥并显示致谢() async {
+        let backend = FakeBackend(base)
+        let model = await loaded(backend)
+        await model.supporter.refresh()
+        #expect(model.supporter.activated == false)
+        model.supporter.key = "  umuo-abcde-fghjk-mnpqr-stvwx\n"
+        await model.supporter.activate()
+        #expect(backend.calls.contains("activate:UMUO-ABCDE-FGHJK-MNPQR-STVWX"))
+        #expect(model.supporter.activated == true)
+        #expect(model.supporter.key.isEmpty)
+        #expect(model.supporter.error == nil)
+    }
+
+    @Test func 服务端拒绝_显示本地化原因且不算激活() async {
+        let backend = FakeBackend(base)
+        backend.supporterError = SupporterLicense.Failure.revoked
+        let model = await loaded(backend)
+        model.supporter.key = "UMUO-ABCDE-FGHJK-MNPQR-STVWX"
+        await model.supporter.activate()
+        #expect(model.supporter.error == model.t("prefs.supporter.revoked"))
+        #expect(model.supporter.activated != true)
+    }
+}
+
+@Suite("支持者许可：密钥与回应")
+struct SupporterLicenseTests {
+    @Test func 规范化与Worker同一规则() {
+        #expect(SupporterLicense.normalize(" umuo-00000-zzzzz-abcde-12345 ") == "UMUO-00000-ZZZZZ-ABCDE-12345")
+        // Crockford Base32 不含 I L O U
+        #expect(SupporterLicense.normalize("UMUO-IIIII-00000-00000-00000") == nil)
+        #expect(SupporterLicense.normalize("UMUO-00000-00000-00000") == nil)
+        #expect(SupporterLicense.normalize("XUMUO-00000-00000-00000-00000") == nil)
+    }
+
+    @Test func 回应映射() {
+        let active = Data(#"{"status":"active"}"#.utf8)
+        #expect(SupporterLicense.outcome(status: 200, body: active) == nil)
+        #expect(SupporterLicense.outcome(status: 200, body: Data("{}".utf8)) == .unreachable)
+        #expect(SupporterLicense.outcome(status: 404, body: Data()) == .invalid)
+        #expect(SupporterLicense.outcome(status: 403, body: Data()) == .revoked)
+        #expect(SupporterLicense.outcome(status: 429, body: Data()) == .rateLimited)
+        #expect(SupporterLicense.outcome(status: 503, body: Data()) == .unreachable)
+    }
+
+    @Test func 请求只带密钥且网络失败算连不上() async throws {
+        nonisolated(unsafe) var sent: URLRequest?
+        try await SupporterLicense.activate("UMUO-00000-00000-00000-00000") { request in
+            sent = request
+            return (Data(#"{"status":"active"}"#.utf8),
+                    HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        #expect(sent?.httpMethod == "POST")
+        #expect(sent?.url == SupporterLicense.activateURL)
+        let body = try #require(sent?.httpBody)
+        #expect(try JSONSerialization.jsonObject(with: body) as? [String: String] == ["licenseKey": "UMUO-00000-00000-00000-00000"])
+
+        await #expect(throws: SupporterLicense.Failure.unreachable) {
+            try await SupporterLicense.activate("UMUO-00000-00000-00000-00000") { _ in throw URLError(.notConnectedToInternet) }
         }
     }
 }

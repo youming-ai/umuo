@@ -53,6 +53,7 @@ final class SettingsModel {
     @ObservationIgnored private(set) lazy var hotkeys = HotkeyEditor(self)
     @ObservationIgnored private(set) lazy var general = GeneralEditor(self)
     @ObservationIgnored private(set) lazy var advanced = AdvancedEditor(self)
+    @ObservationIgnored private(set) lazy var supporter = SupporterEditor(self)
 
     /// 最近一次查 Key 状态的序号：结果回来时供应商可能又换了，只认最后一次。
     private var keyCheck = 0
@@ -160,6 +161,7 @@ final class SettingsModel {
     func windowClosed() {
         hotkeys.stop()
         engine.apiKey = ""
+        supporter.key = ""
     }
 
     private func resetDrafts() {
@@ -169,6 +171,7 @@ final class SettingsModel {
         hotkeys.reset()
         general.reset()
         advanced.reset()
+        supporter.reset()
     }
 
     /// 窗口重新成为 key 时：用户多半是去系统设置授完权、或在浮窗里改了点什么再切回来——权限与设置都再读一次。
@@ -768,6 +771,53 @@ final class AdvancedEditor {
             // 取消：抛错让输入框退回已存的值
             guard await confirm(days) else { throw CancellationError() }
             try await model.commit(patch).value
+        }
+    }
+}
+
+// MARK: - 关于页：支持者许可
+
+/// 支持者许可（`SupporterLicense`）。不锁功能，这里只管激活与显示致谢；只在用户点「激活」时联网。
+@MainActor @Observable
+final class SupporterEditor {
+    @ObservationIgnored private unowned let model: SettingsModel
+    var key = "" {
+        didSet { if key != oldValue { error = nil } }
+    }
+    /// nil = 还没读 Keychain。
+    private(set) var activated: Bool?
+    private(set) var activating = false
+    var error: String?
+
+    init(_ model: SettingsModel) { self.model = model }
+
+    func reset() {
+        key = ""
+        error = nil
+    }
+
+    func refresh() async {
+        activated = await model.backend.supporterActivated()
+    }
+
+    var canActivate: Bool { !activating && !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    func activate() async {
+        guard !activating else { return }
+        // 格式不对就不发请求：抄错一个字符时当场提示，也少给 Worker 一次无效调用
+        guard let normalized = SupporterLicense.normalize(key) else {
+            error = model.t(SupporterLicense.Failure.malformed.text)
+            return
+        }
+        activating = true
+        defer { activating = false }
+        error = nil
+        do {
+            try await model.backend.activateSupporter(normalized)
+            key = ""
+            activated = true
+        } catch {
+            self.error = error is any UserFacingError ? model.t.message(error) : SettingsRules.message(error)
         }
     }
 }

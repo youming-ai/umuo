@@ -325,6 +325,8 @@ private final class PreviewSettingsBackend: SettingsBackend {
     func openHistory() { onOpenHistory?() }
     func openOnboarding() { onOpenOnboarding?() }
     var appVersion: String? { t("prefs.about.versionUnknown") }
+    func supporterActivated() async -> Bool { false }
+    func activateSupporter(_: String) async throws {}
 }
 
 /// 首次引导静态预览后端：复用 `PreviewSettingsBackend` 的内存数据，不碰 Keychain、权限或真实模型请求。

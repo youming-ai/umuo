@@ -29,7 +29,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Lõi Rust dùng chung 
 | Dịch ảnh chụp màn hình | ⌥S | Kéo để chọn một vùng trên màn hình. Apple Vision nhận dạng chữ ngay trên Mac, sau đó umuo dịch văn bản |
 | Nhập bằng giọng nói | Giữ Fn | Giữ Fn khi nói rồi thả phím để chèn bản dịch sang ngôn ngữ đích vào ô nhập ban đầu |
 
-Mọi phím tắt đều đổi được trong Cài đặt. umuo miễn phí; bạn dùng khóa API của riêng mình, mô hình trả phí do nhà cung cấp tính tiền trực tiếp.
+Mọi phím tắt đều đổi được trong Cài đặt. umuo miễn phí; bạn dùng khóa API của riêng mình, mô hình trả phí do nhà cung cấp tính tiền trực tiếp. Nếu muốn ủng hộ phát triển, bạn có thể mua giấy phép ủng hộ tùy chọn (US$9, kích hoạt trong Cài đặt); giấy phép này không mở khóa tính năng nào.
 
 ## Cài đặt
 

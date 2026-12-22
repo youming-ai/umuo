@@ -13,7 +13,7 @@
 | 三项核心 | 文字翻译保留划词、输入、原地替换；截图翻译保留本地 OCR 与原文修正；新增语音输入与自动翻译 |
 | 语音模式 | 快捷键录音后自动翻译并输出至输入框 |
 | 参考方式 | Handy 为主要源码参考；保留 SwiftUI/AppKit + Rust，不引入其 Tauri/React 外壳 |
-| 许可与商业边界 | 免费、GPL-3.0 开源（2026-12-08 由 MIT 改为 GPL-3.0；MIT 于 2026-11-02 定案，取代 10-30 的闭源买断）；用户自带模型 Key；无收费、许可证、试用、订阅、官方额度或 AI 网关，无需 umuo 账号；外部贡献不要求 CLA；仓库 2026-11-02 已公开 |
+| 许可与商业边界 | 免费、GPL-3.0 开源（2026-12-08 由 MIT 改为 GPL-3.0；MIT 于 2026-11-02 定案，取代 10-30 的闭源买断）；用户自带模型 Key；功能无收费、试用、订阅、官方额度或 AI 网关，无需 umuo 账号；2026-12-16 起有可选的 US$9 支持者许可，不锁功能（阶段 H）；外部贡献不要求 CLA；仓库 2026-11-02 已公开 |
 | 基础能力 | 单一当前文字模型、自定义端点、必要代理、系统朗读、本地基础记录与隐私控制 |
 | 兼容边界 | macOS 14+、仅 Apple Silicon（M 系列芯片，2026-10-28 确认不再考虑 Intel；安装包只含 arm64）、原配置/Keychain/历史/登录项标识继续兼容 |
 | 本地转写方案 | `transcribe.cpp` v0.4.1（`TranscribeCpp.xcframework`）+ 默认模型 `Qwen3-ASR-0.6B-Q4_K_M.gguf`（562.3 MiB，Apache-2.0）；宿主进程内加载 + `mmap` + 空闲自动卸载 |
@@ -136,6 +136,20 @@
 - [x] 逐项核查第三方依赖许可并补全 `THIRD_PARTY_NOTICES`；随包许可原文由 `scripts/third-party-licenses.ts` 生成（2026-11-12）。
 
 完成条件：客户端与官网不再有任何收费、许可证或试用路径；根 verify 与 site verify 通过。
+
+## 阶段 H 支持者许可
+
+2026-12-16 用户决定：保持免费、不锁功能，加回可选的 US$9 支持者许可（Waffo 代收，商户沿用）。以阶段 F 删除前的实现（`88fd138^`）为参考改写，不原样恢复。
+相对 10-30 的裁剪：不做试用与门控、不登记设备（无 3 台上限、deviceId/设备名上报与解绑）、不定期 verify、不做客户门户与 `umuo://activate` 深链接；客户端只在点激活时请求一次。
+
+- [x] Worker：`/api/checkout`、`/api/waffo/webhook`、`/api/license/claim`、`/api/license/activate`，KV 只存密钥哈希；Waffo 配置不全时回 503；`billing.test.ts`。
+- [x] 客户端：设置「关于」页的「支持 umuo」区域（购买链接、密钥输入、激活后致谢），密钥只存 Keychain（account `umuo.supporter-license`）；`SupporterLicense.swift`、`SupporterEditor`，Swift 测试在 `SettingsModelTests.swift`（2026-12-16）。
+- [x] 官网：首页下载区下的 `SupportLine`（购买入口，付完跳回 `/<locale>?claim=…` 就地领取），九种语言文案；不另设领取页。
+- [x] 官网：Waffo 审核要求的 `/pricing` 与 `/terms`，九种语言，页脚链接（2026-12-22）。
+- [x] 外部配置：Waffo 正式环境商品与 webhook、Worker secret、`LICENSES` KV 命名空间（2026-12-22）。
+- [ ] Waffo 恢复店铺收款（须先上线官网），再走通一次购买 → 领取 → 激活。
+
+完成条件：未输入密钥的用户行为与网络请求不变；根 verify 与 site verify 通过；测试环境走通购买 → 领取 → 激活。
 
 ## 阶段 G 正式发布
 

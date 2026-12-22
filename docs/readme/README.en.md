@@ -29,7 +29,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Shared Rust core · BY
 | Screenshot translation | ⌥S | Select an area of the screen. Apple Vision reads the text on your Mac before umuo translates it |
 | Dictate & Translate | Hold Fn | Speak while holding Fn, then release it to insert the translation into the same field |
 
-All shortcuts can be changed in Settings. umuo is free; it uses your own model API key, and paid providers bill you directly.
+All shortcuts can be changed in Settings. umuo is free; it uses your own model API key, and paid providers bill you directly. If you'd like to support development, there is an optional supporter license (US$9, activated in Settings); it unlocks nothing.
 
 ## Install
 

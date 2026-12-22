@@ -332,7 +332,7 @@ Bundle ID 保持 `app.umuo.desktop`；配置目录、历史库、Keychain 服务
 
 ## 6. 发布与已知边界
 
-免费、GPL-3.0 开源、纯 BYOK，没有许可证或收费路径。客户端只发 Apple Silicon（arm64）、macOS 14+ 的包：
+免费、GPL-3.0 开源、纯 BYOK，功能没有许可证门控；可选支持者许可只在用户点激活时请求一次官网 Worker，密钥存 Keychain（PRD §5.12）。客户端只发 Apple Silicon（arm64）、macOS 14+ 的包：
 客户端改动合入 main 由 `release.yml` 发布到 GitHub Releases，应用内更新用 Sparkle（appcast 随 Release 发布），
 正式包用 Developer ID 签名并经 Apple 公证、保留库校验（PR 门禁与 `--quick` 冒烟为 ad-hoc，本机自测可用自签名证书）；从自签名版升级到首个 Developer ID 版可能要重新授权 Keychain。真实 N → N+1 更新与 Homebrew Cask 待做，详见 [发布手册](release/RELEASE.md)。
 真机权限、焦点、语音交付与原生 release 性能仍需按 [真机走查](release/NATIVE-WALKTHROUGH.md) 验收；旧 Tauri 性能数字只是历史基线。

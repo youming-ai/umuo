@@ -29,7 +29,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Gemeinsamer Rust-Kern 
 | Screenshot-Übersetzung | ⌥S | Wähle einen Bildschirmbereich aus. Apple Vision erkennt den Text auf deinem Mac, dann übersetzt ihn umuo |
 | Spracheingabe | Fn halten | Halte Fn beim Sprechen gedrückt. Beim Loslassen wird die Übersetzung in der Zielsprache ins ursprüngliche Eingabefeld eingefügt |
 
-Alle Tastenkürzel lassen sich in den Einstellungen ändern. umuo ist kostenlos; es nutzt deinen eigenen API-Schlüssel, und kostenpflichtige Anbieter rechnen direkt mit dir ab.
+Alle Tastenkürzel lassen sich in den Einstellungen ändern. umuo ist kostenlos; es nutzt deinen eigenen API-Schlüssel, und kostenpflichtige Anbieter rechnen direkt mit dir ab. Wer die Entwicklung unterstützen möchte, kann eine optionale Unterstützerlizenz kaufen (US$9, Aktivierung in den Einstellungen); sie schaltet keine Funktionen frei.
 
 ## Installation
 

@@ -29,7 +29,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Núcleo compartido en 
 | Traducir captura | ⌥S | Selecciona una zona de la pantalla. Apple Vision reconoce el texto en tu Mac y umuo lo traduce |
 | Dictado | Mantén Fn | Habla con Fn pulsada y suelta la tecla para insertar la traducción al idioma de destino en el campo original |
 
-Puedes cambiar todos los atajos en Ajustes. umuo es gratis; usa tu propia clave de modelo y los modelos de pago te los cobra directamente el proveedor.
+Puedes cambiar todos los atajos en Ajustes. umuo es gratis; usa tu propia clave de modelo y los modelos de pago te los cobra directamente el proveedor. Si quieres apoyar el desarrollo, hay una licencia de colaborador opcional (US$9, se activa en Ajustes); no desbloquea ninguna función.
 
 ## Instalación
 

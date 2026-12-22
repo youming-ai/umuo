@@ -63,6 +63,11 @@ protocol SettingsBackend: AnyObject {
     func openHistory()
     func openOnboarding()
     var appVersion: String? { get }
+
+    /// 本机是否已激活支持者许可（Keychain 里有密钥）。只读本地，不联网。
+    func supporterActivated() async -> Bool
+    /// 向官网确认密钥，成功后存进 Keychain。失败抛 `SupporterLicense.Failure` 或 Keychain 的错误。
+    func activateSupporter(_ key: String) async throws
 }
 
 extension SettingsBackend {
@@ -228,6 +233,22 @@ final class EngineSettingsBackend: SettingsBackend {
 
     func openHistory() { app.openHistory() }
     func openOnboarding() { app.openOnboarding() }
+
+    func supporterActivated() async -> Bool {
+        let keychain = keychain
+        // 读不到（含 Keychain 要授权）就当未激活：重新激活一次会重建条目
+        return await Task.detached { (try? keychain.read(account: SupporterLicense.account)) != nil }.value
+    }
+
+    func activateSupporter(_ key: String) async throws {
+        try await SupporterLicense.activate(key)
+        let keychain = keychain, t = app.t
+        try await Task.detached {
+            do { try keychain.write(account: SupporterLicense.account, secret: key) } catch {
+                throw EngineError.Failed(message: t.message(error))
+            }
+        }.value
+    }
 
     /// 开发构建（裸二进制）没有 Info.plist，读不到版本，界面显示「未知」。
     var appVersion: String? { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String }

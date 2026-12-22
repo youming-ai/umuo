@@ -29,7 +29,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Cœur partagé en Rust
 | Capture d’écran | ⌥S | Sélectionnez une zone de l’écran : Apple Vision lit le texte sur votre Mac, puis umuo le traduit |
 | Dictée | Maintenir Fn | Parlez en maintenant Fn enfoncée, puis relâchez la touche pour insérer la traduction dans la langue cible dans le champ d’origine |
 
-Tous les raccourcis se modifient dans les Réglages. umuo est gratuit ; il utilise votre propre clé de modèle, et les fournisseurs payants vous facturent directement.
+Tous les raccourcis se modifient dans les Réglages. umuo est gratuit ; il utilise votre propre clé de modèle, et les fournisseurs payants vous facturent directement. Pour soutenir le développement, une licence de soutien facultative est disponible (9 US$, activée dans les Réglages) ; elle ne débloque aucune fonction.
 
 ## Installation
 
