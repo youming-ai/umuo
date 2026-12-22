@@ -6,6 +6,7 @@ import { latestTag, resetLatestTagCache } from './releases'
 /** 下载只做跳转，不读任何绑定；静态资源层一律 404，确认旧地址落到 Worker 自己的 404 页。 */
 const env: Env = {
   ASSETS: { fetch: async () => new Response(null, { status: 404 }) },
+  LICENSES: { get: async () => null, put: async () => {} },
 }
 
 const call = (path: string, init?: RequestInit) =>

@@ -69,10 +69,37 @@ export interface DemoMode {
   afterLang: string
 }
 
+/**
+ * 可选的支持者许可（US$9 一次性）：功能不锁，买了只在客户端设置里显示「支持者」。
+ * 付完款 Waffo 跳回首页 `?claim=…`，就地轮询领取密钥（见 components/SupportLine.tsx）。
+ */
+export interface SupportContent {
+  /** 下载区下面的一行小字；`[ ]` 里的词是购买按钮 */
+  offer: string
+  /** 正在打开收银台 */
+  opening: string
+  /** 收银台暂未开放（Worker 回 503） */
+  unavailable: string
+  /** 打开收银台失败 */
+  error: string
+  /** 付款结果还在路上 */
+  pending: string
+  /** 密钥到了，密钥上方的一句致谢 */
+  ready: string
+  /** 密钥下方：去客户端哪里粘贴 */
+  howTo: string
+  keyLabel: string
+  copy: string
+  copied: string
+  /** 领取码失效、等太久或网络出错 */
+  failed: string
+}
+
 export interface HeroContent {
   title: string
   subtitle: string
   providers: string
+  support: SupportContent
   demo: {
     label: string
     /** 第一项是默认展示的模式 */
@@ -81,8 +108,37 @@ export interface HeroContent {
   platform: PlatformCard
 }
 
+/** 定价页的一栏 */
+export interface PricePlan {
+  name: string
+  amount: string
+  cadence: string
+  items: string[]
+}
+
+/** `/pricing`：免费的 umuo 与可选的支持者许可 */
+export interface PricingContent {
+  title: string
+  description: string
+  lead: string
+  free: PricePlan
+  supporter: PricePlan
+  buy: string
+  /** 购买按钮下方：付款方、税费与退款 */
+  note: string
+}
+
+/** `/terms`：服务条款，含退款与数据处理 */
+export interface TermsContent {
+  title: string
+  description: string
+  updated: string
+  sections: Array<{ heading: string; body: string }>
+}
+
 export interface SiteContent {
   seo: SeoContent
   nav: NavContent
   hero: HeroContent
+  pages: { pricing: PricingContent; terms: TermsContent }
 }

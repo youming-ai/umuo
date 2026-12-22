@@ -722,6 +722,131 @@
     animation-delay: calc(var(--enter-i, 0) * var(--stagger));
   }
 
+  /* —— 定价与条款：普通长页，标题、正文左对齐 —— */
+  .footer-links {
+    display: flex;
+    gap: 1.25rem;
+    margin-top: 0.625rem;
+    color: var(--ink-2);
+    font-size: 0.8125rem;
+  }
+
+  .text-page {
+    padding-block: 7rem 4rem;
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 600;
+    line-height: 1.15;
+  }
+
+  .page-meta {
+    margin-top: 0.5rem;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    text-wrap: pretty;
+  }
+
+  .text-page section > h2 {
+    font-size: 1.1875rem;
+    font-weight: 600;
+  }
+
+  .text-page > section {
+    max-width: 44rem;
+    margin-top: 2rem;
+  }
+
+  .text-page > section > p {
+    margin-top: 0.5rem;
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+
+  /* 对照本的左右两页，中间一道装订线；窄屏上下排 */
+  .price-spread {
+    display: grid;
+    margin-top: 2.5rem;
+  }
+
+  .price-spread > section + section {
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--rule-strong);
+  }
+
+  .price-amount {
+    margin-top: 0.5rem;
+    font-size: 3rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .price-spread ul {
+    margin-block: 1.25rem;
+    padding-inline-start: 1.25rem;
+    list-style: disc;
+    color: var(--ink-2);
+  }
+
+  .price-spread li + li {
+    margin-top: 0.375rem;
+  }
+
+  @media (min-width: 768px) {
+    .price-spread {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .price-spread > section:first-child {
+      padding-inline-end: 3rem;
+    }
+
+    .price-spread > section + section {
+      margin-top: 0;
+      padding-top: 0;
+      padding-inline-start: 3rem;
+      border-top: 0;
+      border-inline-start: 1px solid var(--rule-strong);
+    }
+  }
+
+  /* 可选的支持者许可：下载区下面一行小字，和系统要求同一档，不和下载按钮抢 */
+  .support-line {
+    max-width: 30rem;
+    margin-top: 0.5rem;
+    color: var(--ink-3);
+    font-size: 0.8125rem;
+    text-wrap: pretty;
+  }
+
+  .support-line > * + * {
+    margin-top: 0.25rem;
+  }
+
+  .support-line .inline-link {
+    cursor: pointer;
+  }
+
+  .support-line .inline-link:disabled {
+    cursor: progress;
+  }
+
+  .license-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .license-key code {
+    color: var(--ink);
+    font-size: 0.875rem;
+    letter-spacing: 0.02em;
+    user-select: all;
+  }
+
   /* 文中链接：沿用所在段落的字色，靠咖啡色下划线认出来 */
   .inline-link {
     text-decoration: underline;

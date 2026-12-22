@@ -2,20 +2,24 @@ import { defineConfig } from 'void/config'
 
 /**
  * 官网与 Worker 的配置来源。显式保留线上资源、域名及访问开关，避免部署时创建新的资源或改变入口。
- * 配置不含密钥；umuo 免费开源、没有收费接口，Worker 不需要任何 secret 或变量。
+ * 仓库是公开的：Waffo 的私钥与商户、店铺、商品 ID 都是远端 Worker secret（cf 或 Dashboard 管理），
+ * 这里只写 WAFFO_ENV；缺任何一项，结账与 webhook 回 503（见 worker/src/billing.ts）。
  */
 export default defineConfig({
   inference: {
     // 既有 Vite 前端又有中间件，不写会停下来让人选；部署两者
     appType: 'void',
     build: 'bun run build',
-    // 只有静态资源（ASSETS）与版本元数据两个绑定，不要 Void 再推断出默认的 DB / KV / STORAGE / AI
+    // 绑定都是手写的自定义名（ASSETS / LICENSES / VERSION_METADATA），不要 Void 再推断出默认的 DB / KV / STORAGE / AI
     bindings: { db: false, kv: false, storage: false, ai: false },
   },
   // nodejs_compat 不能去掉：Void 运行时用 node:async_hooks 的 AsyncLocalStorage（见构建产物 dist/ssr/index.js）
   worker: {
     compatibility_date: '2026-07-17',
     compatibility_flags: ['nodejs_compat'],
+    vars: {
+      WAFFO_ENV: 'prod',
+    },
   },
   routing: {
     // 保留 Worker 自己的 404 页。不写时 Void 推断为 SPA 兜底：Worker 回 404 后再去取 /index.html 当 200 返回
@@ -36,6 +40,8 @@ export default defineConfig({
     preview_urls: false,
     // Version URL 关闭时，Void 的就绪探针靠这个绑定确认候选版本。
     version_metadata: { binding: 'VERSION_METADATA' },
+    // 支持者许可、领取码、webhook 去重与限流（KV namespace: umuo-licenses，2026-12-22 新建）
+    kv_namespaces: [{ binding: 'LICENSES', id: 'ad7c996f144f4dda9fe43c2424a37935' }],
     observability: {
       enabled: true,
       logs: { enabled: true, persist: true, invocation_logs: true },

@@ -23,6 +23,7 @@ beforeEach(() => {
   document.documentElement.dataset.locale = 'zh-cn'
   document.cookie = 'umuo-lang=; max-age=0; path=/'
   window.localStorage.clear()
+  window.sessionStorage.clear()
   document.documentElement.dataset.theme = 'dark'
   host = document.createElement('div')
   document.body.append(host)
@@ -51,12 +52,15 @@ describe('首页一屏', () => {
     expect(localeFromPath('/')).toBeNull()
   })
 
-  it('页脚以静态供应商列表替代版权栏和导航控件', () => {
+  it('页脚是静态供应商列表，下面只有定价与条款两个链接', () => {
     const footer = host.querySelector('footer')
     expect(footer?.querySelectorAll('ul[aria-label="支持的模型供应商"] > li')).toHaveLength(6)
     expect(footer?.querySelectorAll('ul')).toHaveLength(1)
     expect(footer?.textContent).not.toContain('©')
-    expect(footer?.querySelector('a, button')).toBeNull()
+    expect([...(footer?.querySelectorAll('a') ?? [])].map((a) => a.getAttribute('href'))).toEqual([
+      '/pricing',
+      '/terms',
+    ])
     expect(host.querySelector('main .provider-rail')).toBeNull()
   })
 
@@ -286,7 +290,6 @@ describe('首页一屏', () => {
     )
     expect(fallback?.textContent).toBe('前往 GitHub Releases')
     expect(host.querySelector('footer a[href="https://github.com/youming-ai/umuo"]')).toBeNull()
-    expect(host.querySelector('a[href*="pricing"]')).toBeNull()
   })
 })
 
@@ -353,10 +356,8 @@ describe('手机端：文字、下载与演示排成一列', () => {
 })
 
 describe('已删除的页面', () => {
-  it('页面上没有条款、隐私与激活页的链接（旧地址由 Worker 回 404）', () => {
-    expect(
-      host.querySelector('a[href="/terms"], a[href="/privacy"], a[href="/activate"]'),
-    ).toBeNull()
+  it('页面上没有隐私与激活页的链接（旧地址由 Worker 回 404）', () => {
+    expect(host.querySelector('a[href="/privacy"], a[href="/activate"]')).toBeNull()
   })
 })
 
@@ -405,5 +406,66 @@ describe('性能、语义令牌与边界条件', () => {
       vi.doUnmock('../config')
       vi.resetModules()
     }
+  })
+})
+
+describe('支持者许可', () => {
+  it('定价页写明价格与不解锁功能，购买按钮跳去收银台', async () => {
+    act(() => root.unmount())
+    window.history.replaceState(null, '', '/zh-cn/pricing')
+    const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {})
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ url: 'https://pay.example/x' })))
+    vi.stubGlobal('fetch', fetchMock)
+    root = createRoot(host)
+    act(() => root.render(<App />))
+    expect(host.querySelector('.price-spread')?.textContent).toContain('US$9')
+    expect(host.querySelector('.price-spread')?.textContent).toContain('不额外解锁功能')
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('.support-line .btn-solid')?.click(),
+    )
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/checkout')
+    expect(assign).toHaveBeenCalledWith('https://pay.example/x')
+  })
+
+  it('付完跳回 ?claim= 时把领取码从地址栏抹掉，轮询拿到密钥后显示', async () => {
+    act(() => root.unmount())
+    window.history.replaceState(null, '', '/en?claim=tok&utm_source=x')
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'pending' })))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ licenseKey: 'UMUO-AAAAA-BBBBB-CCCCC-DDDDD' })),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+    vi.useFakeTimers()
+    try {
+      root = createRoot(host)
+      await act(async () => root.render(<App />))
+      expect(window.location.search).toBe('?utm_source=x')
+      expect(host.querySelector('.support-line')?.textContent).toContain('正在确认付款')
+      await act(async () => vi.advanceTimersByTimeAsync(2000))
+      expect(fetchMock).toHaveBeenLastCalledWith('/api/license/claim?claim=tok')
+      expect(host.querySelector('.license-key code')?.textContent).toBe(
+        'UMUO-AAAAA-BBBBB-CCCCC-DDDDD',
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('点「支持一下」向 Worker 要收银台；没配好时就地说明，不跳转', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 503 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('.support-line button')?.click()
+    })
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/checkout',
+      expect.objectContaining({ method: 'POST' }),
+    )
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ locale: 'zh-cn' })
+    expect(host.querySelector('.support-line')?.textContent).toContain('支付暂未开放')
   })
 })

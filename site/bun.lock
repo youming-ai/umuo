@@ -4,6 +4,9 @@
   "workspaces": {
     "": {
       "name": "umuo",
+      "dependencies": {
+        "@waffo/pancake-ts": "0.30.0",
+      },
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20261023.1",
         "@types/bun": "^1.4.4",
@@ -441,6 +444,8 @@
     "@void/isr": ["@void/isr@1.14.0", "", { "dependencies": { "@cloudflare/workers-types": "^5.20261207.1", "@void/edge": "1.14.0" } }, "sha512-yV88S7P5HVt8MoSkLvQhVCetEcYXdny+c1jDjtb3VKkwWV3TFW/95TzLqwIIBqoGArkqhjj1zi+dkoHExqOmSQ=="],
 
     "@void/platform": ["@void/platform@1.14.0", "", { "dependencies": { "@void/deploy-core": "1.14.0", "pathslash": "^0.1.0" } }, "sha512-HilVTEM1Ns0oaVzhHZYT+okhxDTDeOoqIm6pra28++/V1MQuy6BGK2CvRrwv1nk3vgcMV0Ata5HydQGD45wsNw=="],
+
+    "@waffo/pancake-ts": ["@waffo/pancake-ts@0.30.0", "", {}, "sha512-pIGAHMIke3GEKdzSObhOHP/l1ukN0c0OjdUdJAfxU6XTHwW0xpK6EhgAz4K7k/hs+yYV2HYOfd8Bgwmr8ASV6Q=="],
 
     "ansi-escapes": ["ansi-escapes@7.3.0", "", { "dependencies": { "environment": "^1.0.0" } }, "sha512-BvU8nYgGQBxcmMuEeUEmNTvrMVjJNSH7RgW24vXexN4Ven6qCvy4TntnvlnwnMLTVlcRQQdbRY8NKnaIoeWDNg=="],
 

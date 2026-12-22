@@ -1,3 +1,4 @@
+import { handleActivate, handleCheckout, handleClaim, handleWebhook } from './billing'
 import type { Env } from './env'
 import { json } from './http'
 import {
@@ -6,7 +7,7 @@ import {
   handlePage,
   type Locale,
   localeRedirect,
-  pathLocale,
+  matchPage,
   pickLocale,
 } from './locale'
 import { handleMacosDownload, handleMacosUpdateFile } from './releases'
@@ -126,13 +127,20 @@ async function assetOrNotFound(request: Request, env: Env, pathname: string): Pr
 
 async function route(request: Request, env: Env): Promise<Response> {
   const { pathname } = new URL(request.url)
-  if (pathname === '/') return handlePage(request, env)
-  const locale = pathLocale(pathname)
-  if (locale) return handleLocalePage(locale, request, env)
+  const match = matchPage(pathname)
+  if (match) {
+    const { locale, page } = match
+    return locale ? handleLocalePage(locale, page, request, env) : handlePage(page, request, env)
+  }
   const redirect = localeRedirect(pathname, request.url)
   if (redirect) return redirect
   // 部署后不要账号就能用的探针：`curl -s https://umuo.app/api/health`
   if (pathname === '/api/health') return json({ ok: true, service: 'umuo' })
+  // 支持者许可（见 billing.ts）
+  if (pathname === '/api/checkout') return handleCheckout(request, env)
+  if (pathname === '/api/waffo/webhook') return handleWebhook(request, env)
+  if (pathname === '/api/license/claim') return handleClaim(request, env)
+  if (pathname === '/api/license/activate') return handleActivate(request, env)
   if (pathname === '/download/macos') return handleMacosDownload()
   if (pathname.startsWith('/download/macos/'))
     return handleMacosUpdateFile(pathname.slice('/download/macos/'.length)) ?? notFoundPage(request)
@@ -144,7 +152,7 @@ async function route(request: Request, env: Env): Promise<Response> {
  * umuo.app 的全部路由，Void 的中间件（`middleware/01.legacy.ts`）只是调它。
  *
  * `/`（按语言挑预渲染页）、语言前缀的旧地址、
- * `/api/*` 与 `/download/*` 由这里处理；其余路径交给静态资源层（见 assetOrNotFound）。
+ * `/api/*`（含支持者许可的结账、webhook、领取与激活）与 `/download/*` 由这里处理；其余路径交给静态资源层（见 assetOrNotFound）。
  * 下载只做跳转（安装包在 GitHub Releases，见 releases.ts），`/download/macos/` 下认不出的旧地址回 404 页。
  * 所有响应最后统一补上安全头。
  */

@@ -4,7 +4,7 @@ import { es } from './es'
 import { fr } from './fr'
 import { ja } from './ja'
 import { ko } from './ko'
-import type { Locale, SeoContent, SiteContent } from './types'
+import type { Locale, SiteContent } from './types'
 import { vi } from './vi'
 import { zhCn } from './zh-cn'
 import { zhTw } from './zh-tw'
@@ -24,8 +24,4 @@ const CONTENT: Record<Locale, SiteContent> = {
 
 export function getContent(locale: Locale): SiteContent {
   return CONTENT[locale]
-}
-
-export function getSeo(locale: Locale): SeoContent {
-  return CONTENT[locale].seo
 }

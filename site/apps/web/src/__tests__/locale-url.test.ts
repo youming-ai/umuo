@@ -14,6 +14,19 @@ describe('语言地址', () => {
     expect(head.alternates.at(-1)).toEqual(['x-default', 'https://umuo.app/'])
   })
 
+  it('定价与条款页各有自己的 canonical 与标题，切换语言留在本页', () => {
+    const head = headTags('en', 'pricing')
+    expect(head.title).toBe('Pricing — umuo')
+    expect(head.canonical).toBe('https://umuo.app/en/pricing')
+    expect(head.alternates.at(-1)).toEqual(['x-default', 'https://umuo.app/pricing'])
+    window.history.replaceState(null, '', '/ja/terms')
+    switchLocale('ko')
+    expect(window.location.pathname).toBe('/ko/terms')
+    window.history.replaceState(null, '', '/pricing')
+    switchLocale('en')
+    expect(window.location.pathname).toBe('/pricing')
+  })
+
   it('在 /<locale> 上切换语言把地址换成新语言（保留查询参数），在 / 上地址不变', () => {
     window.history.replaceState(null, '', '/ja?utm_source=x')
     switchLocale('ko')

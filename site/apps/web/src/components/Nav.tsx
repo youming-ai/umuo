@@ -1,6 +1,6 @@
 import { SOURCE_PUBLIC, SOURCE_URL } from '../config'
 import type { Locale, NavContent } from '../content/types'
-import { useHomeHref } from '../lib/router'
+import { usePageHref } from '../lib/router'
 import type { Theme } from '../lib/theme'
 import { GitHubIcon, LogoMark } from './icons'
 import { LanguageMenu } from './LanguageSwitcher'
@@ -18,7 +18,7 @@ export function Nav({
   theme: Theme
   onToggleTheme: () => void
 }) {
-  const homeHref = useHomeHref(locale)
+  const homeHref = usePageHref(locale, 'home')
 
   return (
     <header className="site-nav absolute z-40">
