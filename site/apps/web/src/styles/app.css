@@ -570,8 +570,8 @@
   .hero {
     position: relative;
     display: grid;
-    gap: clamp(1.75rem, 5svh, 3rem);
-    padding-block: clamp(1.5rem, 4svh, 3rem);
+    gap: clamp(1.5rem, 4svh, 3rem);
+    padding-block: clamp(1rem, 3svh, 3rem);
   }
 
   /* 章首：标题在左，下载在右，顶端对齐 */
@@ -679,17 +679,64 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem 2rem;
-    padding-block: 1.25rem;
+    gap: 0.5rem 2rem;
+    padding-block: 1rem;
     color: var(--ink-2);
     font-size: 0.8125rem;
   }
 
+  .provider-rail {
+    display: flex;
+    flex: 0 0 100%;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .provider-viewport {
+    container-type: inline-size;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+  }
+
+  .provider-track,
   .provider-list {
     display: flex;
-    flex-wrap: wrap;
+    inline-size: max-content;
+  }
+
+  .provider-track {
+    animation: provider-scroll 28s linear infinite;
+  }
+
+  /* 两份同宽、每份至少铺满一屏，左移一半时正好首尾相接 */
+  .provider-list {
+    --provider-gap: clamp(1.75rem, 4vw, 3.5rem);
+    flex: none;
+    min-inline-size: 100cqi;
     align-items: center;
-    gap: 0.5rem 1.25rem;
+    justify-content: space-around;
+    gap: var(--provider-gap);
+    padding-inline: calc(var(--provider-gap) / 2);
+  }
+
+  .provider-viewport:hover .provider-track,
+  .provider-rail[data-paused] .provider-track {
+    animation-play-state: paused;
+  }
+
+  @keyframes provider-scroll {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* 点击区 44px，用负外边距收回多出来的高度；与页眉图标右缘对齐 */
+  .provider-pause {
+    margin-block: -0.5rem;
+    margin-inline-end: -0.75rem;
+    color: var(--ink-3);
   }
 
   .provider-logo {
@@ -1435,8 +1482,23 @@
     clip-path: none;
   }
   .hero-title-cycle,
-  .hero-title-pause {
+  .hero-title-pause,
+  .provider-list-repeat,
+  .provider-pause {
     display: none;
+  }
+  .provider-viewport {
+    mask-image: none;
+  }
+  .provider-track,
+  .provider-list {
+    inline-size: 100%;
+  }
+  .provider-list {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.5rem 1.25rem;
+    padding-inline: 0;
   }
   /* 按钮去掉位移与厚边收窄，保留颜色反馈；这里在 @layer 之外，优先于组件层，无需 !important */
   .btn-solid,

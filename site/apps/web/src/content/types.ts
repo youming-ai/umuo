@@ -98,6 +98,8 @@ export interface HeroContent {
   pauseTitle: string
   subtitle: string
   providers: string
+  /** 供应商滚动的暂停按钮（切换按钮，按下即暂停） */
+  pauseProviders: string
   support: SupportContent
   demo: {
     label: string

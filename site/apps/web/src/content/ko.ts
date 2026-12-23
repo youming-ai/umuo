@@ -22,6 +22,7 @@ export const ko: SiteContent = {
     subtitle:
       '어느 앱에서든 단축키 하나로 글이 바로 번역문이 됩니다. 선택한 텍스트, 스크린샷, 음성도요.',
     providers: '지원하는 모델 제공업체',
+    pauseProviders: '제공업체 스크롤 일시 정지',
     support: {
       opening: '결제 페이지를 여는 중…',
       unavailable: '결제가 아직 열리지 않았습니다. 나중에 다시 와 주세요.',

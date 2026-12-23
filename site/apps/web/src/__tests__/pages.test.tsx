@@ -52,10 +52,15 @@ describe('首页一屏', () => {
     expect(localeFromPath('/')).toBeNull()
   })
 
-  it('页脚是静态供应商列表，旁边只有条款与隐私政策两个链接', () => {
+  it('页脚是可暂停的供应商滚动，下面只有条款与隐私政策两个链接', () => {
     const footer = host.querySelector('footer')
     expect(footer?.querySelectorAll('ul[aria-label="支持的模型供应商"] > li')).toHaveLength(6)
-    expect(footer?.querySelectorAll('ul')).toHaveLength(1)
+    // 首尾相接用的第二份不给读屏
+    expect(footer?.querySelectorAll('ul:not([aria-hidden="true"])')).toHaveLength(1)
+    expect(footer?.querySelectorAll('.provider-list-repeat > li')).toHaveLength(6)
+    click('.provider-pause')
+    expect(footer?.querySelector('.provider-pause')?.getAttribute('aria-pressed')).toBe('true')
+    expect(footer?.querySelector('.provider-rail')?.hasAttribute('data-paused')).toBe(true)
     expect(footer?.textContent).not.toContain('©')
     expect([...(footer?.querySelectorAll('a') ?? [])].map((a) => a.getAttribute('href'))).toEqual([
       '/terms',
@@ -100,7 +105,7 @@ describe('首页一屏', () => {
     expect(host.querySelector('header a.nav-brand')?.getAttribute('href')).toBe('/ko')
   })
 
-  it('标题「所见皆可译」原位换词、可以暂停，放完撤掉按钮；无眉题、无无限滚动', () => {
+  it('标题「所见皆可译」原位换词、可以暂停，放完撤掉按钮；无眉题', () => {
     expect(host.querySelector('.hero-shortcut')).toBeNull()
     const words = [...host.querySelectorAll('.hero-title-words > span')]
     expect(words.map((word) => word.textContent)).toEqual(['见', '写', '说'])
@@ -115,7 +120,6 @@ describe('首页一屏', () => {
       '看见的、写下的、\n说出口的，都能译',
     )
     expect(host.querySelectorAll('ul[aria-label="支持的模型供应商"] > li')).toHaveLength(6)
-    expect(host.querySelector('.provider-list-repeat')).toBeNull()
     expect(host.querySelector('.hero-motion')).toBeNull()
   })
 
