@@ -20,11 +20,12 @@ export const ja: SiteContent = {
   },
   hero: {
     title: '見て、書いて、\n話して翻訳',
+    titleCycle: { words: ['見るもの', '書くもの', '話すこと'], after: 'を翻訳' },
+    pauseTitle: '見出しのアニメーションを一時停止',
     subtitle:
-      '入力欄の文章をその場で訳文に置き換え。話した内容も翻訳して入力できます。選択したテキストやスクリーンショットの翻訳にも対応。',
+      'どのアプリでもショートカットひとつで、文章がその場で訳文に。選択テキスト、画面、音声も。',
     providers: '対応するモデル提供元',
     support: {
-      offer: '全機能無料。[応援する]（US$9・1 回のみ）と設定に「サポーター」と表示。',
       opening: '決済ページを開いています…',
       unavailable: '決済はまだ準備中です。しばらくしてからお試しください。',
       error: '決済ページを開けませんでした。もう一度お試しください。',
@@ -43,18 +44,15 @@ export const ja: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '⇧ を2回押すと、訳文への置き換えをもう一度見られます。',
           name: '瞬間置換',
           keys: ['⇧', '⇧'],
           before: '責任は取れないけど、皿洗いなら任せて。',
           beforeLang: 'ja',
           after: 'I won’t take the blame, but I’ll do the dishes.',
           afterLang: 'en',
-          note: '元の入力欄にいる間だけ、文章を訳文に置き換えます。別の欄に移動したりキャンセルしたりすると、元の文章が残ります。',
         },
         {
           id: 'read',
-          hint: '⌥D を押すと、選択したテキストの翻訳をもう一度見られます。',
           name: '選択翻訳',
           keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
@@ -64,7 +62,6 @@ export const ja: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'Mac で ⌥S を押し、翻訳したい範囲をドラッグで選びます。',
           name: 'スクショ翻訳',
           keys: ['⌥', 'S'],
           before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
@@ -74,21 +71,18 @@ export const ja: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Fn を押しながら話します。キーを離すと訳文が入力されます。',
           name: '音声入力',
           keys: ['Fn'],
           before: 'えーと、まずコーヒー。それから計画があるふりをしよう。',
           beforeLang: 'ja',
           after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
-          note: '文字起こしは Mac 上で行います。初回のみ音声モデルをダウンロードします。',
         },
       ],
     },
     platform: {
-      offer:
-        '無料の[オープンソース]、アカウント不要。自分の API キーかローカルモデルで提供元へ直接接続し、キーはキーチェーンに保存。',
-      requirement: 'macOS 14 以降、Apple Silicon（M シリーズ）専用、Apple 公証済み',
+      offer: '無料の[オープンソース]。自分の API キーかローカルモデルで',
+      requirement: 'macOS 14 以降、Apple Silicon',
       actionLabel: 'macOS 版をダウンロード',
       statusLabel: 'プレビュー版',
       copyLinkLabel: 'Mac 用にリンクをコピー',
@@ -98,7 +92,7 @@ export const ja: SiteContent = {
         fallback: 'ダウンロードできない場合は [GitHub Releases へ]',
         steps: [
           'ダウンロードしたディスクイメージを開き、umuo を「アプリケーション」フォルダにドラッグします。',
-          '案内に沿ってモデル提供元の API キーを入力するか、ローカルモデルに接続します。選択した文字の翻訳にはアクセシビリティの許可が必要です。',
+          '案内に沿ってモデル提供元の API キーを入力するか、ローカルモデルに接続します。',
         ],
       },
     },
@@ -108,7 +102,6 @@ export const ja: SiteContent = {
       title: '料金',
       description:
         'umuo の料金：すべての機能が無料。任意のサポーターライセンスは US$9 の一回払いで更新なし。決済は Waffo、購入から 14 日以内は返金できます。',
-      lead: 'umuo の機能はすべて無料です。開発を応援したい方は、サポーターライセンスを購入できます。支払いは一回だけで、更新はありません。',
       free: {
         name: 'umuo',
         amount: 'US$0',
@@ -116,7 +109,6 @@ export const ja: SiteContent = {
         items: [
           '選択、入力、スクリーンショット、音声の翻訳とフラッシュ置換',
           '自分の API キー、またはローカルモデルを使用',
-          '今後のアップデート',
           'モデルの利用料はプロバイダーへ直接支払い',
         ],
       },
@@ -127,7 +119,6 @@ export const ja: SiteContent = {
         items: [
           '支払い後すぐにウェブページで受け取れるライセンスキー',
           '有効化すると umuo の設定にサポーターへのお礼を表示',
-          'umuo の継続的な開発を支援',
           '追加機能の解除はありません（もともと全機能が無料です）',
         ],
       },

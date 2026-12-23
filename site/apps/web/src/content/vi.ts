@@ -20,12 +20,12 @@ export const vi: SiteContent = {
   },
   hero: {
     title: 'Dịch những gì bạn thấy, viết và nói',
+    titleCycle: { before: 'Dịch những gì bạn ', words: ['thấy', 'viết', 'nói'] },
+    pauseTitle: 'Tạm dừng hiệu ứng tiêu đề',
     subtitle:
-      'Thay văn bản ngay trong ô nhập bằng bản dịch, hoặc nói để chèn bản dịch. Bạn cũng có thể dịch văn bản đã chọn và ảnh chụp màn hình.',
+      'Trong mọi ứng dụng, một phím tắt biến văn bản của bạn thành bản dịch. Cả văn bản đã chọn, ảnh chụp và giọng nói.',
     providers: 'Các nhà cung cấp mô hình được hỗ trợ',
     support: {
-      offer:
-        'Mọi tính năng đều miễn phí và không bị khóa. Nếu thích umuo, bạn có thể [ủng hộ] (US$9, trả một lần) và nhận huy hiệu Người ủng hộ trong Cài đặt.',
       opening: 'Đang mở trang thanh toán…',
       unavailable: 'Thanh toán chưa mở. Vui lòng quay lại sau.',
       error: 'Không mở được trang thanh toán. Vui lòng thử lại.',
@@ -43,18 +43,15 @@ export const vi: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Nhấn ⇧ hai lần để xem lại cách thay văn bản bằng bản dịch.',
           name: 'Thay tức thì',
           keys: ['⇧', '⇧'],
           before: 'Lỗi thì tôi không nhận, nhưng bát đĩa tôi rửa cho.',
           beforeLang: 'vi',
           after: 'I won’t take the blame, but I’ll do the dishes.',
           afterLang: 'en',
-          note: 'Bản dịch thay thế văn bản ngay trong ô nhập ban đầu. Nếu bạn chuyển sang ô khác hoặc hủy, văn bản gốc sẽ được giữ nguyên.',
         },
         {
           id: 'read',
-          hint: 'Nhấn ⌥D để xem lại bản dịch của văn bản đã chọn.',
           name: 'Dịch đoạn chọn',
           keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
@@ -64,7 +61,6 @@ export const vi: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'Trên Mac, nhấn ⌥S rồi kéo để chọn vùng cần dịch.',
           name: 'Ảnh chụp',
           keys: ['⌥', 'S'],
           before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
@@ -74,21 +70,18 @@ export const vi: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Giữ phím Fn trong lúc nói. Khi thả phím, bản dịch sẽ được chèn vào ô nhập.',
           name: 'Giọng nói',
           keys: ['Fn'],
           before: 'Ừm, uống cà phê trước đã, rồi giả vờ là có kế hoạch.',
           beforeLang: 'vi',
           after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
-          note: 'Giọng nói được chuyển thành văn bản trên Mac. Lần đầu sử dụng, umuo tải mô hình nhận dạng giọng nói.',
         },
       ],
     },
     platform: {
-      offer:
-        'Miễn phí, [mã nguồn mở], không cần tài khoản. Dùng khóa API hoặc mô hình cục bộ: gửi thẳng tới nhà cung cấp, khóa lưu trong Keychain.',
-      requirement: 'macOS 14 trở lên, chỉ Apple Silicon (dòng M), đã được Apple công chứng',
+      offer: 'Miễn phí, [mã nguồn mở], dùng khóa API của bạn hoặc mô hình cục bộ',
+      requirement: 'macOS 14 trở lên, Apple Silicon',
       actionLabel: 'Tải về cho macOS',
       statusLabel: 'Bản xem trước',
       copyLinkLabel: 'Sao chép liên kết cho Mac',
@@ -98,7 +91,7 @@ export const vi: SiteContent = {
         fallback: 'Chưa tải xuống được? [Tải từ GitHub Releases]',
         steps: [
           'Mở tệp ảnh đĩa đã tải xuống rồi kéo umuo vào thư mục Ứng dụng.',
-          'Làm theo hướng dẫn để nhập khóa API của nhà cung cấp hoặc kết nối mô hình cục bộ. Hãy cấp quyền Trợ năng để dịch văn bản đã chọn.',
+          'Làm theo hướng dẫn để nhập khóa API của nhà cung cấp hoặc kết nối mô hình cục bộ.',
         ],
       },
     },
@@ -108,7 +101,6 @@ export const vi: SiteContent = {
       title: 'Giá',
       description:
         'Giá umuo: mọi tính năng đều miễn phí. Giấy phép ủng hộ là tùy chọn, US$9 trả một lần, không gia hạn, thanh toán qua Waffo, hoàn tiền trong 14 ngày.',
-      lead: 'Mọi tính năng của umuo đều miễn phí. Nếu muốn ủng hộ việc phát triển, bạn có thể mua giấy phép ủng hộ: trả một lần, không gia hạn.',
       free: {
         name: 'umuo',
         amount: 'US$0',
@@ -116,7 +108,6 @@ export const vi: SiteContent = {
         items: [
           'Dịch văn bản chọn, văn bản nhập, ảnh chụp màn hình và giọng nói, cùng thay thế nhanh',
           'Dùng API key của bạn hoặc mô hình cục bộ',
-          'Các bản cập nhật sau này',
           'Phí dùng mô hình trả trực tiếp cho nhà cung cấp',
         ],
       },
@@ -127,7 +118,6 @@ export const vi: SiteContent = {
         items: [
           'Một mã giấy phép, hiện ngay trên trang web sau khi thanh toán',
           'Lời cảm ơn trong phần cài đặt umuo sau khi kích hoạt',
-          'Ủng hộ việc tiếp tục phát triển umuo',
           'Không mở thêm tính năng: tất cả vốn đã miễn phí',
         ],
       },

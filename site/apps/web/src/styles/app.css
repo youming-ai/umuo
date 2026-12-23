@@ -49,7 +49,7 @@
   --color-text-tertiary: var(--ink-3);
   --color-border: var(--rule);
   --radius-control: 6px;
-  --radius-button: 1rem;
+  --radius-button: 0.75rem;
   --radius-card: 10px;
 }
 
@@ -84,18 +84,18 @@
     --shadow-popover:
       0 14px 30px -18px rgb(126 82 54 / 0.22), 0 8px 20px -14px rgb(42 31 26 / 0.25);
     /* 「节拍」厚底可按压：深度与位移是几何量、不随主题变化，三个主题共享 */
-    --press-depth: 4px;
+    --press-depth: 3px;
     --press-depth-active: 1px;
     --press-lift-hover: -1px;
-    --press-lift-active: 3px;
+    --press-lift-active: 2px;
     /* 动效：两档状态时长、一档进场时长、两条缓动，三个主题共享。约定见 DESIGN.md › Motion */
     --dur-fast: 120ms;
     --dur-base: 180ms;
     --dur-enter: 520ms;
     --stagger: 70ms;
-    /* 首屏译文开始流出的时刻：最后一块（演示面板，序号 3）基本落稳即开始流出（约 570ms），
+    /* 首屏译文开始流出的时刻：最后一块（演示面板，序号 2）基本落稳即开始流出（约 500ms），
        避免等待过久。Hero.tsx 首次流出用的就是它；改 --stagger 时这里跟着变 */
-    --stream-start: calc(var(--stagger) * 3 + 360ms);
+    --stream-start: calc(var(--stagger) * 2 + 360ms);
     --ease-out: cubic-bezier(0.2, 0, 0, 1);
     --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -165,13 +165,6 @@
     color: var(--button-text);
   }
 
-  .demo-tabs [role='tab'][aria-selected='true'] .keycap {
-    background: var(--paper);
-    border-color: var(--paper);
-    border-bottom-color: var(--paper);
-    color: var(--accent);
-  }
-
   .demo-tabs [role='tab']:hover:not([aria-selected='true']) {
     color: var(--accent);
     background: var(--paper);
@@ -209,7 +202,7 @@
     min-height: 100svh;
     background: var(--paper);
     color: var(--ink);
-    font-size: 1.0625rem;
+    font-size: 0.9375rem;
     line-height: 1.6;
   }
 
@@ -263,7 +256,7 @@
 
   .container-page {
     @apply mx-auto w-full px-6;
-    max-width: 76rem;
+    max-width: 68rem;
   }
 
   /* —— 按钮：「节拍」厚底可按压（多邻国式）——
@@ -271,12 +264,12 @@
      按压 = 底部实心厚边 + 悬停微抬 + 按下下沉、厚边收窄。 —— */
   .btn-solid {
     @apply inline-flex items-center justify-center gap-2 whitespace-nowrap;
-    height: 3.5rem;
-    padding: 0 1.75rem;
+    height: 2.875rem;
+    padding: 0 1.25rem;
     border: 2px solid transparent;
     border-bottom-width: var(--press-depth);
     border-radius: var(--radius-button);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 700;
     letter-spacing: 0.025em;
     transition:
@@ -348,12 +341,12 @@
     border-radius: 4px;
     border: 1px solid var(--status-tag-border);
     background: var(--status-tag-fill);
-    font-size: 0.75rem;
+    font-size: 0.6875rem;
     font-weight: 500;
   }
 
   .keycap {
-    @apply inline-flex h-9 min-w-9 items-center justify-center px-2.5 text-[0.9375rem] font-medium;
+    @apply inline-flex h-8 min-w-8 items-center justify-center px-2 text-[0.875rem] font-medium;
     border: 1px solid var(--rule-strong);
     border-bottom: 2px solid var(--coffee);
     border-radius: 5px;
@@ -366,9 +359,10 @@
 
   .lead {
     color: var(--ink-2);
-    font-size: 1.1875rem;
+    margin-top: 0.625rem;
+    font-size: 1rem;
     line-height: 1.6;
-    max-width: 34em;
+    max-width: 32em;
     text-wrap: pretty;
   }
 
@@ -395,7 +389,28 @@
   }
 
   .nav-control svg {
-    @apply size-6 shrink-0;
+    @apply size-5 shrink-0;
+  }
+
+  .nav-link {
+    padding: 0.5rem 0.625rem;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  .nav-link:hover,
+  .nav-link[aria-current='page'] {
+    color: var(--ink);
+  }
+
+  .nav-link[aria-current='page'] {
+    text-decoration: underline;
+    text-decoration-color: var(--coffee);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.375em;
   }
 
   /* 主题切换图标随 html[data-theme] 显隐：浅色显月亮（切深色），深色显太阳（切浅色）；DOM 不变，避免 hydration 不一致 */
@@ -449,7 +464,7 @@
   }
 
   .nav-brand svg {
-    border-radius: 9px;
+    border-radius: 7px;
     box-shadow: 0 3px 10px -3px rgb(42 31 26 / 0.3);
   }
 
@@ -467,12 +482,12 @@
     position: relative;
     display: grid;
     align-items: center;
-    padding-top: 4rem;
+    padding-top: 3.5rem;
     overflow: hidden;
   }
 
   .site-nav > .container-page {
-    height: 4rem;
+    height: 3.5rem;
   }
 
   /* —— 首屏：多语言网格与指针聚光，底网淡咖啡、聚光处加深 —— */
@@ -482,10 +497,10 @@
        页眉那一带（logo）完全留白，往下才淡入。底网与聚光共用这一条，聚光也不会点亮正文下面 */
     --grid-band: linear-gradient(
       to bottom,
-      transparent 4.5rem,
-      black 6rem,
-      transparent 30%,
-      transparent 72%,
+      transparent 3.5rem,
+      black 5rem,
+      transparent 20%,
+      transparent 80%,
       black
     );
     position: fixed;
@@ -555,56 +570,139 @@
   .hero {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    align-items: center;
-    gap: clamp(2rem, 5vw, 5.5rem);
-    padding-block: clamp(0.75rem, 2svh, 1.75rem);
+    gap: clamp(1.75rem, 5svh, 3rem);
+    padding-block: clamp(1.5rem, 4svh, 3rem);
+  }
+
+  /* 章首：标题在左，下载在右，顶端对齐 */
+  .hero-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    column-gap: clamp(2rem, 6vw, 5rem);
+    row-gap: 1.5rem;
+    align-items: start;
   }
 
   .hero-title {
-    font-family: var(--font-sans);
-    font-size: clamp(2.25rem, min(4.4vw, 8svh), 4.25rem);
+    font-size: clamp(1.75rem, 3.2vw, 2.375rem);
     font-weight: 600;
-    line-height: 1.08;
+    line-height: 1.2;
     letter-spacing: -0.02em;
     text-wrap: balance;
     /* 中日文标题在文案里用换行符指定断点，避免把一个词拆到两行 */
     white-space: pre-line;
   }
 
-  @media (min-width: 1024px) {
-    .hero-title:is(:lang(en), :lang(de), :lang(fr), :lang(es), :lang(vi)) {
-      font-size: clamp(2rem, min(3.2vw, 5.9svh), 4.25rem);
+  .hero-heading {
+    position: relative;
+    /* 给右上角的暂停按钮留位，长标题不会压到它 */
+    padding-inline-end: 2.75rem;
+  }
+
+  /* 完整标题平时只给读屏，减少动态效果时换它显示 */
+  .hero-title-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  /* 三个词叠在同一格，宽度取最长的，轮换时版面不动 */
+  .hero-title-words {
+    --title-cycle: 6s;
+    display: inline-grid;
+    color: var(--accent-strong);
+    white-space: nowrap;
+  }
+
+  .hero-title-words > span {
+    grid-area: 1 / 1;
+    opacity: 0;
+    animation: title-word var(--title-cycle) var(--ease-out) 2;
+    animation-delay: calc(var(--title-cycle) / 3 * var(--i) - var(--dur-enter));
+  }
+
+  /* 第一个词打头，也由它收尾：第三圈刚浮现就停住 */
+  .hero-title-words > span:first-child {
+    opacity: 1;
+    animation-iteration-count: 2.2;
+    animation-fill-mode: forwards;
+  }
+
+  .hero-heading:hover .hero-title-words > span,
+  .hero-heading[data-paused] .hero-title-words > span {
+    animation-play-state: paused;
+  }
+
+  @keyframes title-word {
+    0%,
+    100% {
+      opacity: 0;
+      transform: translateY(0.24em);
+    }
+    4%,
+    30% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    34%,
+    99% {
+      opacity: 0;
+      transform: translateY(-0.24em);
     }
   }
 
-  .provider-rail {
-    position: relative;
-    padding-block: clamp(0.875rem, 2.5svh, 1.375rem);
+  /* 平时收着，指到标题、键盘聚焦或已暂停时出现；触屏没有悬停，常显 */
+  .hero-title-pause {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    color: var(--ink-3);
+    opacity: 0;
+  }
+
+  .hero-heading:hover .hero-title-pause,
+  .hero-heading[data-paused] .hero-title-pause,
+  .hero-title-pause:focus-visible {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    .hero-title-pause {
+      opacity: 1;
+    }
+  }
+
+  .site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    padding-block: 1.25rem;
+    color: var(--ink-2);
+    font-size: 0.8125rem;
   }
 
   .provider-list {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    column-gap: clamp(1.25rem, 3.5vw, 3rem);
-    row-gap: 0.625rem;
+    gap: 0.5rem 1.25rem;
   }
 
   .provider-logo {
     display: flex;
     align-items: center;
-    gap: 0.625rem;
-    color: var(--ink-2);
-    font-size: clamp(0.9375rem, 1.4vw, 1.125rem);
-    font-weight: 600;
+    gap: 0.375rem;
+    font-weight: 500;
     white-space: nowrap;
   }
 
   .provider-mark {
-    inline-size: 1.2em;
-    block-size: 1.2em;
+    inline-size: 1.15em;
+    block-size: 1.15em;
     flex: none;
     background: currentColor;
     mask-size: contain;
@@ -612,10 +710,29 @@
     mask-position: center;
   }
 
-  /* —— 首屏进场：加载时只演一次，标题 → 导读 → 下载区 → 演示面板依次浮上来 ——
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-inline-start: auto;
+  }
+
+  .footer-links a {
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  .footer-links a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--coffee);
+    text-underline-offset: 0.25em;
+  }
+
+  /* —— 首屏进场：加载时只演一次，标题与导读 → 下载区 → 演示面板依次浮上来 ——
      位移类只动 opacity / transform，不占位、不改尺寸，首屏不跳；`backwards` 让结束后不留下 transform。
      预渲染的 HTML 一上屏就开始，hydrate 不会重播。 */
-  .hero-copy > *,
+  .hero-copy,
+  .hero-action,
   .hero-demo {
     animation: rise-in var(--dur-enter) var(--ease-enter) backwards;
     /* 错开的序号 --enter-i 由组件写在元素上（Hero.tsx、DownloadButton.tsx），这里只乘间隔 */
@@ -658,15 +775,15 @@
   .download-offer {
     text-wrap: pretty;
     max-width: 30rem;
-    margin-top: 0.5rem;
+    margin-top: 0.75rem;
     color: var(--ink-2);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
   }
 
   .download-requirement {
-    margin-top: 0.25rem;
+    margin-top: 0.125rem;
     color: var(--ink-3);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
   }
 
   /* 下载前后两种状态叠在同一格，影子只占高度不显示（见 DownloadPanel） */
@@ -690,10 +807,10 @@
 
   .download-next {
     max-width: 30rem;
-    margin-top: 0.875rem;
+    margin-top: 0.75rem;
     color: var(--ink-2);
-    font-size: 0.875rem;
-    line-height: 1.55;
+    font-size: 0.8125rem;
+    line-height: 1.5;
   }
 
   .download-next-title {
@@ -710,9 +827,9 @@
   }
 
   .download-fallback {
-    margin-top: 0.375rem;
+    margin-top: 0.25rem;
     color: var(--ink-3);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
   }
 
   .download-live .download-next-title,
@@ -722,115 +839,125 @@
     animation-delay: calc(var(--enter-i, 0) * var(--stagger));
   }
 
-  /* —— 定价与条款：普通长页，标题、正文左对齐 —— */
-  .footer-links {
-    display: flex;
-    gap: 1.25rem;
-    margin-top: 0.625rem;
-    color: var(--ink-2);
-    font-size: 0.8125rem;
-  }
-
+  /* —— 定价、条款与隐私政策 —— */
   .text-page {
-    padding-block: 7rem 4rem;
+    padding-block: 6.5rem 3rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .page-title {
-    font-size: clamp(2rem, 4vw, 3rem);
+    font-size: 1.75rem;
     font-weight: 600;
-    line-height: 1.15;
+    line-height: 1.25;
   }
 
   .page-meta {
-    margin-top: 0.5rem;
-    color: var(--ink-2);
-    font-size: 0.875rem;
-    text-wrap: pretty;
-  }
-
-  .text-page section > h2 {
-    font-size: 1.1875rem;
-    font-weight: 600;
-  }
-
-  .text-page > section {
-    max-width: 44rem;
-    margin-top: 2rem;
-  }
-
-  .text-page > section > p {
-    margin-top: 0.5rem;
-    color: var(--ink-2);
-    text-wrap: pretty;
-  }
-
-  /* 对照本的左右两页，中间一道装订线；窄屏上下排 */
-  .price-spread {
-    display: grid;
-    margin-top: 2.5rem;
-  }
-
-  .price-spread > section + section {
-    margin-top: 2rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--rule-strong);
-  }
-
-  .price-amount {
-    margin-top: 0.5rem;
-    font-size: 3rem;
-    font-weight: 600;
-    line-height: 1.1;
-  }
-
-  .price-spread ul {
-    margin-block: 1.25rem;
-    padding-inline-start: 1.25rem;
-    list-style: disc;
-    color: var(--ink-2);
-  }
-
-  .price-spread li + li {
     margin-top: 0.375rem;
-  }
-
-  @media (min-width: 768px) {
-    .price-spread {
-      grid-template-columns: 1fr 1fr;
-    }
-
-    .price-spread > section:first-child {
-      padding-inline-end: 3rem;
-    }
-
-    .price-spread > section + section {
-      margin-top: 0;
-      padding-top: 0;
-      padding-inline-start: 3rem;
-      border-top: 0;
-      border-inline-start: 1px solid var(--rule-strong);
-    }
-  }
-
-  /* 可选的支持者许可：下载区下面一行小字，和系统要求同一档，不和下载按钮抢 */
-  .support-line {
-    max-width: 30rem;
-    margin-top: 0.5rem;
     color: var(--ink-3);
     font-size: 0.8125rem;
     text-wrap: pretty;
   }
 
-  .support-line > * + * {
+  .text-page section > h2 {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  /* 长文像书的边注：小标题在左，正文在右，一条细线分节 */
+  .text-page > section {
+    display: grid;
+    gap: 0.375rem 2rem;
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .page-meta + section {
+    margin-top: 2rem;
+  }
+
+  .text-page > section > p {
+    max-width: 44rem;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    line-height: 1.7;
+    text-wrap: pretty;
+  }
+
+  /* 定价与首页演示同一本书：左页免费，右页支持者许可，中间一道装订线 */
+  .price-spread {
+    display: grid;
+    margin-top: 1.5rem;
+  }
+
+  .price-spread > section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.75rem clamp(1.25rem, 4vw, 2.5rem);
+  }
+
+  .price-spread > section + section {
+    border-top: 1px solid var(--rule-strong);
+  }
+
+  .price-amount {
+    margin-top: 0.25rem;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .price-spread ul {
+    margin-top: 1.25rem;
+    padding-inline-start: 1.125rem;
+    list-style: disc;
+    color: var(--ink-2);
+    font-size: 0.875rem;
+  }
+
+  .price-spread li::marker {
+    color: var(--coffee);
+  }
+
+  .price-spread li + li {
     margin-top: 0.25rem;
   }
 
-  .support-line .inline-link {
-    cursor: pointer;
+  .price-spread .support-line {
+    margin-block: 1.5rem 0.25rem;
   }
 
-  .support-line .inline-link:disabled {
-    cursor: progress;
+  @media (min-width: 768px) {
+    .text-page > section {
+      grid-template-columns: 12rem minmax(0, 1fr);
+    }
+
+    .price-spread {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .price-spread > section + section {
+      border-top: 0;
+      border-inline-start: 1px solid var(--rule-strong);
+    }
+  }
+
+  /* 支持者许可：定价页的购买按钮，或付完款跳回首页后的领取状态；没有内容时不占地方 */
+  .support-line {
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    text-wrap: pretty;
+  }
+
+  .hero > .support-line:empty {
+    position: absolute;
+  }
+
+  .support-line > * + * {
+    margin-top: 0.25rem;
   }
 
   .license-key {
@@ -870,18 +997,14 @@
     text-wrap: pretty;
   }
 
-  /* 首屏内部的纵向节奏随视口高度收放，矮屏也能一屏放下 */
-  .hero-gap {
-    margin-top: clamp(0.75rem, 1.6svh, 1.25rem);
-  }
-
-  .hero-gap-lg {
-    margin-top: clamp(1.25rem, 3.2svh, 2.25rem);
-  }
-
   /* —— 演示面板：暖白内页 + 内嵌咖啡书脊线 + 深咖当前态 —— */
   .hero-demo {
     container: hero-demo / inline-size;
+  }
+
+  .hero-demo,
+  .price-spread {
+    position: relative;
     border: 1px solid var(--rule-strong);
     border-radius: 12px;
     background: var(--paper-elevated);
@@ -890,9 +1013,12 @@
   }
 
   /* 用内嵌顶条替代圆角上的粗 border-top，避免 12px 圆角拐角出现斜切挤角 */
-  .hero-demo::before {
+  .hero-demo::before,
+  .price-spread::before {
     content: '';
-    display: block;
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 auto;
     height: 3px;
     background: var(--coffee);
   }
@@ -900,15 +1026,52 @@
   /* 四个场景叠在同一格：舞台高度 = 最高的场景，切换模式时页面高度不变 */
   .demo-stage {
     display: grid;
-    padding: clamp(1.25rem, 4svh, 2.5rem) clamp(1.25rem, 3vw, 2.5rem);
+    min-height: clamp(11rem, 34svh, 17rem);
   }
 
+  /* 摊开的一对书页：左页原文，中缝一道装订线压着快捷键，右页译文 */
   .demo-scene {
     grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .demo-page {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     justify-content: center;
-    gap: 1rem;
+    gap: 0.75rem;
+    padding: 1.5rem clamp(1rem, 3vw, 2rem);
+  }
+
+  .demo-spine {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 5rem;
+  }
+
+  .demo-spine::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 50%;
+    border-inline-start: 1px solid var(--rule-strong);
+  }
+
+  .demo-keys {
+    position: relative;
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.5rem 0;
+    background: var(--paper-elevated);
+  }
+
+  .demo-keys .keycap {
+    border-color: var(--accent);
+    border-bottom-color: var(--accent-strong);
+    color: var(--accent-strong);
   }
 
   .demo-scene:not([data-active]) {
@@ -929,27 +1092,18 @@
 
   .source-text {
     text-wrap: pretty;
-    font-family: var(--font-sans);
-    font-size: 1.1875rem;
+    font-size: 1rem;
     line-height: 1.7;
     color: var(--ink-2);
   }
 
   .translation-text {
-    font-family: var(--font-serif);
-    font-size: 1.3125rem;
-    line-height: 1.75;
+    font-size: 1.1875rem;
+    line-height: 1.5;
     color: var(--ink);
   }
 
-  .hero-demo .translation-text {
-    font-size: clamp(1.1875rem, 2.8svh, 1.5rem);
-    line-height: 1.5;
-  }
-
   .demo-popover {
-    position: relative;
-    align-self: flex-start;
     padding: 0.75rem 1rem;
     border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule-strong));
     border-radius: 8px;
@@ -957,63 +1111,27 @@
     box-shadow: var(--shadow-popover);
   }
 
-  /* 浮窗指向选区的小尖角 */
-  .demo-popover::before {
-    content: '';
-    position: absolute;
-    top: -6px;
-    left: 1.5rem;
-    width: 10px;
-    height: 10px;
-    border-top: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule-strong));
-    border-left: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule-strong));
-    background: var(--paper-elevated);
-    transform: rotate(45deg);
-  }
-
   /* 截图模式：咖啡色虚线框选，框住的是「图片里的字」 */
   .demo-shot {
-    align-self: flex-start;
+    display: inline-block;
     padding: 0.5rem 0.875rem;
     border: 1.5px dashed var(--accent);
     border-radius: 4px;
     background: var(--accent-soft);
   }
 
-  /* 闪电替换：同一个输入框里，原文划掉留作对照，译文写在下面 */
-  .demo-field-replace {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-  }
-
-  /* 划掉的原文是这个场景的信息量：靠删除线表达「换掉了」，不靠降低对比（深色下 ink-3 不到 4.5:1） */
+  /* 闪电替换：左页的草稿划掉，靠删除线表达「换掉了」，不靠降低对比（深色下 ink-3 不到 4.5:1） */
   .demo-replaced {
-    color: var(--ink-2);
-    font-size: 0.9375rem;
-    line-height: 1.5;
     text-decoration: line-through;
     text-decoration-color: var(--coffee);
   }
 
-  .demo-note {
-    text-wrap: pretty;
-    color: var(--ink-3);
-    font-size: 0.8125rem;
-    line-height: 1.5;
-  }
-
   .demo-field {
+    width: 100%;
     padding: 0.625rem 0.875rem;
     border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--rule-strong));
     border-radius: var(--radius-control);
     background: color-mix(in srgb, var(--accent-soft) 35%, var(--paper-elevated));
-  }
-
-  .demo-speak {
-    display: flex;
-    align-items: center;
-    gap: 0.875rem;
   }
 
   .demo-wave {
@@ -1045,8 +1163,7 @@
     }
   }
 
-  /* —— 书签式选项卡：在面板顶部一行排开，名称 + 小键帽；当前一页是白页、压住下边线和舞台连成一体 —— */
-  /* 每个选项卡两行：上面名称、下面键位（像书页侧边的索引签），宽度按内容分配，四项等高 */
+  /* —— 书签式选项卡：在面板顶部一行排开，当前一页是白页、压住下边线和舞台连成一体 —— */
   .demo-tabs {
     display: flex;
     border-bottom: 1px solid var(--rule);
@@ -1055,16 +1172,11 @@
 
   .demo-tabs [role='tab'] {
     position: relative;
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 0.375rem;
-    padding: 0.75rem clamp(0.75rem, 1.4vw, 1rem);
-    text-align: start;
-    font-size: 0.875rem;
+    padding: 0.75rem 0.5rem 0.625rem;
+    overflow-wrap: break-word;
+    font-size: 0.8125rem;
     font-weight: 500;
     color: var(--ink-3);
     transition:
@@ -1088,44 +1200,10 @@
   .demo-tabs [role='tab'][aria-selected='true'] {
     z-index: 1;
     margin-bottom: -1px;
-    padding-bottom: calc(0.75rem + 1px);
+    padding-bottom: calc(0.625rem + 1px);
     background: var(--paper-elevated);
     color: var(--ink);
     font-weight: 600;
-  }
-
-  .demo-tabs [aria-selected='true'] .keycap {
-    border-color: var(--accent);
-    border-bottom-color: var(--accent-strong);
-    color: var(--accent-strong);
-  }
-
-  .demo-tab-name {
-    overflow-wrap: break-word;
-    hyphens: auto;
-  }
-
-  .keycap-xs {
-    height: 1.375rem;
-    min-width: 1.375rem;
-    padding-inline: 0.3125rem;
-    font-size: 0.6875rem;
-    border-bottom-width: 1.5px;
-    border-radius: 4px;
-  }
-
-  .demo-keys {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-  }
-
-  .demo-hint {
-    padding: 0.5rem clamp(0.75rem, 1.6vw, 1.25rem);
-    border-top: 1px solid var(--rule);
-    background: var(--paper-2);
-    font-size: 0.75rem;
-    color: var(--ink-3);
   }
 
   .selection {
@@ -1193,69 +1271,77 @@
     word-break: auto-phrase;
   }
 
-  /* 演示面板较窄（含 640–1023px、手机以及 200% 字体缩放）时改为 2×2 网格，避免长标签截断或挤压 */
+  /* Mac 半屏：收紧纵向间距与舞台高度，仍放在一屏里 */
+  @media (max-width: 1023px) {
+    .hero {
+      gap: 1.25rem;
+      padding-block: 1rem;
+    }
+    .demo-stage {
+      min-height: 9.5rem;
+    }
+  }
+
+  /* 窄窗口：章首先改单栏；再窄到 639px，书页改上下排、中缝横过来 */
+  @media (max-width: 859px) {
+    .hero-head {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    /* 单栏时不预留下载后步骤的隐形占位高度 */
+    .download-ghost {
+      display: none;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .demo-scene {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 1fr auto 1fr;
+    }
+    .demo-page {
+      padding: 1.25rem 1rem;
+    }
+    .demo-spine {
+      width: auto;
+      height: 2.5rem;
+    }
+    .demo-spine::before {
+      inset: 50% 0 auto;
+      border-inline-start: 0;
+      border-top: 1px solid var(--rule-strong);
+    }
+    .demo-keys {
+      padding: 0 0.5rem;
+    }
+  }
+
+  /* 最窄的手机：给页眉的定价链接腾地方，四个入口都留在屏内 */
+  @media (max-width: 359px) {
+    .site-nav .nav-link {
+      padding-inline: 0.125rem;
+    }
+    /* 只在视觉上收起，读屏仍读得到链接名 */
+    .nav-brand span {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+  }
+
+  /* 面板很窄（手机、200% 字体缩放）时选项卡 2×2，避免长标签挤压 */
   @container hero-demo (max-width: 30rem) {
     .demo-tabs {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .demo-tabs [role='tab'] {
-      padding: 0.625rem 0.75rem;
+    .demo-tabs [role='tab']:nth-child(odd) {
       border-inline-start: none;
-    }
-    .demo-tabs [role='tab']:nth-child(2n) {
-      border-inline-start: 1px solid var(--rule);
     }
     .demo-tabs [role='tab']:nth-child(-n + 2) {
       border-bottom: 1px solid var(--rule);
     }
     .demo-tabs [role='tab'][aria-selected='true'] {
       margin-bottom: 0;
-      padding-bottom: 0.625rem;
       box-shadow: inset 0 -2px 0 0 var(--accent);
-    }
-  }
-
-  /* 平板与 Mac 半屏（640–1023px）：仍是左右两栏；选项卡改 2×2 网格且只留名称（键位在底部提示里） */
-  @media (max-width: 1023px) {
-    .hero {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-      gap: clamp(1.5rem, 3vw, 2.5rem);
-    }
-    .hero-title {
-      font-size: clamp(1.875rem, 4.2vw, 2.5rem);
-    }
-    .demo-stage {
-      padding: 1.25rem;
-    }
-    .hero-demo .translation-text {
-      font-size: 1.125rem;
-      line-height: 1.5;
-    }
-    .demo-tabs {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .demo-tabs .demo-keys {
-      display: none;
-    }
-    .demo-tabs [role='tab'] {
-      padding: 0.625rem 0.75rem;
-      border-inline-start: none;
-    }
-    .demo-tabs [role='tab']:nth-child(2n) {
-      border-inline-start: 1px solid var(--rule);
-    }
-    .demo-tabs [role='tab']:nth-child(-n + 2) {
-      border-bottom: 1px solid var(--rule);
-    }
-    .demo-tabs [role='tab'][aria-selected='true'] {
-      margin-bottom: 0;
-      padding-bottom: 0.625rem;
-      box-shadow: inset 0 -2px 0 0 var(--accent);
-    }
-    .provider-list {
-      justify-content: center;
     }
   }
 
@@ -1263,66 +1349,15 @@
     .container-page {
       padding-inline: 1.25rem;
     }
-    .demo-tabs [role='tab'] {
-      padding: 0.625rem 0.625rem;
-      font-size: 0.8125rem;
-    }
-    .demo-tabs [role='tab'][aria-selected='true'] {
-      padding-bottom: 0.625rem;
-    }
-    .demo-stage {
-      padding: 1rem;
-    }
-    .demo-scene {
-      gap: 0.75rem;
-    }
-    /* 窄窗口里演示按正文尺寸显示：四个场景叠放、舞台按最长的一个撑高，字号收一档长译文也能留在首屏 */
-    .hero-demo .source-text {
-      font-size: 0.9375rem;
-      line-height: 1.55;
-    }
-    .hero-demo .translation-text {
-      font-size: 1.0625rem;
-      line-height: 1.45;
-    }
-    .hero-demo .demo-replaced {
-      font-size: 0.875rem;
-    }
-    .demo-popover,
-    .demo-field {
-      padding: 0.5rem 0.75rem;
-    }
-    /* 窄窗口单栏 */
-    .hero {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .hero-title {
-      font-size: clamp(1.875rem, 8.5vw, 2.25rem);
-    }
-    .hero .lead {
-      font-size: 1rem;
-    }
-    /* 窄窗口纵向空间紧：首屏上下留白与下载区间距按定值收紧，各语言都要留在一屏里 */
-    .hero {
-      gap: 1.25rem;
-      padding-block: 0.75rem;
-    }
-    .hero-gap-lg {
-      margin-top: 1.25rem;
-    }
-    /* 日文 / 英文的下载按钮在窄屏放不下一行：允许折行，不被容器裁掉 */
+    /* 日文 / 德文的按钮在窄屏放不下一行：允许折行，不被容器裁掉 */
     .btn-solid {
       max-width: 100%;
       height: auto;
-      min-height: 3.5rem;
-      padding: 0.5rem 1.25rem;
+      min-height: 2.875rem;
+      padding-block: 0.375rem;
       flex-wrap: wrap;
       white-space: normal;
       text-align: center;
-    }
-    /* 非触屏窄窗口同样纵向紧凑，不预留下载后步骤的隐形占位高度 */
-    .download-ghost {
-      display: none;
     }
   }
 
@@ -1342,23 +1377,8 @@
     .nav-brand svg {
       box-shadow: none;
     }
-    .hero {
+    .hero-head {
       grid-template-columns: minmax(0, 1fr);
-      gap: 2.5rem;
-      padding-block: 1.5rem;
-    }
-    .hero-title {
-      font-size: clamp(2rem, 9.5vw, 2.5rem);
-      line-height: 1.12;
-    }
-    .hero .lead {
-      font-size: 1.0625rem;
-    }
-    .hero-gap {
-      margin-top: 1rem;
-    }
-    .hero-gap-lg {
-      margin-top: 2rem;
     }
     .download-copy-link {
       display: inline-flex;
@@ -1367,9 +1387,6 @@
       border-color: var(--rule-strong);
       background: var(--paper-elevated);
       color: var(--ink);
-    }
-    .demo-hint[data-page-try] {
-      display: none;
     }
     /* 手机上不预留：英文、日文的「接下来」两步更高，预留会让下载前的页面也要滚动；手指点完就抬起，没有被挪走的指针 */
     .download-ghost {
@@ -1410,6 +1427,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* 标题不轮换：显示完整的静态标题，暂停按钮也不需要 */
+  .hero-title-full {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .hero-title-cycle,
+  .hero-title-pause {
+    display: none;
+  }
   /* 按钮去掉位移与厚边收窄，保留颜色反馈；这里在 @layer 之外，优先于组件层，无需 !important */
   .btn-solid,
   .btn-ghost {

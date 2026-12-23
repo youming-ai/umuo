@@ -10,7 +10,7 @@ import { readPage, useLocale } from './lib/router'
 import { applySeo } from './lib/seo'
 import { useTheme } from './lib/theme'
 
-/** 首页一屏，另有定价、条款与隐私政策三页；页眉与页脚共用，垫在全屏字符网格上。 */
+/** 首页一屏，另有定价、条款与隐私政策三页；页眉与页脚共用，字符网格只垫在首页。 */
 export function App() {
   const locale = useLocale()
   const page = readPage()
@@ -23,14 +23,20 @@ export function App() {
 
   return (
     <div id="top" className="landing bg-background text-text-primary">
-      <LanguageGrid />
+      {page === 'home' ? <LanguageGrid /> : null}
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:text-text-primary"
       >
         {content.nav.skipToContent}
       </a>
-      <Nav labels={content.nav} locale={locale} theme={theme} onToggleTheme={toggleTheme} />
+      <Nav
+        labels={content.nav}
+        pricing={content.pages.pricing.title}
+        locale={locale}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+      />
       <main id="main">
         {page === 'pricing' ? (
           <PricingPage content={content} locale={locale} />
@@ -40,7 +46,7 @@ export function App() {
           <Hero content={content} locale={locale} />
         )}
       </main>
-      <Footer content={content} locale={locale} />
+      <Footer content={content} locale={locale} providers={page === 'home'} />
     </div>
   )
 }

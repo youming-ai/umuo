@@ -22,7 +22,6 @@ export function PricingPage({ content, locale }: { content: SiteContent; locale:
   return (
     <article className="text-page container-page">
       <h1 className="page-title">{pricing.title}</h1>
-      <p className="lead hero-gap">{pricing.lead}</p>
       <div className="price-spread">
         <section>
           <Plan plan={pricing.free} />

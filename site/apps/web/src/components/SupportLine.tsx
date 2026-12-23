@@ -44,17 +44,11 @@ function takeClaim(): string | null {
   return fromUrl
 }
 
-/** 文案里 `[ ]` 标出的那段 */
-function split(text: string) {
-  const [head = '', label = '', tail = ''] = text.split(/\[(.+?)\]/)
-  return { head, label, tail }
-}
-
 /**
- * 下载区下面的一行：「喜欢 umuo？[支持一下]」。功能不锁，只是可选的 US$9 支持者许可。
+ * 可选的 US$9 支持者许可，功能不锁。定价页给 `buyLabel`，显示购买按钮；首页不给，平时什么都不显示，只在付完款跳回时接手领取。
  *
- * 点了向 Worker 要 Waffo 收银台链接（`POST /api/checkout`）再跳过去；付完 Waffo 跳回 `/<locale>?claim=…`，
- * 这一行就地换成领取状态：轮询 `/api/license/claim`，拿到密钥后显示并可复制。
+ * 点购买向 Worker 要 Waffo 收银台链接（`POST /api/checkout`）再跳过去；付完 Waffo 跳回 `/<locale>?claim=…`，
+ * 首页就地显示领取状态：轮询 `/api/license/claim`，拿到密钥后显示并可复制。
  * 领取码是拿密钥的凭证：读到就从地址栏抹掉，只存在本标签页。渲染期不读 window（预渲染要能 hydrate）。
  */
 export function SupportLine({
@@ -64,7 +58,7 @@ export function SupportLine({
 }: {
   support: SupportContent
   locale: Locale
-  /** 定价页：给了就用实心购买按钮代替首页那行小字 */
+  /** 购买按钮的文字（定价页）；不给就只负责领取（首页） */
   buyLabel?: string
 }) {
   const [state, setState] = useState<State>({ kind: 'idle' })
@@ -137,7 +131,6 @@ export function SupportLine({
     }
   }
 
-  const { head, label, tail } = split(support.offer)
   const message =
     state.kind === 'opening'
       ? support.opening
@@ -168,23 +161,19 @@ export function SupportLine({
         </>
       ) : state.kind === 'pending' || state.kind === 'failed' ? (
         <p>{message}</p>
-      ) : (
+      ) : buyLabel ? (
         <>
-          <p>
-            {buyLabel ? null : head}
-            <button
-              type="button"
-              className={buyLabel ? 'btn-solid' : 'inline-link'}
-              disabled={state.kind === 'opening'}
-              onClick={() => void buy()}
-            >
-              {buyLabel ?? label}
-            </button>
-            {buyLabel ? null : tail}
-          </p>
+          <button
+            type="button"
+            className="btn-solid"
+            disabled={state.kind === 'opening'}
+            onClick={() => void buy()}
+          >
+            {buyLabel}
+          </button>
           {message ? <p>{message}</p> : null}
         </>
-      )}
+      ) : null}
     </div>
   )
 }

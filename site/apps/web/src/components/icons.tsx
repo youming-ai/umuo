@@ -27,6 +27,10 @@ function Svg({ children, className }: { children: ReactNode; className?: string 
   )
 }
 
+export function PauseIcon({ paused }: { paused: boolean }) {
+  return <Svg>{paused ? <path d="M8 5.5v13l10-6.5z" /> : <path d="M9 6v12M15 6v12" />}</Svg>
+}
+
 /**
  * logo：从水里探出头的小水獭（蓝底），两只爪子搭在水面上。满底色的彩色图标，不随主题变色；
  * 与 public/favicon.svg 是同一张图，改一处要同步另一处。

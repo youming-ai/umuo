@@ -30,9 +30,9 @@ export interface NavContent {
 
 /** 首屏下载区：umuo 只做 macOS，只有这一个平台 */
 export interface PlatformCard {
-  /** 下载按钮正下方的一句：免费开源、自带 Key、无账号与数据直连说明。`[ ]` 里的词链到源码仓库 */
+  /** 下载按钮正下方的一句：免费开源、自带 Key。`[ ]` 里的词链到源码仓库 */
   offer: string
-  /** 系统要求与公证状态，显示在下载区并在点击下载后保持可见 */
+  /** 系统要求，显示在下载区并在点击下载后保持可见 */
   requirement: string
   actionLabel: string
   /** 下载按钮里的状态标签，例如「预览版」 */
@@ -57,10 +57,6 @@ export interface DemoMode {
   name: string
   /** 触发键位，键帽逐个渲染 */
   keys: string[]
-  /** 结果下方的一行补充，例如闪电替换的安全边界 */
-  note?: string
-  /** 演示底部的提示：怎样在这个页面上亲手试（触屏设备上隐藏） */
-  hint: string
   /** 原文 / 草稿 / 口述 */
   before: string
   beforeLang: string
@@ -74,8 +70,6 @@ export interface DemoMode {
  * 付完款 Waffo 跳回首页 `?claim=…`，就地轮询领取密钥（见 components/SupportLine.tsx）。
  */
 export interface SupportContent {
-  /** 下载区下面的一行小字；`[ ]` 里的词是购买按钮 */
-  offer: string
   /** 正在打开收银台 */
   opening: string
   /** 收银台暂未开放（Worker 回 503） */
@@ -96,7 +90,12 @@ export interface SupportContent {
 }
 
 export interface HeroContent {
+  /** 完整标题：读屏读这一句，减少动态效果时也显示这一句 */
   title: string
+  /** 标题的动态写法：`words` 在原位轮流出现，最后停在第一个 */
+  titleCycle: { before?: string; words: [string, string, string]; after?: string }
+  /** 标题暂停按钮的可读名称（切换按钮，按下即暂停） */
+  pauseTitle: string
   subtitle: string
   providers: string
   support: SupportContent
@@ -120,7 +119,6 @@ export interface PricePlan {
 export interface PricingContent {
   title: string
   description: string
-  lead: string
   free: PricePlan
   supporter: PricePlan
   buy: string
