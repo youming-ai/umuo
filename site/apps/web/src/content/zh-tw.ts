@@ -24,7 +24,6 @@ export const zhTw: SiteContent = {
     pauseTitle: '暫停標題動畫',
     subtitle: '在任意 App 裡按下快速鍵，原文就地換成譯文。選字、截圖、語音也能譯。',
     providers: '支援的模型供應商',
-    pauseProviders: '暫停供應商捲動',
     support: {
       opening: '正在開啟收銀台…',
       unavailable: '付款暫未開放，請稍後再來。',

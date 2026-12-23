@@ -25,7 +25,6 @@ export const vi: SiteContent = {
     subtitle:
       'Trong mọi ứng dụng, một phím tắt biến văn bản của bạn thành bản dịch. Cả văn bản đã chọn, ảnh chụp và giọng nói.',
     providers: 'Các nhà cung cấp mô hình được hỗ trợ',
-    pauseProviders: 'Tạm dừng cuộn danh sách nhà cung cấp',
     support: {
       opening: 'Đang mở trang thanh toán…',
       unavailable: 'Thanh toán chưa mở. Vui lòng quay lại sau.',
