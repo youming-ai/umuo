@@ -11,14 +11,30 @@
 
 | 绑定 | 资源 | 用途 |
 | --- | --- | --- |
-| `ASSETS` | Vite 生成的静态资源 | 五语言预渲染页面 |
+| `ASSETS` | Vite 生成的静态资源 | 九种语言预渲染页面 |
 | `VERSION_METADATA` | 版本元数据 | Void 就绪探针 |
+| `LICENSES` | KV `umuo-licenses` | 支持者许可、领取码、webhook 去重与限流 |
 
-Worker 没有 KV / R2 绑定：上线通知表单与 `/api/notify` 已删除（原 KV `umuo-notify`），
-客户端安装包改由 GitHub Releases 提供（原 R2 桶 `umuo-releases` 已删除）。`scripts/check-void-build.ts` 核对构建输出里只有上面这些绑定。
+没有 R2 绑定；上线通知表单与 `/api/notify` 已删除（原 KV `umuo-notify`），
+客户端安装包改由 GitHub Releases 提供（原 R2 桶 `umuo-releases` 已删除）。`scripts/check-void-build.ts` 核对构建输出里只有上面这些绑定加 `void.config.ts` 的 vars。
 
-umuo 免费开源，Worker 没有收费接口，也不需要任何 secret 或变量。`nodejs_compat` 仍要保留：
-Void 运行时用到 `node:async_hooks`。
+## 支持者许可（可选，US$9）
+
+功能不锁；接口与规则见 `worker/src/billing.ts`：`POST /api/checkout`、`POST /api/waffo/webhook`、
+`GET /api/license/claim`、`POST /api/license/activate`。配置：
+
+| 名称 | 位置 | 说明 |
+| --- | --- | --- |
+| `WAFFO_PRIVATE_KEY` | 远端 secret | Waffo 商户 RSA 私钥（PEM），不进仓库与构建输出 |
+| `WAFFO_ENV` | `void.config.ts` vars | `prod` 或 `test` |
+| `WAFFO_MERCHANT_ID`、`WAFFO_STORE_ID` | 远端 secret（仓库公开，不写进来） | Waffo 商户与店铺 ID |
+| `WAFFO_PRODUCT_LICENSE` | 远端 secret | 支持者许可商品（US$9 一次性）ID |
+
+缺任何一项，结账与 webhook 回 503，领取与激活照常（只依赖 KV）。Waffo 后台的 webhook 地址填
+`https://umuo.app/api/waffo/webhook`，订阅 `order.completed` 与 `refund.succeeded`。
+`cf` 部署从**最新上传**继承 secret：部署前确认最新上传带有上面四个 secret，否则用 `--secrets-file` 显式带上（见 VOID-MIGRATION.md）。
+
+`nodejs_compat` 要保留：Void 运行时用到 `node:async_hooks`，Waffo SDK 用到 `node:crypto`。
 
 变更正式资源或路由前检查配置并运行 `scripts/void-config.test.ts`。
 
@@ -48,7 +64,7 @@ bun run build
 bun run deploy
 ```
 
-Worker 没有 secret，部署前不需要核对 secret；Workers Builds 与回滚按 [迁移手册](VOID-MIGRATION.md) 执行。
+部署前核对 `WAFFO_PRIVATE_KEY` 仍在最新上传里（见上文）；Workers Builds 与回滚按 [迁移手册](VOID-MIGRATION.md) 执行。
 正式配置显式关闭 `workers_dev` 和 `preview_urls`；不要为通过就绪检查擅自打开生产公开入口。
 改域名、绑定或 Workers Builds 设置前后，核对域名、绑定与活动版本。
 

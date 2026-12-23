@@ -2,7 +2,7 @@
  * 用 cf 部署 Void 的 Vite 构建产物：先 `bun run build`，再
  *   bun scripts/cf-deploy.ts [--dry-run]
  *
- * 其余参数原样交给 `cf deploy --prebuilt`。Worker 没有任何 secret 或变量。
+ * 其余参数原样交给 `cf deploy --prebuilt`。Waffo 的 secret 从最新上传继承（见 docs/DEPLOY.md）。
  */
 import { join } from 'node:path'
 import { verifyCfBuildOutput } from './check-void-build'

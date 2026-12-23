@@ -5,9 +5,10 @@ import {
   useId,
   useState,
 } from 'react'
-import type { DemoMode, DemoModeId, SiteContent } from '../content/types'
+import type { DemoMode, DemoModeId, Locale, SiteContent } from '../content/types'
 import { enterIndex } from '../lib/motion'
 import { DownloadPanel } from './DownloadButton'
+import { SupportLine } from './SupportLine'
 
 /**
  * 首页唯一的一屏：左边是标题与下载，右边是可以亲手试的演示。
@@ -16,7 +17,7 @@ import { DownloadPanel } from './DownloadButton'
  * 切换时译文重新逐字流出（由访客触发的动效），首次加载时流一次。
  * 手机（触屏）上单栏排列：文字与下载在上，演示在下，可以滚动；桌面与手机共用一份预渲染 HTML。
  */
-export function Hero({ content }: { content: SiteContent }) {
+export function Hero({ content, locale }: { content: SiteContent; locale: Locale }) {
   const { hero } = content
   const headingId = useId()
 
@@ -32,6 +33,7 @@ export function Hero({ content }: { content: SiteContent }) {
           </p>
           <div className="hero-gap-lg" style={enterIndex(2)}>
             <DownloadPanel platform={hero.platform} />
+            <SupportLine support={hero.support} locale={locale} />
           </div>
         </div>
         <HeroDemo demo={hero.demo} />

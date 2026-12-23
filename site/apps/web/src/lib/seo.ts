@@ -1,5 +1,5 @@
-import { HTML_LANG, LOCALES, SITE_URL } from '../config'
-import { getSeo } from '../content'
+import { HTML_LANG, LOCALES, type Page, pagePath, SITE_URL } from '../config'
+import { getContent } from '../content'
 import type { Locale } from '../content/types'
 
 /**
@@ -8,16 +8,24 @@ import type { Locale } from '../content/types'
  * 运行时切换语言后由 applySeo 就地更新。每种语言的规范地址是 `/<locale>`；`/` 按访客挑语言，
  * 作为 hreflang 的 x-default。
  */
-export function headTags(locale: Locale) {
-  const seo = getSeo(locale)
-  const url = `${SITE_URL}/${locale}`
+export function headTags(locale: Locale, page: Page = 'home') {
+  const { seo: site, pages } = getContent(locale)
+  const seo =
+    page === 'home'
+      ? site
+      : { ...site, title: `${pages[page].title} — umuo`, description: pages[page].description }
+  const path = pagePath(page)
+  const url = `${SITE_URL}/${locale}${path}`
   return {
     title: seo.title,
     canonical: url,
     /** hreflang 备选地址：各语言一个，再加 x-default 指向自动挑语言的 `/` */
     alternates: [
-      ...LOCALES.map((code): [string, string] => [HTML_LANG[code] ?? code, `${SITE_URL}/${code}`]),
-      ['x-default', `${SITE_URL}/`],
+      ...LOCALES.map((code): [string, string] => [
+        HTML_LANG[code] ?? code,
+        `${SITE_URL}/${code}${path}`,
+      ]),
+      ['x-default', `${SITE_URL}${path || '/'}`],
     ] as Array<[hreflang: string, href: string]>,
     meta: [
       ['name', 'description', seo.description],
@@ -56,8 +64,8 @@ function upsertLink(rel: string, href: string) {
 }
 
 /** 运行时的 head 管理：切换语言后更新 `<html lang>` 与 headTags 里的全部标签 */
-export function applySeo(locale: Locale) {
-  const head = headTags(locale)
+export function applySeo(locale: Locale, page: Page) {
+  const head = headTags(locale, page)
   document.documentElement.lang = HTML_LANG[locale] ?? locale
   document.title = head.title
   upsertLink('canonical', head.canonical)

@@ -42,12 +42,23 @@ export function verifyCfBuildOutput() {
   assert.deepEqual(worker.assets?.runWorkerFirst, ['/**'], 'assets.runWorkerFirst 不一致')
   assert.equal(worker.env?.VERSION_METADATA?.type, 'version-metadata', '版本元数据绑定缺失')
   assert.equal(worker.env?.ASSETS?.type, 'assets', '静态资源绑定缺失')
-  // 没有 KV / R2 与变量：上线通知与安装包都已下线（安装包在 GitHub Releases），绑定只剩这两个
+  // 支持者许可的 KV 与 void.config.ts 声明的 Waffo 变量；没有 R2（安装包在 GitHub Releases）。
+  // WAFFO_PRIVATE_KEY 是远端 secret，不在构建输出里
+  const kv = (expected.kv_namespaces as { binding: string; id: string }[] | undefined) ?? []
+  for (const { binding, id } of kv) {
+    assert.deepEqual(worker.env?.[binding], { type: 'kv', id }, `KV 绑定 ${binding} 不一致`)
+  }
   assert.deepEqual(
     Object.keys(worker.env ?? {}).sort(),
-    ['ASSETS', 'VERSION_METADATA'],
+    [
+      'ASSETS',
+      'VERSION_METADATA',
+      ...kv.map((item) => item.binding),
+      ...Object.keys(config.worker?.vars ?? {}),
+    ].sort(),
     'cf 构建输出包含未声明的额外绑定',
   )
+  assert.ok(!('WAFFO_PRIVATE_KEY' in (worker.env ?? {})), '私钥不能进构建输出')
   assert.ok(
     entry.includes(`versionMetadataBinding: ${JSON.stringify(version.binding)}`),
     'Void 就绪探针没有携带版本元数据',

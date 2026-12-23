@@ -25,8 +25,10 @@ const FILES: Record<string, string> = {
   '/assets/index-Dnv3QVWi.css': 'body{}',
   '/fonts/open-sans.woff2': 'woff2',
 }
-// 官网只有首页；条款与隐私页已删除，产物里只有 /<locale>/index.html
-for (const locale of LOCALES) FILES[`/${locale}/index.html`] = `<html data-locale="${locale}">`
+// 每种语言有首页、定价与条款三份预渲染文件
+for (const locale of LOCALES)
+  for (const path of ['', '/pricing', '/terms'])
+    FILES[`/${locale}${path}/index.html`] = `<html data-locale="${locale}">`
 
 const TYPES: Record<string, string> = {
   html: 'text/html; charset=utf-8',
@@ -74,8 +76,11 @@ const fakeAssets = {
   },
 }
 
-// 绑定只剩静态资源（上线通知的 KV 与安装包的 R2 都已下线）
-const env = (): Env => ({ ASSETS: fakeAssets })
+// 页面只用静态资源；许可证 KV 给个空替身
+const env = (): Env => ({
+  ASSETS: fakeAssets,
+  LICENSES: { get: async () => null, put: async () => {} },
+})
 
 const viaVoid = createWorkerFetch({
   app: {
@@ -155,6 +160,11 @@ const apiNotFound: Expected = {
   cache: 'no-store',
   json: { ok: false, error: 'not_found' },
 }
+const billingOff: Expected = {
+  status: 503,
+  cache: 'no-store',
+  json: { ok: false, error: 'billing_not_configured' },
+}
 const to = (path: string): Expected => ({
   status: 301,
   location: `https://umuo.app${path}`,
@@ -168,9 +178,9 @@ const CASES: Case[] = [
   ['首页（cookie）', '/', cookieKo, page('ko')],
   ['首页 POST 405', '/', post({}), { status: 405, cache: 'no-store' }],
   ['/index.html 301', '/index.html?ref=a', undefined, home('?ref=a')],
-  // 已删除的「免费与开源」、条款、隐私与激活页：直接 404
-  ['已删除的 /pricing', '/pricing', html, notFound],
-  ['已删除的 /terms', '/terms', html, notFound],
+  ['/pricing（Accept-Language）', '/pricing', ja, page('ja')],
+  ['/en/terms', '/en/terms', undefined, page('en')],
+  // 已删除的隐私与激活页：直接 404
   ['已删除的 /privacy/', '/privacy/', html, notFound],
   ['已删除的 /activate', '/activate', html, notFound],
   ...LOCALES.map((locale): Case => [`语言地址 /${locale}`, `/${locale}`, undefined, page(locale)]),
@@ -181,7 +191,7 @@ const CASES: Case[] = [
     to(`/${locale}`),
   ]),
   ['语言地址不看 cookie', '/ja', cookieKo, page('ja')],
-  ['语言前缀 + 已删除的页面', '/ja/terms/?utm_source=x', undefined, to('/ja?utm_source=x')],
+  ['语言前缀 + 已删除的页面', '/ja/privacy/?utm_source=x', undefined, to('/ja?utm_source=x')],
   ['语言前缀内部文件', '/en/index.html', undefined, to('/en')],
   ['语言前缀未知子路径', '/zh-tw/faq/', undefined, to('/zh-tw')],
   [
@@ -193,8 +203,19 @@ const CASES: Case[] = [
   // 安装包改走 GitHub Releases、上线通知与收费接口下线后，这些旧路径都落到 /api 的 404
   ['已删除的 /api/release', '/api/release', undefined, apiNotFound],
   ['已删除的 /api/notify POST', '/api/notify', post({ email: 'a@example.com' }), apiNotFound],
-  ['已删除的 /api/checkout', '/api/checkout', post({ locale: 'en' }), apiNotFound],
-  ['已删除的 /api/waffo/webhook', '/api/waffo/webhook', post({}), apiNotFound],
+  // 支持者许可：没配 Waffo 时结账与 webhook 回 503，不带着半套配置收钱
+  ['未配置的 /api/checkout', '/api/checkout', post({ locale: 'en' }), billingOff],
+  ['未配置的 /api/waffo/webhook', '/api/waffo/webhook', post({}), billingOff],
+  [
+    '无效密钥的 /api/license/activate',
+    '/api/license/activate',
+    post({ licenseKey: 'x' }),
+    {
+      status: 404,
+      cache: 'no-store',
+      json: { error: 'invalid_license' },
+    },
+  ],
   ['已删除的 /api/license/verify', '/api/license/verify', post({ licenseKey: 'x' }), apiNotFound],
   ['/api 未知路径', '/api/nope', html, apiNotFound],
   [

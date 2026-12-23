@@ -1,7 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { App } from './App'
-import { localeFromPath } from './lib/router'
+import { pagePath } from './config'
+import { localeFromPath, pageFromPath } from './lib/router'
 import './styles/app.css'
 
 /**
@@ -11,12 +12,9 @@ import './styles/app.css'
 const pathLocale = localeFromPath(window.location.pathname)
 if (pathLocale) {
   document.documentElement.dataset.locale = pathLocale
-  if (window.location.pathname !== `/${pathLocale}`) {
-    window.history.replaceState(
-      null,
-      '',
-      `/${pathLocale}${window.location.search}${window.location.hash}`,
-    )
+  const path = `/${pathLocale}${pagePath(pageFromPath(window.location.pathname))}`
+  if (window.location.pathname !== path) {
+    window.history.replaceState(null, '', `${path}${window.location.search}${window.location.hash}`)
   }
 }
 

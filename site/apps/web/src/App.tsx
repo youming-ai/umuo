@@ -3,20 +3,23 @@ import { Footer } from './components/Footer'
 import { Hero } from './components/Hero'
 import { LanguageGrid } from './components/LanguageGrid'
 import { Nav } from './components/Nav'
+import { PricingPage } from './components/PricingPage'
+import { TermsPage } from './components/TermsPage'
 import { getContent } from './content'
-import { useLocale } from './lib/router'
+import { readPage, useLocale } from './lib/router'
 import { applySeo } from './lib/seo'
 import { useTheme } from './lib/theme'
 
-/** 全站只有首页一屏：页眉 logo、首屏、页脚，垫在全屏字符网格上。 */
+/** 首页一屏，另有定价与条款两页；页眉与页脚共用，垫在全屏字符网格上。 */
 export function App() {
   const locale = useLocale()
+  const page = readPage()
   const { theme, toggleTheme } = useTheme()
   const content = getContent(locale)
 
   useEffect(() => {
-    applySeo(locale)
-  }, [locale])
+    applySeo(locale, page)
+  }, [locale, page])
 
   return (
     <div id="top" className="landing bg-background text-text-primary">
@@ -29,9 +32,15 @@ export function App() {
       </a>
       <Nav labels={content.nav} locale={locale} theme={theme} onToggleTheme={toggleTheme} />
       <main id="main">
-        <Hero content={content} />
+        {page === 'pricing' ? (
+          <PricingPage content={content} locale={locale} />
+        ) : page === 'terms' ? (
+          <TermsPage terms={content.pages.terms} />
+        ) : (
+          <Hero content={content} locale={locale} />
+        )}
       </main>
-      <Footer providersLabel={content.hero.providers} />
+      <Footer content={content} locale={locale} />
     </div>
   )
 }

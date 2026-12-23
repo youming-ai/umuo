@@ -6,7 +6,7 @@
 
 这里是 umuo 仓库的 `site/`：**umuo.app 官网（`apps/web`）与它的 Worker（`worker`）**，下文路径都相对 `site/`。
 它是独立的 Bun 项目，命令都在 `site/` 里跑；客户端代码在仓库根目录（`apps/`、`crates/`），不要搬进来。
-umuo 完全免费、按 GPL-3.0 许可证开源（仓库已于 2026-11-02 公开），纯 BYOK；没有购买、许可证、激活或试用，官网不要再写回这些。
+umuo 免费、按 GPL-3.0 许可证开源（仓库已于 2026-11-02 公开），纯 BYOK、功能不锁；可选的 US$9 支持者许可（Waffo 代收、Worker 签发、KV 只存密钥哈希）不锁任何功能、没有试用与门控，买了只在客户端设置里显示「支持者」（2026-12-16 加回，见根目录 `docs/PRD.md`）。没有付费版、试用或功能门控，官网不要写成「专业版」或「解锁」。
 
 ## 常用命令
 
@@ -23,7 +23,7 @@ Node 需 ≥ 24.21；本机默认版本较低时用 `mise exec node@24 -- bun ru
 Void 中间件（`middleware/01.legacy.ts`）把请求全部交给 `worker/src/dispatch.ts`；缓存头与安全头也在那里设。
 正式配置由 `scripts/void-config.test.ts` 检查。
 `cf` 管理 Cloudflare 资源与预构建部署（`scripts/cf-deploy.ts` 核对 `.cloudflare/output/v1` 后调 `cf deploy --prebuilt`）；
-Vite + Void 负责开发和构建。Worker 没有任何 secret 或变量。
+Vite + Void 负责开发和构建。Worker 只为支持者许可用到 KV 绑定 `LICENSES` 与 `WAFFO_*` 配置：`WAFFO_PRIVATE_KEY`、`WAFFO_MERCHANT_ID`、`WAFFO_STORE_ID`、`WAFFO_PRODUCT_LICENSE` 都是远端 secret（仓库公开，不写进来），`WAFFO_ENV` 写在 `void.config.ts` 的 vars；缺任何一项，结账与 webhook 回 503（领取与激活只依赖 KV）。接口与规则见 `worker/src/billing.ts`。
 生成的 `.cloudflare/` 和 `.void/` 不提交。
 
 线上由 Void 构建、`cf` 部署，`main` 上 `site/*` 有改动即经 Workers Builds 自动上线；调整 Workers Builds 或回滚前，
@@ -35,10 +35,10 @@ Vite + Void 负责开发和构建。Worker 没有任何 secret 或变量。
   `content.test.ts` 会拦空串与漏翻。组件不写死句子。
 - **预渲染必须能 hydrate**：渲染期不读 `window`、不用随机数和计时器，副作用放进 effect（`hydration.test.tsx` 守着）。
 - **不放假下载链接**：`MACOS_DOWNLOAD_URL` 指向 Worker 的 `/download/macos`（Worker 读 GitHub `releases/latest` 的跳转拿到最新 tag，再 302 到 `umuo-v<版本>.dmg`，缓存 5 分钟）；设回 `null` 时下载按钮变为不可点。官网不显示版本号，也不在页面里调 GitHub API。
-- 目前站点只有首页一屏，不再提供条款与隐私页：`/terms`、`/privacy` 已删除（不做重定向，旧地址返回 404），不要再加回。页眉左边是 logo（蓝底、从水里探出头的小水獭，`LogoMark` 与 `public/favicon.svg` 是同一张图，`__tests__/logo.test.ts` 盯着两者一致；客户端的菜单栏图标是这只水獭的单色剪影版），右边是语言切换、主题切换与 GitHub 标志图标链到源码（原「免费与开源」链接的位置）。原来的「免费与开源」页 `/pricing` 已删除（不做重定向，旧地址返回 404），不要再加回定价页。页脚只有一行静态的模型供应商列表（OpenAI、Anthropic、Google Gemini、DeepSeek、OpenRouter、Ollama，桌面单行、窄屏自然折行，不做循环滚动），不放版权、条款、隐私、源码与联系邮箱链接。站点按语言区分、不分页面（`lib/router.tsx` 只管当前语言）；真要再加页面，预渲染（`vite.config.ts`、`scripts/prerender-web.ts`）与 Worker（`worker/src/dispatch.ts`、`locale.ts`）都要相应加上。
+- 站点有首页（一屏）、`/pricing` 定价与 `/terms` 服务条款三页（后两页 2026-12-22 为 Waffo 店铺审核加回，每页都有 `/<locale>/…` 固定语言地址）；隐私页 `/privacy` 不提供（404），数据处理写在条款里。页眉左边是 logo（蓝底、从水里探出头的小水獭，`LogoMark` 与 `public/favicon.svg` 是同一张图，`__tests__/logo.test.ts` 盯着两者一致；客户端的菜单栏图标是这只水獭的单色剪影版），右边是语言切换、主题切换与 GitHub 标志图标链到源码（原「免费与开源」链接的位置）。定价页必须写明功能全部免费、支持者许可不解锁功能。页脚只有一行静态的模型供应商列表（OpenAI、Anthropic、Google Gemini、DeepSeek、OpenRouter、Ollama，桌面单行、窄屏自然折行，不做循环滚动），下面一行小字只链到定价与服务条款，不放版权、源码与联系邮箱链接。页面清单是 `config.ts` 的 `PAGES`（Worker 的 `locale.ts` 另有一份，测试比对），页面之间整页加载，`lib/router.tsx` 从地址读语言与页面。支持者许可付完款跳回 `/<locale>?claim=…`，由首页下载区下面那一行（`SupportLine`）就地领取密钥，不另设 `/activate` 页；真要再加页面，预渲染（`vite.config.ts`、`scripts/prerender-web.ts`）与 Worker（`worker/src/dispatch.ts`、`locale.ts`）都要相应加上。
 - **产品范围**：文字翻译、OCR 截图翻译、语音输入后翻译，完全免费、纯 BYOK。修改产品页面前读根目录 `docs/PRD.md` 与 `docs/PRD-CONFORMANCE.md`；只宣称已发布能力。账号、订阅、付费版、官方额度与 AI 网关退出范围，不继续宣传为即将推出。
-- **免费与开源**：umuo 免费，没有付费版、内购、试用期、许可证或激活；模型调用费用只在用户与供应商之间。整个仓库（含官网）按 GPL-3.0 许可证开源，源码地址是 `apps/web/src/config.ts` 的 `SOURCE_URL`（github.com/youming-ai/umuo，2026-11-02 公开）。同文件的 `SOURCE_PUBLIC` 已打开：页眉右侧有 GitHub 源码链接，下载区卖点里的「开源」和下载后的 Releases 退路也链到仓库；首页下载旁不放说明句。仓库若再改为私有，须先把它改回 false（关闭时页面上不出现任何仓库链接）。「umuo」名称与水獭图标不随 MIT 授权。
-- **不再有条款与隐私页**：官网只有首页，五语言的条款 / 隐私文案、`LegalPage` 与 `config.ts` 的 `LEGAL_*`、`CONTACT_EMAIL` 已一并删除；要恢复须重新评估法律文本与联系方式，不要从历史里原样搬回。
+- **免费与开源**：umuo 免费、功能不锁，没有付费版、内购或试用期；模型调用费用只在用户与供应商之间。可选的 US$9 支持者许可（Waffo 代收、Worker 签发、KV 只存密钥哈希）不锁任何功能、没有试用与门控，买了只在客户端设置里显示「支持者」，文案只放在 `hero.support`（`content.test.ts` 盯着别处不出现收费说法）。整个仓库（含官网）按 GPL-3.0 许可证开源，源码地址是 `apps/web/src/config.ts` 的 `SOURCE_URL`（github.com/youming-ai/umuo，2026-11-02 公开）。同文件的 `SOURCE_PUBLIC` 已打开：页眉右侧有 GitHub 源码链接，下载区卖点里的「开源」和下载后的 Releases 退路也链到仓库；首页下载旁不放说明句。仓库若再改为私有，须先把它改回 false（关闭时页面上不出现任何仓库链接）。「umuo」名称与水獭图标不随 MIT 授权。
+- **定价与条款页**：文案在 `content/<locale>.ts` 的 `pages`，九种语言都写。条款里的经营者（umuo.app，日本）、联系邮箱、14 天退款与数据处理须和 Waffo 商户资料、`worker/src/billing.ts` 的实际行为一致，改一处就核对另两处，并更新条款日期。
 - **语言地址**：`umuo.app/` 按访客自动挑语言，Worker（`worker/src/locale.ts`）按 cookie `umuo-lang` → `Accept-Language` → 简体中文挑一份 `dist/<locale>/index.html` 返回；`/en`、`/ja` 这类地址固定那一种语言、不写 cookie，`/en/`、`/en/<任意>` 301 到 `/en`。canonical 是 `/<locale>`，hreflang 列出各语言并以 `/` 作 x-default。页面上切换语言写 cookie、就地换内容，在 `/<locale>` 上同时把地址换成新语言。
 
 ## 视觉方向：「对照本」
