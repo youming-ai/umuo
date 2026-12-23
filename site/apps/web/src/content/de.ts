@@ -175,5 +175,41 @@ export const de: SiteContent = {
         },
       ],
     },
+    privacy: {
+      title: 'Datenschutzerklärung',
+      description:
+        'Datenschutzerklärung von umuo: welche Daten App und Website verarbeiten, wer sie erhält, wie lange sie bleiben und wie du sie einsehen oder löschen lässt.',
+      updated: 'Zuletzt aktualisiert: 2026-12-23',
+      sections: [
+        {
+          heading: 'Geltungsbereich',
+          body: 'Diese Erklärung beschreibt, wie die umuo-App für macOS und die Website umuo.app personenbezogene Daten verarbeiten. umuo wird von umuo.app mit Sitz in Japan („wir“) bereitgestellt. Ein Konto brauchst du nicht.',
+        },
+        {
+          heading: 'Die umuo-App',
+          body: 'Was du übersetzt, deine Einstellungen und dein Übersetzungsverlauf bleiben auf deinem Mac und werden nicht an uns gesendet. Text in Screenshots wird auf deinem Mac erkannt. Sprachaufnahmen werden auf deinem Mac in Text umgewandelt und direkt danach gelöscht. Der Verlauf wird standardmäßig 90 Tage aufbewahrt; du kannst ihn in umuo löschen, die Dauer ändern oder ihn abschalten. Zu übersetzender Text geht direkt von deinem Mac an den Modellanbieter, den du gewählt hast; dafür gilt dessen Datenschutzerklärung. Läuft das Modell auf deinem Mac, verlässt der Text ihn nicht. API-Schlüssel liegen im Schlüsselbund des Systems und werden nur bei einer Anfrage an den jeweiligen Anbieter gesendet. Die App enthält keine Analyse- oder Telemetriefunktionen.',
+        },
+        {
+          heading: 'Weitere Verbindungen der App',
+          body: 'Für die Suche nach Updates und deren Download verbindet sich die App mit GitHub; bei der ersten Spracheingabe lädt sie ein Modell von Hugging Face. Diese Dienste erhalten deine IP-Adresse. Mit unserem Server verbindet sich die App nur, wenn du eine Unterstützer-Lizenz aktivierst; dabei sendet sie den Lizenzschlüssel.',
+        },
+        {
+          heading: 'Die Website',
+          body: 'Die Website verwendet kein Werbe- oder Analyse-Tracking. Wenn du die Sprache wechselst, setzen wir ein Cookie namens umuo-lang, das ein Jahr gültig ist. Wenn du das Design wechselst, wird deine Wahl im Browser gespeichert. Nach einem Kauf bleibt ein Abholcode vorübergehend im aktuellen Tab gespeichert. Beim Besuch erhält der Server deine IP-Adresse, Browserinformationen und die aufgerufene Adresse. IP-Adressen dienen der kurzzeitigen Begrenzung von Anfragen. Zugriffsprotokolle liegen bei unserem Hoster Cloudflare, höchstens 7 Tage.',
+        },
+        {
+          heading: 'Kauf und Unterstützer-Lizenz',
+          body: 'Waffo wickelt die Zahlung ab und erhebt E-Mail-Adresse, Rechnungs- und Zahlungsdaten nach der eigenen Datenschutzerklärung. Um Erstattungen und Fragen zu bearbeiten, können wir Bestell- und Käuferdaten im Waffo-Dashboard sehen, aber nie deine vollständige Kartennummer. Unser Server speichert die Bestellnummer, eine zufällig erzeugte Käufer-ID, den Lizenzstatus, den Zeitpunkt der letzten Änderung und einen Hash des Schlüssels, um Aktivierungen zu prüfen. Der Schlüssel selbst wird höchstens 7 Tage vorgehalten, nur damit du ihn abholen kannst.',
+        },
+        {
+          heading: 'Weitergabe, Rechtsgrundlage und Speicherdauer',
+          body: 'Wir verkaufen keine personenbezogenen Daten. Außer an Cloudflare und Waffo für die genannten Zwecke geben wir Daten nur weiter, wenn das Gesetz es verlangt. Diese Anbieter können Daten außerhalb deines Landes oder deiner Region verarbeiten. Kaufdaten verarbeiten wir, um den Vertrag mit dir zu erfüllen; Protokoll- und Begrenzungsdaten auf Grundlage unseres berechtigten Interesses an der Sicherheit der Website. Lizenzdaten bleiben unbefristet gespeichert, damit du später erneut aktivieren kannst. E-Mails an uns verwenden wir nur, um dein Anliegen zu bearbeiten.',
+        },
+        {
+          heading: 'Deine Rechte, Änderungen und Kontakt',
+          body: 'Du kannst Auskunft, Berichtigung oder Löschung der personenbezogenen Daten verlangen, die wir über dich haben, und der Verarbeitung widersprechen oder sie einschränken lassen. Schreib an hello@umuo.app, bei Käufen mit der Bestellnummer. Ist ein Lizenzeintrag gelöscht, lässt sich der Schlüssel nicht mehr aktivieren. Du kannst dich auch bei deiner Datenschutzbehörde beschweren. Ändert sich diese Erklärung, aktualisieren wir diese Seite und das Datum oben.',
+        },
+      ],
+    },
   },
 }

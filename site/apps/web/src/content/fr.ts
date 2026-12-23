@@ -175,5 +175,41 @@ export const fr: SiteContent = {
         },
       ],
     },
+    privacy: {
+      title: 'Politique de confidentialité',
+      description:
+        'Politique de confidentialité d’umuo : données traitées par l’app et le site, destinataires, durée de conservation, accès et suppression.',
+      updated: 'Dernière mise à jour : 2026-12-23',
+      sections: [
+        {
+          heading: 'Champ d’application',
+          body: 'Cette politique explique comment l’app umuo pour macOS et le site umuo.app traitent les données personnelles. umuo est fourni par umuo.app, basé au Japon (« nous »). Aucun compte n’est nécessaire.',
+        },
+        {
+          heading: 'L’app umuo',
+          body: 'Ce que vous traduisez, vos réglages et votre historique de traduction restent sur votre Mac et ne nous sont pas envoyés. Le texte des captures d’écran est reconnu sur votre Mac. Les enregistrements vocaux sont transcrits sur votre Mac, puis supprimés aussitôt. L’historique est conservé 90 jours par défaut ; vous pouvez le supprimer, changer cette durée ou le désactiver dans umuo. Le texte à traduire va directement de votre Mac au fournisseur de modèle que vous avez choisi, selon la politique de confidentialité de ce dernier. Avec un modèle exécuté sur votre Mac, le texte ne le quitte pas. Les clés API sont stockées dans le trousseau du système et envoyées uniquement au fournisseur concerné lors d’une requête. L’app ne contient ni outil d’analyse ni télémétrie.',
+        },
+        {
+          heading: 'Autres connexions de l’app',
+          body: 'La recherche et le téléchargement des mises à jour passent par GitHub, et la première saisie vocale télécharge un modèle depuis Hugging Face. Ces services reçoivent votre adresse IP. L’app ne se connecte à notre serveur que lorsque vous activez une licence de soutien ; elle envoie alors la clé de licence.',
+        },
+        {
+          heading: 'Le site',
+          body: 'Le site n’utilise aucun suivi publicitaire ou analytique. Si vous changez de langue, nous déposons un cookie nommé umuo-lang, valable un an. Si vous changez de thème, votre choix est enregistré dans votre navigateur. Après un achat, un code de retrait est conservé temporairement dans l’onglet en cours. Lors de votre visite, le serveur reçoit votre adresse IP, des informations sur votre navigateur et l’adresse demandée. Les adresses IP servent à limiter brièvement les requêtes. Les journaux d’accès sont conservés chez notre hébergeur Cloudflare, 7 jours au plus.',
+        },
+        {
+          heading: 'Achats et licence de soutien',
+          body: 'Waffo traite le paiement et recueille votre e-mail, vos données de facturation et de paiement selon sa propre politique de confidentialité. Pour traiter les remboursements et les questions, nous pouvons voir les commandes et les informations des acheteurs dans notre tableau de bord Waffo, mais jamais votre numéro de carte complet. Notre serveur conserve le numéro de commande, un identifiant d’acheteur aléatoire, l’état de la licence, la date de sa dernière mise à jour et une empreinte de la clé, afin de vérifier les activations. La clé elle-même est gardée 7 jours au plus, uniquement pour que vous puissiez la récupérer.',
+        },
+        {
+          heading: 'Partage, base légale et conservation',
+          body: 'Nous ne vendons pas de données personnelles. En dehors de Cloudflare et de Waffo pour les usages ci-dessus, nous ne communiquons des données que si la loi l’exige. Ces prestataires peuvent traiter des données hors de votre pays ou région. Nous traitons les données d’achat pour exécuter notre contrat avec vous, et les données de journaux et de limitation des requêtes au titre de notre intérêt légitime à sécuriser le site. Les données de licence sont conservées sans limite de durée pour que vous puissiez réactiver plus tard. Les e-mails que vous nous envoyez servent uniquement à traiter votre demande.',
+        },
+        {
+          heading: 'Vos droits, modifications et contact',
+          body: 'Vous pouvez demander à consulter, corriger ou supprimer les données personnelles que nous détenons, vous opposer à leur traitement ou en demander la limitation. Écrivez à hello@umuo.app, avec votre numéro de commande s’il s’agit d’un achat. Une fois les données de licence supprimées, la clé ne peut plus être activée. Vous pouvez aussi saisir l’autorité de protection des données de votre lieu de résidence. Si cette politique change, nous mettons à jour cette page et la date ci-dessus.',
+        },
+      ],
+    },
   },
 }

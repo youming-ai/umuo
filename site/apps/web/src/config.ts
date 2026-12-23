@@ -36,8 +36,8 @@ export const SOURCE_PUBLIC: boolean = true
 /** 语言切换顺序：English 在最前（PRD §11.4） */
 export const LOCALES = ['en', 'zh-cn', 'zh-tw', 'ja', 'ko', 'fr', 'de', 'es', 'vi'] as const
 
-/** 站点的页面：首页之外只有定价与条款（worker/src/locale.ts 另有一份，locale.test.ts 比对） */
-export const PAGES = ['home', 'pricing', 'terms'] as const
+/** 站点的页面：首页之外只有定价、条款与隐私政策（worker/src/locale.ts 另有一份，locale.test.ts 比对） */
+export const PAGES = ['home', 'pricing', 'terms', 'privacy'] as const
 export type Page = (typeof PAGES)[number]
 
 /** 页面在语言前缀之后的地址：首页是空串，其余是 `/pricing` 这样 */

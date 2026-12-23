@@ -52,7 +52,7 @@ describe('首页一屏', () => {
     expect(localeFromPath('/')).toBeNull()
   })
 
-  it('页脚是静态供应商列表，下面只有定价与条款两个链接', () => {
+  it('页脚是静态供应商列表，下面只有定价、条款与隐私政策三个链接', () => {
     const footer = host.querySelector('footer')
     expect(footer?.querySelectorAll('ul[aria-label="支持的模型供应商"] > li')).toHaveLength(6)
     expect(footer?.querySelectorAll('ul')).toHaveLength(1)
@@ -60,6 +60,7 @@ describe('首页一屏', () => {
     expect([...(footer?.querySelectorAll('a') ?? [])].map((a) => a.getAttribute('href'))).toEqual([
       '/pricing',
       '/terms',
+      '/privacy',
     ])
     expect(host.querySelector('main .provider-rail')).toBeNull()
   })
@@ -356,8 +357,8 @@ describe('手机端：文字、下载与演示排成一列', () => {
 })
 
 describe('已删除的页面', () => {
-  it('页面上没有隐私与激活页的链接（旧地址由 Worker 回 404）', () => {
-    expect(host.querySelector('a[href="/privacy"], a[href="/activate"]')).toBeNull()
+  it('页面上没有激活页的链接（旧地址由 Worker 回 404）', () => {
+    expect(host.querySelector('a[href="/activate"]')).toBeNull()
   })
 })
 

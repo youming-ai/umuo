@@ -128,8 +128,8 @@ export interface PricingContent {
   note: string
 }
 
-/** `/terms`：服务条款，含退款与数据处理 */
-export interface TermsContent {
+/** `/terms` 服务条款与 `/privacy` 隐私政策：标题、日期与若干小节 */
+export interface LegalContent {
   title: string
   description: string
   updated: string
@@ -140,5 +140,5 @@ export interface SiteContent {
   seo: SeoContent
   nav: NavContent
   hero: HeroContent
-  pages: { pricing: PricingContent; terms: TermsContent }
+  pages: { pricing: PricingContent; terms: LegalContent; privacy: LegalContent }
 }

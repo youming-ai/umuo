@@ -174,5 +174,41 @@ export const en: SiteContent = {
         },
       ],
     },
+    privacy: {
+      title: 'Privacy Policy',
+      description:
+        'umuo Privacy Policy: what data the app and website handle, who receives it, how long it is kept, and how to see or delete it.',
+      updated: 'Last updated: 2026-12-23',
+      sections: [
+        {
+          heading: 'Scope',
+          body: 'This policy explains how the umuo macOS app and the umuo.app website handle personal information. umuo is provided by umuo.app, based in Japan (“we”). You do not need an account to use it.',
+        },
+        {
+          heading: 'The umuo app',
+          body: 'What you translate, your settings and your translation history stay on your Mac and are not sent to us. Text in screenshots is recognized on your Mac. Voice recordings are transcribed on your Mac and deleted right afterwards. Translation history is kept for 90 days by default; you can delete it, change how long it is kept or turn it off in umuo. Text to be translated goes directly from your Mac to the model provider you chose, under that provider’s privacy policy. With a model running on your Mac, the text never leaves it. API keys are stored in the system Keychain and sent only to the matching provider when you make a request. The app contains no analytics or telemetry.',
+        },
+        {
+          heading: 'Other connections the app makes',
+          body: 'Checking for and downloading updates connects to GitHub, and the first use of voice input downloads a model from Hugging Face. These services receive your IP address. The app connects to our server only when you activate a Supporter License, and sends the license key.',
+        },
+        {
+          heading: 'The website',
+          body: 'The website uses no advertising or analytics tracking. If you switch the language, we set a cookie named umuo-lang that lasts one year. If you switch the theme, your choice is saved in your browser. After a purchase, a pickup code is kept temporarily in the current tab. When you visit, the server receives your IP address, browser information and the address you requested. IP addresses are used for short-term rate limiting. Access logs are kept with our host, Cloudflare, for up to 7 days.',
+        },
+        {
+          heading: 'Purchases and the Supporter License',
+          body: 'Waffo handles payment and collects your email, billing and payment details under its own privacy policy. We can see order and buyer details in our Waffo dashboard to handle refunds and questions, but never your full card number. Our server keeps the order number, a randomly generated buyer ID, the license status, the time it was last updated and a hash of the key, so it can verify activations. The key itself is held for up to 7 days, only so you can collect it.',
+        },
+        {
+          heading: 'Sharing, legal basis and retention',
+          body: 'We do not sell personal information. Apart from Cloudflare and Waffo for the purposes above, we disclose data only when the law requires it. These providers may process data outside your country or region. We process purchase data to perform our contract with you, and log and rate-limiting data based on our legitimate interest in keeping the website secure. License records are kept indefinitely so you can activate again later. Emails you send us are used only to handle your request.',
+        },
+        {
+          heading: 'Your rights, changes and contact',
+          body: 'You can ask to see, correct or delete the personal information we hold, and you can object to or restrict our processing. Email hello@umuo.app, with your order number if it concerns a purchase. Once a license record is deleted, its key can no longer be activated. You can also complain to your local data protection authority. If this policy changes, we update this page and the date above.',
+        },
+      ],
+    },
   },
 }
