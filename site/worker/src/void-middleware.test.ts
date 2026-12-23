@@ -25,9 +25,9 @@ const FILES: Record<string, string> = {
   '/assets/index-Dnv3QVWi.css': 'body{}',
   '/fonts/open-sans.woff2': 'woff2',
 }
-// 每种语言有首页、定价与条款三份预渲染文件
+// 每种语言有首页、定价、条款与隐私政策四份预渲染文件
 for (const locale of LOCALES)
-  for (const path of ['', '/pricing', '/terms'])
+  for (const path of ['', '/pricing', '/terms', '/privacy'])
     FILES[`/${locale}${path}/index.html`] = `<html data-locale="${locale}">`
 
 const TYPES: Record<string, string> = {
@@ -180,8 +180,8 @@ const CASES: Case[] = [
   ['/index.html 301', '/index.html?ref=a', undefined, home('?ref=a')],
   ['/pricing（Accept-Language）', '/pricing', ja, page('ja')],
   ['/en/terms', '/en/terms', undefined, page('en')],
-  // 已删除的隐私与激活页：直接 404
-  ['已删除的 /privacy/', '/privacy/', html, notFound],
+  ['/privacy（Accept-Language）', '/privacy', ja, page('ja')],
+  // 已删除的激活页：直接 404
   ['已删除的 /activate', '/activate', html, notFound],
   ...LOCALES.map((locale): Case => [`语言地址 /${locale}`, `/${locale}`, undefined, page(locale)]),
   ...LOCALES.map((locale): Case => [
@@ -191,7 +191,7 @@ const CASES: Case[] = [
     to(`/${locale}`),
   ]),
   ['语言地址不看 cookie', '/ja', cookieKo, page('ja')],
-  ['语言前缀 + 已删除的页面', '/ja/privacy/?utm_source=x', undefined, to('/ja?utm_source=x')],
+  ['语言前缀 + 已删除的页面', '/ja/activate/?utm_source=x', undefined, to('/ja?utm_source=x')],
   ['语言前缀内部文件', '/en/index.html', undefined, to('/en')],
   ['语言前缀未知子路径', '/zh-tw/faq/', undefined, to('/zh-tw')],
   [

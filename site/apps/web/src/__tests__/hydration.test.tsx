@@ -77,7 +77,7 @@ describe('各语言的预渲染均可 hydrate', () => {
     })
   }
 
-  for (const page of ['pricing', 'terms'] as const) {
+  for (const page of ['pricing', 'terms', 'privacy'] as const) {
     it(`/ja/${page} 与 /${page} 的预渲染 hydrate 零告警`, async () => {
       document.documentElement.dataset.locale = 'ja'
       const browserWindow = window

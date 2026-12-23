@@ -174,5 +174,41 @@ export const vi: SiteContent = {
         },
       ],
     },
+    privacy: {
+      title: 'Chính sách quyền riêng tư',
+      description:
+        'Chính sách quyền riêng tư của umuo: ứng dụng và trang web xử lý dữ liệu gì, gửi cho ai, lưu bao lâu, và cách xem hoặc xóa.',
+      updated: 'Cập nhật lần cuối: 2026-12-23',
+      sections: [
+        {
+          heading: 'Phạm vi',
+          body: 'Chính sách này giải thích cách ứng dụng umuo cho macOS và trang web umuo.app xử lý thông tin cá nhân. umuo do umuo.app, có trụ sở tại Nhật Bản (“chúng tôi”), cung cấp. Bạn không cần tài khoản để sử dụng.',
+        },
+        {
+          heading: 'Ứng dụng umuo',
+          body: 'Nội dung bạn dịch, cài đặt và lịch sử dịch được lưu trên máy Mac của bạn và không được gửi cho chúng tôi. Chữ trong ảnh chụp màn hình được nhận dạng ngay trên máy Mac. Bản ghi âm giọng nói được chuyển thành văn bản trên máy Mac rồi xóa ngay sau đó. Lịch sử dịch mặc định được lưu 90 ngày; bạn có thể xóa, đổi số ngày lưu hoặc tắt trong umuo. Văn bản cần dịch được gửi thẳng từ máy Mac của bạn đến nhà cung cấp mô hình bạn đã chọn và tuân theo chính sách quyền riêng tư của họ. Khi dùng mô hình chạy trên máy Mac, văn bản không rời khỏi máy. API Key được lưu trong Chuỗi khóa của hệ thống và chỉ được gửi đến nhà cung cấp tương ứng khi có yêu cầu. Ứng dụng không có công cụ phân tích hay đo lường từ xa.',
+        },
+        {
+          heading: 'Các kết nối khác của ứng dụng',
+          body: 'Việc kiểm tra và tải bản cập nhật kết nối đến GitHub, và lần đầu dùng giọng nói sẽ tải một mô hình từ Hugging Face. Các dịch vụ này nhận được địa chỉ IP của bạn. Ứng dụng chỉ kết nối đến máy chủ của chúng tôi khi bạn kích hoạt giấy phép ủng hộ, và gửi mã giấy phép.',
+        },
+        {
+          heading: 'Trang web',
+          body: 'Trang web không dùng công cụ theo dõi để quảng cáo hay phân tích. Khi bạn đổi ngôn ngữ, chúng tôi lưu một cookie tên umuo-lang trong một năm. Khi bạn đổi giao diện sáng hoặc tối, lựa chọn được lưu trong trình duyệt. Sau khi mua, mã nhận được lưu tạm trong thẻ hiện tại. Khi bạn truy cập, máy chủ nhận được địa chỉ IP, thông tin trình duyệt và địa chỉ được yêu cầu. Địa chỉ IP được dùng để giới hạn yêu cầu trong thời gian ngắn. Nhật ký truy cập được lưu tại đơn vị lưu trữ web Cloudflare, tối đa 7 ngày.',
+        },
+        {
+          heading: 'Mua hàng và giấy phép ủng hộ',
+          body: 'Waffo xử lý thanh toán và thu thập email, thông tin hóa đơn và thanh toán theo chính sách quyền riêng tư của họ. Để xử lý hoàn tiền và câu hỏi, chúng tôi có thể xem thông tin đơn hàng và người mua trong trang quản lý Waffo, nhưng không bao giờ thấy số thẻ đầy đủ của bạn. Máy chủ của chúng tôi lưu mã đơn hàng, mã người mua tạo ngẫu nhiên, trạng thái giấy phép, thời điểm cập nhật và giá trị băm của mã giấy phép để xác minh việc kích hoạt. Bản gốc của mã chỉ được giữ tối đa 7 ngày để bạn nhận.',
+        },
+        {
+          heading: 'Chia sẻ, cơ sở pháp lý và thời gian lưu',
+          body: 'Chúng tôi không bán thông tin cá nhân. Ngoài Cloudflare và Waffo cho các mục đích nêu trên, chúng tôi chỉ cung cấp dữ liệu khi pháp luật yêu cầu. Các đơn vị này có thể xử lý dữ liệu bên ngoài quốc gia hoặc khu vực của bạn. Chúng tôi xử lý dữ liệu mua hàng để thực hiện hợp đồng với bạn, và xử lý dữ liệu nhật ký cùng giới hạn yêu cầu dựa trên lợi ích chính đáng là bảo vệ an toàn cho trang web. Hồ sơ giấy phép được lưu không thời hạn để bạn có thể kích hoạt lại sau này. Email bạn gửi chỉ được dùng để xử lý yêu cầu của bạn.',
+        },
+        {
+          heading: 'Quyền của bạn, thay đổi và liên hệ',
+          body: 'Bạn có thể yêu cầu xem, sửa hoặc xóa thông tin cá nhân mà chúng tôi đang giữ, cũng như phản đối hoặc hạn chế việc xử lý. Hãy gửi email đến hello@umuo.app, kèm mã đơn hàng nếu liên quan đến giao dịch mua. Khi hồ sơ giấy phép đã bị xóa, mã đó không thể kích hoạt được nữa. Bạn cũng có thể khiếu nại với cơ quan bảo vệ dữ liệu nơi bạn sống. Nếu chính sách thay đổi, chúng tôi sẽ cập nhật trang này và ngày ở trên.',
+        },
+      ],
+    },
   },
 }

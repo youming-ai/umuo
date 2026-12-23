@@ -4,7 +4,7 @@ import type { Locale } from '../content/types'
 import { withViewTransition } from './transition'
 
 /**
- * 极简「路由」：页面有首页、`/pricing` 与 `/terms`，每页都有自动挑语言的地址（`/`、`/pricing`）
+ * 极简「路由」：页面有首页、`/pricing`、`/terms` 与 `/privacy`，每页都有自动挑语言的地址（`/`、`/pricing`）
  * 和固定语言的地址（`/<locale>`、`/<locale>/pricing`）。页面之间是普通链接，整页加载；页内只会切换语言。当前语言写在 `<html data-locale>` 上——预渲染时写好，Worker 挑对应的那份；
  * 切换语言时写 cookie 并就地换内容（在 `/<locale>` 上同时把地址换成新语言），下次访问 `/` 就直接给这种语言。
  */

@@ -21,7 +21,8 @@ function fakeEnv(requested: string[] = []): Env {
         const known =
           pathname.endsWith('/') &&
           (LOCALES as readonly string[]).includes(locale ?? '') &&
-          (rest.length === 0 || (rest.length === 1 && ['pricing', 'terms'].includes(rest[0] ?? '')))
+          (rest.length === 0 ||
+            (rest.length === 1 && ['pricing', 'terms', 'privacy'].includes(rest[0] ?? '')))
         if (!known) return new Response('not found', { status: 404 })
         return new Response(`<html data-locale="${locale}">`, {
           headers: { 'content-type': 'text/html; charset=utf-8' },
@@ -122,8 +123,8 @@ describe('首页地址', () => {
     }
   })
 
-  it('已删除的 /privacy 旧地址返回 404；带语言前缀的照通用规则 301 到那种语言', async () => {
-    for (const path of ['/privacy', '/privacy/']) {
+  it('已删除的 /activate 旧地址返回 404；带语言前缀的照通用规则 301 到那种语言', async () => {
+    for (const path of ['/activate', '/activate/']) {
       const response = await dispatch(
         request(path, { cookie: 'umuo-lang=ja', accept: 'text/html' }),
         fakeEnv(),
@@ -134,7 +135,7 @@ describe('首页地址', () => {
       expect(body, path).toContain('<html lang="ja">')
       expect(body, path).toContain('ページが見つかりません')
     }
-    for (const path of ['/zh-cn/privacy', '/en/privacy/']) {
+    for (const path of ['/zh-cn/activate', '/en/activate/']) {
       const response = await dispatch(request(path), fakeEnv())
       expect(response.status, path).toBe(301)
       expect(response.headers.get('location'), path).toBe(`https://umuo.app/${path.split('/')[1]}`)

@@ -14,7 +14,7 @@ export type Locale = (typeof LOCALES)[number]
 export const DEFAULT_LOCALE: Locale = 'zh-cn'
 
 /** 与 apps/web/src/config.ts 的 PAGES 一致（locale.test.ts 会比对） */
-export const PAGES = ['home', 'pricing', 'terms'] as const
+export const PAGES = ['home', 'pricing', 'terms', 'privacy'] as const
 export type Page = (typeof PAGES)[number]
 
 /** 各语言写在 404 页 `<html lang>` 上的 BCP-47 标记，与 apps/web/src/config.ts 的 HTML_LANG 一致（locale.test.ts 会比对） */

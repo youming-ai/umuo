@@ -175,5 +175,41 @@ export const es: SiteContent = {
         },
       ],
     },
+    privacy: {
+      title: 'Política de privacidad',
+      description:
+        'Política de privacidad de umuo: qué datos tratan la app y el sitio, quién los recibe, cuánto se guardan y cómo consultarlos o eliminarlos.',
+      updated: 'Última actualización: 2026-12-23',
+      sections: [
+        {
+          heading: 'Alcance',
+          body: 'Esta política explica cómo la app umuo para macOS y el sitio umuo.app tratan los datos personales. umuo lo ofrece umuo.app, con sede en Japón («nosotros»). No necesitas una cuenta para usarlo.',
+        },
+        {
+          heading: 'La app umuo',
+          body: 'Lo que traduces, tus ajustes y tu historial de traducción se quedan en tu Mac y no se nos envían. El texto de las capturas de pantalla se reconoce en tu Mac. Las grabaciones de voz se transcriben en tu Mac y se eliminan justo después. El historial se guarda 90 días de forma predeterminada; en umuo puedes borrarlo, cambiar ese plazo o desactivarlo. El texto que quieres traducir va directamente de tu Mac al proveedor de modelos que elegiste, según la política de privacidad de ese proveedor. Si el modelo se ejecuta en tu Mac, el texto no sale de él. Las claves API se guardan en el llavero del sistema y solo se envían al proveedor correspondiente al hacer una petición. La app no incluye analítica ni telemetría.',
+        },
+        {
+          heading: 'Otras conexiones de la app',
+          body: 'Buscar y descargar actualizaciones conecta con GitHub, y la primera vez que usas la voz se descarga un modelo de Hugging Face. Estos servicios reciben tu dirección IP. La app solo se conecta a nuestro servidor cuando activas una licencia de apoyo, y envía la clave de licencia.',
+        },
+        {
+          heading: 'El sitio web',
+          body: 'El sitio no usa seguimiento publicitario ni analítico. Si cambias de idioma, guardamos una cookie llamada umuo-lang que dura un año. Si cambias de tema, tu elección se guarda en el navegador. Después de una compra, un código de recogida se conserva temporalmente en la pestaña actual. Cuando visitas el sitio, el servidor recibe tu dirección IP, información del navegador y la dirección solicitada. Las direcciones IP se usan para limitar peticiones durante un breve periodo. Los registros de acceso se guardan en nuestro proveedor de alojamiento, Cloudflare, 7 días como máximo.',
+        },
+        {
+          heading: 'Compras y licencia de apoyo',
+          body: 'Waffo procesa el pago y recopila tu correo y tus datos de facturación y pago según su propia política de privacidad. Para gestionar reembolsos y consultas, podemos ver los datos de pedidos y compradores en nuestro panel de Waffo, pero nunca el número completo de tu tarjeta. Nuestro servidor guarda el número de pedido, un identificador de comprador aleatorio, el estado de la licencia, la fecha de su última actualización y un hash de la clave, para verificar las activaciones. La clave en sí se conserva 7 días como máximo, solo para que puedas recogerla.',
+        },
+        {
+          heading: 'Comunicación, base jurídica y conservación',
+          body: 'No vendemos datos personales. Aparte de Cloudflare y Waffo para los fines anteriores, solo comunicamos datos cuando la ley lo exige. Estos proveedores pueden tratar datos fuera de tu país o región. Tratamos los datos de compra para cumplir nuestro contrato contigo, y los de registros y limitación de peticiones por nuestro interés legítimo en mantener seguro el sitio. Los datos de la licencia se conservan sin límite de tiempo para que puedas volver a activarla más adelante. Los correos que nos envías se usan solo para atender tu solicitud.',
+        },
+        {
+          heading: 'Tus derechos, cambios y contacto',
+          body: 'Puedes pedir que te mostremos, corrijamos o eliminemos los datos personales que tenemos, así como oponerte a su tratamiento o limitarlo. Escribe a hello@umuo.app, con el número de pedido si se trata de una compra. Una vez eliminados los datos de una licencia, su clave ya no se puede activar. También puedes reclamar ante la autoridad de protección de datos de tu lugar de residencia. Si esta política cambia, actualizaremos esta página y la fecha de arriba.',
+        },
+      ],
+    },
   },
 }

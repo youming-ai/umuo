@@ -173,9 +173,9 @@ describe('官网内容完整性', () => {
     }
   })
 
-  it('定价与条款页：价格、付款方、退款期限与联系邮箱各语言都写了', () => {
+  it('定价、条款与隐私政策页：价格、付款方、退款期限与联系邮箱各语言都写了', () => {
     for (const locale of LOCALES) {
-      const { pricing, terms } = getContent(locale).pages
+      const { pricing, terms, privacy } = getContent(locale).pages
       expect(pricing.free.amount, locale).toBe('US$0')
       expect(pricing.supporter.amount, locale).toBe('US$9')
       expect(pricing.note, locale).toMatch(/Waffo[\s\S]*14/)
@@ -184,6 +184,20 @@ describe('官网内容完整性', () => {
         expect(body, `${locale} 条款缺 ${fact}`).toContain(fact)
       expect(displayWidth(pricing.description), locale).toBeLessThanOrEqual(320)
       expect(displayWidth(terms.description), locale).toBeLessThanOrEqual(320)
+      const policy = privacy.sections.map((section) => section.body).join('\n')
+      for (const fact of [
+        'umuo-lang',
+        'Cloudflare',
+        'Waffo',
+        'GitHub',
+        'Hugging Face',
+        '90',
+        '7',
+        'hello@umuo.app',
+      ])
+        expect(policy, `${locale} 隐私政策缺 ${fact}`).toContain(fact)
+      expect(privacy.sections, locale).toHaveLength(7)
+      expect(displayWidth(privacy.description), locale).toBeLessThanOrEqual(320)
     }
   })
 
