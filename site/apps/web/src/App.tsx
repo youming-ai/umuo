@@ -32,7 +32,7 @@ export function App() {
       </a>
       <Nav
         labels={content.nav}
-        pricing={content.pages.pricing.title}
+        pages={content.pages}
         locale={locale}
         theme={theme}
         onToggleTheme={toggleTheme}

@@ -25,7 +25,6 @@ export const de: SiteContent = {
     subtitle:
       'Ein Kurzbefehl in jeder App, und dein Text wird zur Übersetzung. Auch für Auswahl, Screenshots und Sprache.',
     providers: 'Unterstützte Modellanbieter',
-    pauseProviders: 'Laufband der Anbieter pausieren',
     support: {
       opening: 'Kasse wird geöffnet…',
       unavailable: 'Die Kasse ist noch nicht geöffnet. Bitte später wiederkommen.',

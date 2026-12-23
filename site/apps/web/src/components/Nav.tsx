@@ -1,28 +1,33 @@
 import { SOURCE_PUBLIC, SOURCE_URL } from '../config'
-import type { Locale, NavContent } from '../content/types'
+import type { Locale, NavContent, SiteContent } from '../content/types'
 import { readPage, usePageHref } from '../lib/router'
 import type { Theme } from '../lib/theme'
 import { GitHubIcon, LogoMark } from './icons'
 import { LanguageMenu } from './LanguageSwitcher'
 import { ThemeToggle } from './ThemeToggle'
 
-/** 页眉左侧返回首页，右侧是定价、语言、主题和源码入口。 */
+/** 页眉左侧返回首页，右侧是定价、条款、隐私政策（窄屏只留定价，另两项在页脚）、语言、主题和源码入口。 */
 export function Nav({
   labels,
-  pricing,
+  pages,
   locale,
   theme,
   onToggleTheme,
 }: {
   labels: NavContent
-  /** 定价页的标题，兼作链接文字 */
-  pricing: string
+  /** 各页标题兼作链接文字 */
+  pages: SiteContent['pages']
   locale: Locale
   theme: Theme
   onToggleTheme: () => void
 }) {
   const homeHref = usePageHref(locale, 'home')
-  const pricingHref = usePageHref(locale, 'pricing')
+  const links = [
+    { page: 'pricing', href: usePageHref(locale, 'pricing') },
+    { page: 'terms', href: usePageHref(locale, 'terms') },
+    { page: 'privacy', href: usePageHref(locale, 'privacy') },
+  ] as const
+  const current = readPage()
 
   return (
     <header className="site-nav absolute z-40">
@@ -35,13 +40,16 @@ export function Nav({
           <span>umuo</span>
         </a>
         <div className="-me-2.5 ms-auto flex items-center gap-0.5 sm:gap-1">
-          <a
-            href={pricingHref}
-            className="nav-link"
-            aria-current={readPage() === 'pricing' ? 'page' : undefined}
-          >
-            {pricing}
-          </a>
+          {links.map(({ page, href }) => (
+            <a
+              key={page}
+              href={href}
+              className={page === 'pricing' ? 'nav-link' : 'nav-link nav-link-wide'}
+              aria-current={current === page ? 'page' : undefined}
+            >
+              {pages[page].title}
+            </a>
+          ))}
           <LanguageMenu locale={locale} label={labels.languageLabel} />
           <ThemeToggle theme={theme} onToggleTheme={onToggleTheme} labels={labels} />
           {SOURCE_PUBLIC ? (

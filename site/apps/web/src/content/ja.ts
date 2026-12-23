@@ -25,7 +25,6 @@ export const ja: SiteContent = {
     subtitle:
       'どのアプリでもショートカットひとつで、文章がその場で訳文に。選択テキスト、画面、音声も。',
     providers: '対応するモデル提供元',
-    pauseProviders: 'モデル提供元のスクロールを一時停止',
     support: {
       opening: '決済ページを開いています…',
       unavailable: '決済はまだ準備中です。しばらくしてからお試しください。',

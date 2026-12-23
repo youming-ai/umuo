@@ -25,7 +25,6 @@ export const en: SiteContent = {
     subtitle:
       'Press a shortcut in any app and your text becomes its translation. Selections, screenshots and speech, too.',
     providers: 'Supported model providers',
-    pauseProviders: 'Pause provider scrolling',
     support: {
       opening: 'Opening checkout…',
       unavailable: 'Checkout isn’t open yet. Please come back later.',

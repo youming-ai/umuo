@@ -52,15 +52,12 @@ describe('首页一屏', () => {
     expect(localeFromPath('/')).toBeNull()
   })
 
-  it('页脚是可暂停的供应商滚动，下面只有条款与隐私政策两个链接', () => {
+  it('页脚是供应商滚动，下面只有条款与隐私政策两个链接', () => {
     const footer = host.querySelector('footer')
     expect(footer?.querySelectorAll('ul[aria-label="支持的模型供应商"] > li')).toHaveLength(6)
     // 首尾相接用的第二份不给读屏
     expect(footer?.querySelectorAll('ul:not([aria-hidden="true"])')).toHaveLength(1)
     expect(footer?.querySelectorAll('.provider-list-repeat > li')).toHaveLength(6)
-    click('.provider-pause')
-    expect(footer?.querySelector('.provider-pause')?.getAttribute('aria-pressed')).toBe('true')
-    expect(footer?.querySelector('.provider-rail')?.hasAttribute('data-paused')).toBe(true)
     expect(footer?.textContent).not.toContain('©')
     expect([...(footer?.querySelectorAll('a') ?? [])].map((a) => a.getAttribute('href'))).toEqual([
       '/terms',
@@ -69,16 +66,22 @@ describe('首页一屏', () => {
     expect(host.querySelector('main .provider-list')).toBeNull()
   })
 
-  it('页眉左边 logo、右边定价、语言、主题与 GitHub', () => {
+  it('页眉左边 logo、右边定价、条款、隐私政策、语言、主题与 GitHub', () => {
     const links = [...(host.querySelector('header')?.querySelectorAll('a') ?? [])]
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/',
       '/pricing',
+      '/terms',
+      '/privacy',
       'https://github.com/youming-ai/umuo',
     ])
-    expect(links[1]?.textContent).toBe('定价')
-    expect(links[2]?.getAttribute('aria-label')).toBe('GitHub')
-    expect(links[2]?.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+    expect(links.slice(1, 4).map((link) => link.textContent)).toEqual([
+      '定价',
+      '服务条款',
+      '隐私政策',
+    ])
+    expect(links[4]?.getAttribute('aria-label')).toBe('GitHub')
+    expect(links[4]?.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
     expect(host.querySelector('header')?.textContent).not.toContain('免费与开源')
     const language = host.querySelector('header button[aria-expanded]')
     expect(language?.textContent).toBe('')

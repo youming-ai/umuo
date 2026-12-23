@@ -25,7 +25,6 @@ export const es: SiteContent = {
     subtitle:
       'En cualquier app, un atajo cambia tu texto por su traducción. También selecciones, capturas y voz.',
     providers: 'Proveedores de modelos compatibles',
-    pauseProviders: 'Pausar el desplazamiento de proveedores',
     support: {
       opening: 'Abriendo el pago…',
       unavailable: 'El pago aún no está disponible. Vuelve más tarde.',

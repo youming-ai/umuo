@@ -685,16 +685,9 @@
     font-size: 0.8125rem;
   }
 
-  .provider-rail {
-    display: flex;
-    flex: 0 0 100%;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
   .provider-viewport {
     container-type: inline-size;
-    flex: 1;
+    flex: 0 0 100%;
     min-width: 0;
     overflow: hidden;
     mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
@@ -721,8 +714,7 @@
     padding-inline: calc(var(--provider-gap) / 2);
   }
 
-  .provider-viewport:hover .provider-track,
-  .provider-rail[data-paused] .provider-track {
+  .provider-viewport:hover .provider-track {
     animation-play-state: paused;
   }
 
@@ -730,13 +722,6 @@
     to {
       transform: translateX(-50%);
     }
-  }
-
-  /* 点击区 44px，用负外边距收回多出来的高度；与页眉图标右缘对齐 */
-  .provider-pause {
-    margin-block: -0.5rem;
-    margin-inline-end: -0.75rem;
-    color: var(--ink-3);
   }
 
   .provider-logo {
@@ -1331,6 +1316,10 @@
 
   /* 窄窗口：章首先改单栏；再窄到 639px，书页改上下排、中缝横过来 */
   @media (max-width: 859px) {
+    /* 页眉放不下长语言的三个链接：条款与隐私政策只留页脚那份 */
+    .site-nav .nav-link-wide {
+      display: none;
+    }
     .hero-head {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -1483,8 +1472,7 @@
   }
   .hero-title-cycle,
   .hero-title-pause,
-  .provider-list-repeat,
-  .provider-pause {
+  .provider-list-repeat {
     display: none;
   }
   .provider-viewport {

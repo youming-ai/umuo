@@ -25,7 +25,6 @@ export const fr: SiteContent = {
     subtitle:
       'Dans n’importe quelle app, un raccourci remplace votre texte par sa traduction. Sélections, captures et voix aussi.',
     providers: 'Fournisseurs de modèles pris en charge',
-    pauseProviders: 'Mettre en pause le défilement des fournisseurs',
     support: {
       opening: 'Ouverture du paiement…',
       unavailable: 'Le paiement n’est pas encore ouvert. Revenez plus tard.',

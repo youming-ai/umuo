@@ -17,9 +17,7 @@ export function Footer({
   const privacyHref = usePageHref(locale, 'privacy')
   return (
     <footer className="site-footer container-page">
-      {providers ? (
-        <ProviderCarousel label={content.hero.providers} pauseLabel={content.hero.pauseProviders} />
-      ) : null}
+      {providers ? <ProviderCarousel label={content.hero.providers} /> : null}
       <p className="footer-links">
         <a href={termsHref}>{terms.title}</a>
         <a href={privacyHref}>{privacy.title}</a>

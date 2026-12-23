@@ -24,7 +24,6 @@ export const zhCn: SiteContent = {
     pauseTitle: '暂停标题动画',
     subtitle: '在任意 App 里按下快捷键，原文就地换成译文。划词、截图、语音也能译。',
     providers: '支持的模型供应商',
-    pauseProviders: '暂停供应商滚动',
     support: {
       opening: '正在打开收银台…',
       unavailable: '支付暂未开放，稍后再来。',
