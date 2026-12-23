@@ -144,8 +144,8 @@
 
 - [x] Worker：`/api/checkout`、`/api/waffo/webhook`、`/api/license/claim`、`/api/license/activate`，KV 只存密钥哈希；Waffo 配置不全时回 503；`billing.test.ts`。
 - [x] 客户端：设置「关于」页的「支持 umuo」区域（购买链接、密钥输入、激活后致谢），密钥只存 Keychain（account `umuo.supporter-license`）；`SupporterLicense.swift`、`SupporterEditor`，Swift 测试在 `SettingsModelTests.swift`（2026-12-16）。
-- [x] 官网：首页下载区下的 `SupportLine`（购买入口，付完跳回 `/<locale>?claim=…` 就地领取），九种语言文案；不另设领取页。
-- [x] 官网：Waffo 审核要求的 `/pricing` 与 `/terms`，九种语言，页脚链接（2026-12-22）。
+- [x] 官网：`SupportLine`（购买按钮在定价页，付完跳回 `/<locale>?claim=…` 就地领取），九种语言文案；不另设领取页。
+- [x] 官网：Waffo 审核要求的 `/pricing`、`/terms`（2026-12-22）与 `/privacy`（2026-12-23），九种语言，页眉链接。
 - [x] 外部配置：Waffo 正式环境商品与 webhook、Worker secret、`LICENSES` KV 命名空间（2026-12-22）。
 - [ ] Waffo 恢复店铺收款（须先上线官网），再走通一次购买 → 领取 → 激活。
 

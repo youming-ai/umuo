@@ -9,7 +9,8 @@ enum SupporterLicense {
     /// Keychain account：带 `umuo.` 前缀，不会与供应商 id（API Key 的 account）重名。
     static let account = "umuo.supporter-license"
     static let activateURL = URL(string: "https://umuo.app/api/license/activate")!
-    static let purchaseURL = "https://umuo.app"
+    /// 购买按钮只在定价页，官网首页没有。
+    static let purchaseURL = "https://umuo.app/pricing"
 
     enum Failure: UserFacingError, Equatable {
         case malformed, invalid, revoked, rateLimited, unreachable
