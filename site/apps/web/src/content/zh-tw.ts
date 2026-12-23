@@ -83,8 +83,6 @@ export const zhTw: SiteContent = {
       requirement: 'macOS 14+，Apple Silicon',
       actionLabel: '下載 macOS 版',
       statusLabel: '預覽版',
-      copyLinkLabel: '複製連結，在 Mac 上開啟',
-      copyLinkCopied: '已複製連結',
       afterDownload: {
         title: '安裝並設定 umuo',
         fallback: '下載沒開始？[前往 GitHub Releases 下載]',

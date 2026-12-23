@@ -84,8 +84,6 @@ export const vi: SiteContent = {
       requirement: 'macOS 14 trở lên, Apple Silicon',
       actionLabel: 'Tải về cho macOS',
       statusLabel: 'Bản xem trước',
-      copyLinkLabel: 'Sao chép liên kết cho Mac',
-      copyLinkCopied: 'Đã sao chép liên kết',
       afterDownload: {
         title: 'Cài đặt và thiết lập umuo',
         fallback: 'Chưa tải xuống được? [Tải từ GitHub Releases]',

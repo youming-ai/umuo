@@ -85,8 +85,6 @@ export const es: SiteContent = {
       requirement: 'macOS 14+, Apple Silicon',
       actionLabel: 'Descargar para macOS',
       statusLabel: 'Versión preliminar',
-      copyLinkLabel: 'Copiar enlace para Mac',
-      copyLinkCopied: 'Enlace copiado',
       afterDownload: {
         title: 'Instala y configura umuo',
         fallback: '¿No empieza la descarga? [Descarga umuo desde GitHub Releases]',
