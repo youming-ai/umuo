@@ -1,11 +1,11 @@
 import { type MouseEvent, type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
-import { DEFAULT_LOCALE, HTML_LANG, LOCALES } from '../config'
+import { DEFAULT_LOCALE, HTML_LANG, LOCALES, PAGES, type Page, pagePath } from '../config'
 import type { Locale } from '../content/types'
 import { withViewTransition } from './transition'
 
 /**
- * 极简「路由」：站点只有首页，地址是 `/`（按访客自动挑语言）或 `/<locale>`（固定一种语言），
- * 于是只剩「当前是哪种语言」。当前语言写在 `<html data-locale>` 上——预渲染时写好，Worker 挑对应的那份；
+ * 极简「路由」：页面有首页、`/pricing`、`/terms` 与 `/privacy`，每页都有自动挑语言的地址（`/`、`/pricing`）
+ * 和固定语言的地址（`/<locale>`、`/<locale>/pricing`）。页面之间是普通链接，整页加载；页内只会切换语言。当前语言写在 `<html data-locale>` 上——预渲染时写好，Worker 挑对应的那份；
  * 切换语言时写 cookie 并就地换内容（在 `/<locale>` 上同时把地址换成新语言），下次访问 `/` 就直接给这种语言。
  */
 
@@ -17,6 +17,13 @@ function isLocale(value: string | undefined): value is Locale {
 export function localeFromPath(pathname: string): Locale | null {
   const segment = pathname.split('/').filter(Boolean)[0]
   return isLocale(segment) ? segment : null
+}
+
+/** 从 pathname 里取页面；认不出的都当首页 */
+export function pageFromPath(pathname: string): Page {
+  const segments = pathname.split('/').filter(Boolean)
+  const segment = isLocale(segments[0]) ? segments[1] : segments[0]
+  return PAGES.find((page) => page === segment) ?? 'home'
 }
 
 /** Worker 读这个 cookie 决定 `/` 返回哪种语言（见 worker/src/locale.ts） */
@@ -36,7 +43,7 @@ export function switchLocale(locale: Locale) {
     window.history.replaceState(
       null,
       '',
-      `/${locale}${window.location.search}${window.location.hash}`,
+      `/${locale}${pagePath(readPage())}${window.location.search}${window.location.hash}`,
     )
   }
   window.dispatchEvent(new Event('umuo:locale'))
@@ -50,9 +57,16 @@ export function switchLocale(locale: Locale) {
  * 共用同一套组件，不需要为 SSR 复制一份 App。
  */
 let ssrLocale: Locale | null = null
+let ssrPage: Page = 'home'
 
-export function setInitialLocaleForSsr(locale: Locale): void {
+export function setInitialRouteForSsr(locale: Locale, page: Page): void {
   ssrLocale = locale
+  ssrPage = page
+}
+
+/** 当前页面。页面之间整页加载，不会在同一份文档里变 */
+export function readPage(): Page {
+  return typeof window === 'undefined' ? ssrPage : pageFromPath(window.location.pathname)
 }
 
 function readLocale(): Locale {
@@ -93,17 +107,17 @@ function getFixedLocaleServerSnapshot(): boolean {
 }
 
 /**
- * 品牌 Logo 首页链接：在固定语言地址 `/<locale>` 下指向 `/${locale}`，在 `/` 下指向 `/`。
- * 同一份预渲染 HTML 同时服务 `/` 与 `/<locale>`，因此 SSR 与首次 hydration 阶段固定返回 `/`，
+ * 站内页面链接：在固定语言地址下带 `/${locale}` 前缀，否则不带。
+ * 同一份预渲染 HTML 同时服务两种地址，因此 SSR 与首次 hydration 阶段固定返回不带前缀的，
  * 挂载后再同步真实地址，避免 hydration 不一致。
  */
-export function useHomeHref(locale: Locale): string {
+export function usePageHref(locale: Locale, page: Page): string {
   const fixed = useSyncExternalStore(
     subscribeFixedLocale,
     getFixedLocaleSnapshot,
     getFixedLocaleServerSnapshot,
   )
-  return fixed ? `/${locale}` : '/'
+  return `${fixed ? `/${locale}` : ''}${pagePath(page)}` || '/'
 }
 
 interface LocaleLinkProps {
@@ -131,7 +145,7 @@ export function LocaleLink({ locale, children, className, current, onNavigate }:
 
   return (
     <a
-      href={`/${locale}`}
+      href={`/${locale}${pagePath(readPage())}`}
       lang={HTML_LANG[locale] ?? locale}
       className={className}
       aria-current={current ? 'true' : undefined}

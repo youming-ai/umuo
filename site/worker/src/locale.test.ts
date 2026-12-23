@@ -3,14 +3,16 @@ import {
   DEFAULT_LOCALE as WEB_DEFAULT_LOCALE,
   HTML_LANG as WEB_HTML_LANG,
   LOCALES as WEB_LOCALES,
+  PAGES as WEB_PAGES,
 } from '../../apps/web/src/config'
 import { dispatch } from './dispatch'
 import type { Env } from './env'
-import { DEFAULT_LOCALE, HTML_LANG, LOCALES, pickLocale } from './locale'
+import { DEFAULT_LOCALE, HTML_LANG, LOCALES, PAGES, pickLocale } from './locale'
 
 /** 假的静态资源：只有 /<locale>/ 返回写着语言名的 HTML，其余 404；记下被请求的路径 */
 function fakeEnv(requested: string[] = []): Env {
   return {
+    LICENSES: { get: async () => null, put: async () => {} },
     ASSETS: {
       async fetch(request) {
         const { pathname } = new URL(request.url)
@@ -19,7 +21,8 @@ function fakeEnv(requested: string[] = []): Env {
         const known =
           pathname.endsWith('/') &&
           (LOCALES as readonly string[]).includes(locale ?? '') &&
-          rest.length === 0
+          (rest.length === 0 ||
+            (rest.length === 1 && ['pricing', 'terms', 'privacy'].includes(rest[0] ?? '')))
         if (!known) return new Response('not found', { status: 404 })
         return new Response(`<html data-locale="${locale}">`, {
           headers: { 'content-type': 'text/html; charset=utf-8' },
@@ -35,6 +38,7 @@ const request = (path: string, headers: Record<string, string> = {}) =>
 describe('按访客挑语言', () => {
   it('语言清单、默认语言与 <html lang> 映射都与官网一致', () => {
     expect([...LOCALES]).toEqual([...WEB_LOCALES])
+    expect([...PAGES]).toEqual([...WEB_PAGES])
     expect(DEFAULT_LOCALE).toBe(WEB_DEFAULT_LOCALE)
     expect(HTML_LANG).toEqual(WEB_HTML_LANG)
   })
@@ -99,8 +103,28 @@ describe('首页地址', () => {
     expect(tagged.headers.get('location')).toBe('https://umuo.app/ja?utm_source=x')
   })
 
-  it('已删除的 /terms、/privacy 旧地址返回 404；带语言前缀的照通用规则 301 到那种语言', async () => {
-    for (const path of ['/terms', '/terms/', '/privacy', '/privacy/']) {
+  it('/pricing 按访客挑语言，/<locale>/terms 固定语言；带斜杠的 301 到不带的', async () => {
+    const requested: string[] = []
+    const env = fakeEnv(requested)
+    const auto = await dispatch(request('/pricing', { 'accept-language': 'en' }), env)
+    expect(auto.status).toBe(200)
+    expect(auto.headers.get('vary')).toBe('Cookie, Accept-Language')
+    const fixed = await dispatch(request('/ja/terms', { cookie: 'umuo-lang=ko' }), env)
+    expect(fixed.headers.get('content-language')).toBe('ja')
+    expect(requested).toEqual(['/en/pricing/', '/ja/terms/'])
+    for (const [from, to] of [
+      ['/pricing/?a=1', '/pricing?a=1'],
+      ['/en/terms/', '/en/terms'],
+      ['/en/pricing/index.html', '/en/pricing'],
+    ] as const) {
+      const response = await dispatch(request(from), env)
+      expect(response.status, from).toBe(301)
+      expect(response.headers.get('location'), from).toBe(`https://umuo.app${to}`)
+    }
+  })
+
+  it('已删除的 /activate 旧地址返回 404；带语言前缀的照通用规则 301 到那种语言', async () => {
+    for (const path of ['/activate', '/activate/']) {
       const response = await dispatch(
         request(path, { cookie: 'umuo-lang=ja', accept: 'text/html' }),
         fakeEnv(),
@@ -111,7 +135,7 @@ describe('首页地址', () => {
       expect(body, path).toContain('<html lang="ja">')
       expect(body, path).toContain('ページが見つかりません')
     }
-    for (const path of ['/zh-cn/terms', '/en/privacy/']) {
+    for (const path of ['/zh-cn/activate', '/en/activate/']) {
       const response = await dispatch(request(path), fakeEnv())
       expect(response.status, path).toBe(301)
       expect(response.headers.get('location'), path).toBe(`https://umuo.app/${path.split('/')[1]}`)

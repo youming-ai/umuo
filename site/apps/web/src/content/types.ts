@@ -30,17 +30,13 @@ export interface NavContent {
 
 /** 首屏下载区：umuo 只做 macOS，只有这一个平台 */
 export interface PlatformCard {
-  /** 下载按钮正下方的一句：免费开源、自带 Key、无账号与数据直连说明。`[ ]` 里的词链到源码仓库 */
+  /** 下载按钮正下方的一句：免费开源、自带 Key。`[ ]` 里的词链到源码仓库 */
   offer: string
-  /** 系统要求与公证状态，显示在下载区并在点击下载后保持可见 */
+  /** 系统要求，显示在下载区并在点击下载后保持可见 */
   requirement: string
   actionLabel: string
   /** 下载按钮里的状态标签，例如「预览版」 */
   statusLabel: string
-  /** 手机（触屏）上的次要操作：复制页面链接，方便在 Mac 上打开下载 */
-  copyLinkLabel: string
-  /** 复制链接后的就地确认提示 */
-  copyLinkCopied: string
   /** 点了下载之后就地出现的收尾：下载后接下来要做的几步 */
   afterDownload: {
     title: string
@@ -57,10 +53,6 @@ export interface DemoMode {
   name: string
   /** 触发键位，键帽逐个渲染 */
   keys: string[]
-  /** 结果下方的一行补充，例如闪电替换的安全边界 */
-  note?: string
-  /** 演示底部的提示：怎样在这个页面上亲手试（触屏设备上隐藏） */
-  hint: string
   /** 原文 / 草稿 / 口述 */
   before: string
   beforeLang: string
@@ -69,10 +61,40 @@ export interface DemoMode {
   afterLang: string
 }
 
+/**
+ * 可选的支持者许可（US$9 一次性）：功能不锁，买了只在客户端设置里显示「支持者」。
+ * 付完款 Waffo 跳回首页 `?claim=…`，就地轮询领取密钥（见 components/SupportLine.tsx）。
+ */
+export interface SupportContent {
+  /** 正在打开收银台 */
+  opening: string
+  /** 收银台暂未开放（Worker 回 503） */
+  unavailable: string
+  /** 打开收银台失败 */
+  error: string
+  /** 付款结果还在路上 */
+  pending: string
+  /** 密钥到了，密钥上方的一句致谢 */
+  ready: string
+  /** 密钥下方：去客户端哪里粘贴 */
+  howTo: string
+  keyLabel: string
+  copy: string
+  copied: string
+  /** 领取码失效、等太久或网络出错 */
+  failed: string
+}
+
 export interface HeroContent {
+  /** 完整标题：读屏读这一句，减少动态效果时也显示这一句 */
   title: string
+  /** 标题的动态写法：`words` 在原位轮流出现，最后停在第一个 */
+  titleCycle: { before?: string; words: [string, string, string]; after?: string }
+  /** 标题暂停按钮的可读名称（切换按钮，按下即暂停） */
+  pauseTitle: string
   subtitle: string
   providers: string
+  support: SupportContent
   demo: {
     label: string
     /** 第一项是默认展示的模式 */
@@ -81,8 +103,36 @@ export interface HeroContent {
   platform: PlatformCard
 }
 
+/** 定价页的一栏 */
+export interface PricePlan {
+  name: string
+  amount: string
+  cadence: string
+  items: string[]
+}
+
+/** `/pricing`：免费的 umuo 与可选的支持者许可 */
+export interface PricingContent {
+  title: string
+  description: string
+  free: PricePlan
+  supporter: PricePlan
+  buy: string
+  /** 购买按钮下方：付款方、税费与退款 */
+  note: string
+}
+
+/** `/terms` 服务条款与 `/privacy` 隐私政策：标题、日期与若干小节 */
+export interface LegalContent {
+  title: string
+  description: string
+  updated: string
+  sections: Array<{ heading: string; body: string }>
+}
+
 export interface SiteContent {
   seo: SeoContent
   nav: NavContent
   hero: HeroContent
+  pages: { pricing: PricingContent; terms: LegalContent; privacy: LegalContent }
 }

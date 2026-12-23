@@ -5,9 +5,11 @@ import {
   useId,
   useState,
 } from 'react'
-import type { DemoMode, DemoModeId, SiteContent } from '../content/types'
+import type { DemoMode, DemoModeId, Locale, SiteContent } from '../content/types'
 import { enterIndex } from '../lib/motion'
 import { DownloadPanel } from './DownloadButton'
+import { PauseIcon } from './icons'
+import { SupportLine } from './SupportLine'
 
 /**
  * 首页唯一的一屏：左边是标题与下载，右边是可以亲手试的演示。
@@ -16,23 +18,22 @@ import { DownloadPanel } from './DownloadButton'
  * 切换时译文重新逐字流出（由访客触发的动效），首次加载时流一次。
  * 手机（触屏）上单栏排列：文字与下载在上，演示在下，可以滚动；桌面与手机共用一份预渲染 HTML。
  */
-export function Hero({ content }: { content: SiteContent }) {
+export function Hero({ content, locale }: { content: SiteContent; locale: Locale }) {
   const { hero } = content
   const headingId = useId()
 
   return (
     <section id="download" aria-labelledby={headingId} className="hero-stage">
       <div className="hero container-page">
-        <div className="hero-copy">
-          <h1 id={headingId} className="hero-title" style={enterIndex(0)}>
-            {hero.title}
-          </h1>
-          <p className="lead hero-gap" style={enterIndex(1)}>
-            {hero.subtitle}
-          </p>
-          <div className="hero-gap-lg" style={enterIndex(2)}>
+        <div className="hero-head">
+          <div className="hero-copy" style={enterIndex(0)}>
+            <HeroTitle key={hero.title} id={headingId} hero={hero} />
+            <p className="lead">{hero.subtitle}</p>
+          </div>
+          <div className="hero-action" style={enterIndex(1)}>
             <DownloadPanel platform={hero.platform} />
           </div>
+          <SupportLine support={hero.support} locale={locale} />
         </div>
         <HeroDemo demo={hero.demo} />
       </div>
@@ -41,9 +42,52 @@ export function Hero({ content }: { content: SiteContent }) {
 }
 
 /**
+ * 「所见皆可译」：见 / 写 / 说在原位轮流出现，两圈后停在第一个词（时长在 app.css）。
+ * 完整标题始终在 DOM 里给读屏与减少动态效果用。动画超过 5 秒，所以给暂停按钮（WCAG 2.2.2），放完就撤掉。
+ */
+function HeroTitle({ id, hero }: { id: string; hero: SiteContent['hero'] }) {
+  const [paused, setPaused] = useState(false)
+  const [done, setDone] = useState(false)
+  const { before, words, after } = hero.titleCycle
+  return (
+    <div className="hero-heading" data-paused={paused || undefined}>
+      <h1 id={id} className="hero-title">
+        <span className="hero-title-full">{hero.title}</span>
+        <span className="hero-title-cycle" aria-hidden="true">
+          {before}
+          <span className="hero-title-words">
+            {words.map((word, index) => (
+              <span
+                key={word}
+                style={{ '--i': index } as CSSProperties}
+                onAnimationEnd={index === 0 ? () => setDone(true) : undefined}
+              >
+                {word}
+              </span>
+            ))}
+          </span>
+          {after}
+        </span>
+      </h1>
+      {done ? null : (
+        <button
+          type="button"
+          className="btn-ghost nav-control hero-title-pause"
+          aria-label={hero.pauseTitle}
+          aria-pressed={paused}
+          onClick={() => setPaused(!paused)}
+        >
+          <PauseIcon paused={paused} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/**
  * 首次流出要等首屏进场收完。时刻由 app.css 的 `--stream-start` 从进场令牌算出来
  * （最后一块的序号 × `--stagger` + `--dur-enter` + 停顿），这里不再手算一个毫秒数。
- * 下面 `--enter-i` 的最大序号（演示面板 = 3）变了的话，同步改 `--stream-start` 里的倍数。
+ * 下面 `--enter-i` 的最大序号（演示面板 = 2）变了的话，同步改 `--stream-start` 里的倍数。
  */
 const FIRST_STREAM_DELAY = 'var(--stream-start)'
 
@@ -132,7 +176,7 @@ function HeroDemo({ demo }: { demo: SiteContent['hero']['demo'] }) {
   }
 
   return (
-    <figure aria-label={demo.label} className="hero-demo" style={enterIndex(3)}>
+    <figure aria-label={demo.label} className="hero-demo" style={enterIndex(2)}>
       {/* 书签式选项卡：当前一页是白页、和下面的舞台连成一体，其余退到纸背 */}
       <div className="demo-tabs" role="tablist" aria-label={demo.label}>
         {demo.modes.map((item, index) => {
@@ -149,14 +193,7 @@ function HeroDemo({ demo }: { demo: SiteContent['hero']['demo'] }) {
               onClick={() => select(item.id)}
               onKeyDown={(event) => onTabKey(event, index)}
             >
-              <span className="demo-tab-name">{item.name}</span>
-              <span className="demo-keys" aria-hidden="true">
-                {item.keys.map((key, keyIndex) => (
-                  <kbd key={keyIndex} className="keycap keycap-xs">
-                    {key}
-                  </kbd>
-                ))}
-              </span>
+              {item.name}
             </button>
           )
         })}
@@ -186,88 +223,58 @@ function HeroDemo({ demo }: { demo: SiteContent['hero']['demo'] }) {
           ),
         )}
       </div>
-      {/* 划词与闪电替换的提示是「在这个页面按键试试」，触屏上没有键盘，由 CSS 隐藏（data-page-try） */}
-      <figcaption
-        className="demo-hint"
-        data-page-try={mode.id === 'read' || mode.id === 'write' ? '' : undefined}
-      >
-        {mode.hint}
-      </figcaption>
     </figure>
   )
 }
 
 /**
- * 演示的上半部分：上一行经快捷键变成下一行。四种模式同一套记号：奶油选区或截图虚线框、灰色原话、墨色结果。
+ * 一个场景 = 一对书页：上页原文，中缝压着快捷键，下页译文（640–859px 时左右摆）。四种模式同一套记号：
+ * 奶油选区、截图虚线框、划掉的草稿或声波是原文，浮窗或输入框里是译文。
  * 不带 delay 时是占位用的静态场景（只撑高度，不流式）。
  */
 function DemoStage({ mode, delay }: { mode: DemoMode; delay?: StreamDelay }) {
-  const result = delay === undefined ? mode.after : <Stream text={mode.after} delay={delay} />
-  const note = mode.note ? <p className="demo-note">{mode.note}</p> : null
-
-  if (mode.id === 'read') {
-    return (
-      <>
-        <p className="source-text">
-          <mark className="selection" lang={mode.beforeLang}>
-            {mode.before}
-          </mark>
-        </p>
-        <div className="demo-popover translation-text" lang={mode.afterLang}>
-          {result}
-        </div>
-      </>
-    )
-  }
-
-  if (mode.id === 'ocr') {
-    return (
-      <>
-        <p className="demo-shot source-text" lang={mode.beforeLang}>
-          {mode.before}
-        </p>
-        <div className="demo-popover translation-text" lang={mode.afterLang}>
-          {result}
-        </div>
-      </>
-    )
-  }
-
-  // 闪电替换：同一个输入框里，原文划掉、译文写在它下面——静止时也是一组前后对照，看得出「换掉了」
-  if (mode.id === 'write') {
-    return (
-      <>
-        <div className="demo-field demo-field-replace">
-          <p className="demo-replaced" lang={mode.beforeLang}>
-            {mode.before}
-          </p>
-          <p className="translation-text" lang={mode.afterLang}>
-            {result}
-          </p>
-        </div>
-        {note}
-      </>
-    )
-  }
-
+  const popover = mode.id === 'read' || mode.id === 'ocr'
   return (
     <>
-      <div className="demo-speak">
-        <div className="demo-wave" aria-hidden="true">
-          {WAVE.map((height, index) => (
-            <span key={index} style={{ '--h': `${height}%`, '--i': index } as CSSProperties} />
-          ))}
-        </div>
+      <div className="demo-page">
+        {mode.id === 'speak' ? (
+          <div className="demo-wave" aria-hidden="true">
+            {WAVE.map((height, index) => (
+              <span key={index} style={{ '--h': `${height}%`, '--i': index } as CSSProperties} />
+            ))}
+          </div>
+        ) : null}
         <p className="source-text" lang={mode.beforeLang}>
-          {mode.before}
+          <span className={SOURCE_MARK[mode.id]}>{mode.before}</span>
         </p>
       </div>
-      <p className="demo-field translation-text" lang={mode.afterLang}>
-        {result}
-      </p>
-      {note}
+      <div className="demo-spine" aria-hidden="true">
+        <span className="demo-keys">
+          {mode.keys.map((key, index) => (
+            <kbd key={index} className="keycap">
+              {key}
+            </kbd>
+          ))}
+        </span>
+      </div>
+      <div className="demo-page">
+        <p
+          className={`translation-text ${popover ? 'demo-popover' : 'demo-field'}`}
+          lang={mode.afterLang}
+        >
+          {delay === undefined ? mode.after : <Stream text={mode.after} delay={delay} />}
+        </p>
+      </div>
     </>
   )
+}
+
+/** 原文的记号 */
+const SOURCE_MARK: Record<DemoModeId, string | undefined> = {
+  read: 'selection',
+  ocr: 'demo-shot',
+  write: 'demo-replaced',
+  speak: undefined,
 }
 
 /** 流出的起始延迟：毫秒数，或一个 CSS 时间表达式（首次用令牌算出的 `--stream-start`） */

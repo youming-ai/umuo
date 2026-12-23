@@ -23,6 +23,7 @@ beforeEach(() => {
   document.documentElement.dataset.locale = 'zh-cn'
   document.cookie = 'umuo-lang=; max-age=0; path=/'
   window.localStorage.clear()
+  window.sessionStorage.clear()
   document.documentElement.dataset.theme = 'dark'
   host = document.createElement('div')
   document.body.append(host)
@@ -51,24 +52,32 @@ describe('首页一屏', () => {
     expect(localeFromPath('/')).toBeNull()
   })
 
-  it('页脚以静态供应商列表替代版权栏和导航控件', () => {
-    const footer = host.querySelector('footer')
-    expect(footer?.querySelectorAll('ul[aria-label="支持的模型供应商"] > li')).toHaveLength(6)
-    expect(footer?.querySelectorAll('ul')).toHaveLength(1)
-    expect(footer?.textContent).not.toContain('©')
-    expect(footer?.querySelector('a, button')).toBeNull()
-    expect(host.querySelector('main .provider-rail')).toBeNull()
+  it('没有页脚，首页底部只有供应商滚动', () => {
+    expect(host.querySelector('footer')).toBeNull()
+    const bar = host.querySelector('.provider-bar')
+    expect(bar?.querySelectorAll('ul[aria-label="支持的模型供应商"] > li')).toHaveLength(6)
+    // 首尾相接用的第二份不给读屏
+    expect(bar?.querySelectorAll('ul:not([aria-hidden="true"])')).toHaveLength(1)
+    expect(bar?.querySelectorAll('.provider-list-repeat > li')).toHaveLength(6)
+    expect(bar?.querySelector('a, button')).toBeNull()
   })
 
-  it('页眉左边 logo、右边语言、主题与 GitHub', () => {
+  it('页眉左边 logo、右边定价、条款、隐私政策、语言、主题与 GitHub', () => {
     const links = [...(host.querySelector('header')?.querySelectorAll('a') ?? [])]
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/',
+      '/pricing',
+      '/terms',
+      '/privacy',
       'https://github.com/youming-ai/umuo',
     ])
-    expect(links[1]?.getAttribute('aria-label')).toBe('GitHub')
-    expect(links[1]?.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
-    expect(host.querySelector('header a[href*="pricing"]')).toBeNull()
+    expect(links.slice(1, 4).map((link) => link.textContent)).toEqual([
+      '定价',
+      '服务条款',
+      '隐私政策',
+    ])
+    expect(links[4]?.getAttribute('aria-label')).toBe('GitHub')
+    expect(links[4]?.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
     expect(host.querySelector('header')?.textContent).not.toContain('免费与开源')
     const language = host.querySelector('header button[aria-expanded]')
     expect(language?.textContent).toBe('')
@@ -95,12 +104,21 @@ describe('首页一屏', () => {
     expect(host.querySelector('header a.nav-brand')?.getAttribute('href')).toBe('/ko')
   })
 
-  it('首屏回归纯静态对照本：无眉题、无轮播标题词、无无限滚动与暂停按钮', () => {
+  it('标题「所见皆可译」原位换词、可以暂停，放完撤掉按钮；无眉题', () => {
     expect(host.querySelector('.hero-shortcut')).toBeNull()
-    expect(host.querySelector('.hero-title-words')).toBeNull()
-    expect(host.querySelector('h1')?.textContent).toBe('看见的、写下的、\n说出口的，都能译')
+    const words = [...host.querySelectorAll('.hero-title-words > span')]
+    expect(words.map((word) => word.textContent)).toEqual(['见', '写', '说'])
+    expect(host.querySelector('.hero-title-cycle')?.getAttribute('aria-hidden')).toBe('true')
+    const pause = () => host.querySelector('.hero-title-pause')
+    click('.hero-title-pause')
+    expect(pause()?.getAttribute('aria-pressed')).toBe('true')
+    expect(host.querySelector('.hero-heading')?.hasAttribute('data-paused')).toBe(true)
+    act(() => words[0]?.dispatchEvent(new Event('animationend', { bubbles: true })))
+    expect(pause()).toBeNull()
+    expect(host.querySelector('h1 .hero-title-full')?.textContent).toBe(
+      '看见的、写下的、\n说出口的，都能译',
+    )
     expect(host.querySelectorAll('ul[aria-label="支持的模型供应商"] > li')).toHaveLength(6)
-    expect(host.querySelector('.provider-list-repeat')).toBeNull()
     expect(host.querySelector('.hero-motion')).toBeNull()
   })
 
@@ -108,13 +126,14 @@ describe('首页一屏', () => {
     const pressed = () => host.querySelector('.demo-tabs [aria-selected="true"]')?.textContent
     // 默认停在第一项闪电替换（主卖点「写回」）
     expect(pressed()).toContain('闪电替换')
-    // 标准选项卡：只有当前一项可以 Tab 进入，提示随模式变化
+    // 标准选项卡：只有当前一项可以 Tab 进入，中缝的键位随模式变化
     expect(host.querySelectorAll('.demo-tabs [tabindex="0"]')).toHaveLength(1)
-    expect(host.querySelector('.demo-hint')?.textContent).toContain('⇧')
-    expect(host.querySelector('.demo-field-replace')?.textContent).toContain('这锅我不背')
+    const keys = () => host.querySelector('.demo-scene[data-active] .demo-keys')?.textContent
+    expect(keys()).toBe('⇧⇧')
+    expect(host.querySelector('.demo-replaced')?.textContent).toContain('这锅我不背')
     click('.demo-tabs [role="tab"]:nth-child(2)')
     expect(pressed()).toContain('划词翻译')
-    expect(host.querySelector('.demo-hint')?.textContent).toContain('⌥D')
+    expect(keys()).toBe('⌥D')
     // ←/→ 在选项卡之间循环切换
     const arrow = (k: string) =>
       act(() =>
@@ -229,7 +248,6 @@ describe('首页一屏', () => {
   })
 
   it('页眉主题切换在用户操作后保存主题并更新无障碍标签', () => {
-    expect(host.querySelector('footer button[aria-label*="主题"]')).toBeNull()
     expect(window.localStorage.getItem('umuo-theme')).toBeNull()
     click('header button[aria-label="切换到浅色主题"]')
     expect(document.documentElement.dataset.theme).toBe('light')
@@ -285,8 +303,6 @@ describe('首页一屏', () => {
       'https://github.com/youming-ai/umuo/releases/latest',
     )
     expect(fallback?.textContent).toBe('前往 GitHub Releases')
-    expect(host.querySelector('footer a[href="https://github.com/youming-ai/umuo"]')).toBeNull()
-    expect(host.querySelector('a[href*="pricing"]')).toBeNull()
   })
 })
 
@@ -310,35 +326,9 @@ describe('手机端：文字、下载与演示排成一列', () => {
     expect(css).not.toContain(':has(.download-next)')
   })
 
-  it('键盘重播提示在触屏上隐藏，其余提示照常显示', () => {
-    expect(
-      touchBlocks.some((block) => /\.demo-hint\[data-page-try\]\s*\{\s*display: none;/.test(block)),
-    ).toBe(true)
-    // 默认停在划词：它的提示带标记
-    expect(host.querySelector('.demo-hint')?.hasAttribute('data-page-try')).toBe(true)
-  })
-
-  it('触屏端展示「复制链接，在 Mac 上打开」次按钮并支持一键复制，桌面端隐藏', async () => {
-    expect(css).toMatch(/\.download-copy-link\s*\{\s*display: none;/)
-    expect(
-      touchBlocks.some((block) =>
-        /\.download-copy-link\s*\{[^}]*display: inline-flex;/.test(block),
-      ),
-    ).toBe(true)
+  it('下载区只有一个按钮，手机上也不放复制链接', () => {
     expect(host.querySelectorAll('#download .download-panel .btn-solid')).toHaveLength(1)
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText },
-    })
-    const copyBtn = host.querySelector<HTMLButtonElement>('.download-copy-link')
-    expect(copyBtn?.textContent).toBe('复制链接，在 Mac 上打开')
-    await act(async () => {
-      copyBtn?.click()
-      await Promise.resolve()
-    })
-    expect(writeText).toHaveBeenCalledWith(window.location.href)
-    expect(copyBtn?.textContent).toBe('已复制链接')
+    expect(host.querySelector('#download .download-panel button')).toBeNull()
   })
 
   it('触屏语言菜单按两列排列并使用站点语言链接', () => {
@@ -353,10 +343,8 @@ describe('手机端：文字、下载与演示排成一列', () => {
 })
 
 describe('已删除的页面', () => {
-  it('页面上没有条款、隐私与激活页的链接（旧地址由 Worker 回 404）', () => {
-    expect(
-      host.querySelector('a[href="/terms"], a[href="/privacy"], a[href="/activate"]'),
-    ).toBeNull()
+  it('页面上没有激活页的链接（旧地址由 Worker 回 404）', () => {
+    expect(host.querySelector('a[href="/activate"]')).toBeNull()
   })
 })
 
@@ -367,7 +355,7 @@ describe('性能、语义令牌与边界条件', () => {
     expect(css).toContain('.download-live .download-next-title')
     expect(css).toContain('.demo-scene[data-active] .demo-wave > span')
     expect(css).not.toContain('filter: blur(')
-    expect(css).toMatch(/@media \(max-width: 639px\)[\s\S]*?\.download-ghost\s*\{\s*display: none;/)
+    expect(css).toMatch(/@media \(max-width: 859px\)[\s\S]*?\.download-ghost\s*\{\s*display: none;/)
   })
 
   it('状态标签、演示面板与浮窗使用主题语义令牌而非硬编码 rgb', () => {
@@ -405,5 +393,71 @@ describe('性能、语义令牌与边界条件', () => {
       vi.doUnmock('../config')
       vi.resetModules()
     }
+  })
+})
+
+describe('支持者许可', () => {
+  it('定价页写明价格与不解锁功能，购买按钮跳去收银台', async () => {
+    act(() => root.unmount())
+    window.history.replaceState(null, '', '/zh-cn/pricing')
+    const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {})
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify({ url: 'https://pay.example/x' })))
+    vi.stubGlobal('fetch', fetchMock)
+    root = createRoot(host)
+    act(() => root.render(<App />))
+    expect(host.querySelector('.price-spread')?.textContent).toContain('US$9')
+    expect(host.querySelector('.price-spread')?.textContent).toContain('不额外解锁功能')
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('.support-line .btn-solid')?.click(),
+    )
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/checkout')
+    expect(assign).toHaveBeenCalledWith('https://pay.example/x')
+  })
+
+  it('付完跳回 ?claim= 时把领取码从地址栏抹掉，轮询拿到密钥后显示', async () => {
+    act(() => root.unmount())
+    window.history.replaceState(null, '', '/en?claim=tok&utm_source=x')
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'pending' })))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ licenseKey: 'UMUO-AAAAA-BBBBB-CCCCC-DDDDD' })),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+    vi.useFakeTimers()
+    try {
+      root = createRoot(host)
+      await act(async () => root.render(<App />))
+      expect(window.location.search).toBe('?utm_source=x')
+      expect(host.querySelector('.support-line')?.textContent).toContain('正在确认付款')
+      await act(async () => vi.advanceTimersByTimeAsync(2000))
+      expect(fetchMock).toHaveBeenLastCalledWith('/api/license/claim?claim=tok')
+      expect(host.querySelector('.license-key code')?.textContent).toBe(
+        'UMUO-AAAAA-BBBBB-CCCCC-DDDDD',
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('首页平时不显示支持者许可；定价页点购买，没配好时就地说明，不跳转', async () => {
+    expect(host.querySelector('.support-line')?.textContent).toBe('')
+    act(() => root.unmount())
+    window.history.replaceState(null, '', '/pricing')
+    root = createRoot(host)
+    act(() => root.render(<App />))
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 503 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('.support-line button')?.click()
+    })
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/checkout',
+      expect.objectContaining({ method: 'POST' }),
+    )
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ locale: 'zh-cn' })
+    expect(host.querySelector('.support-line')?.textContent).toContain('支付暂未开放')
   })
 })

@@ -44,7 +44,7 @@ describe('各语言的预渲染均可 hydrate', () => {
       // 用实际构建入口，并移除 window，确保测试走真正的 SSR 路由分支。
       vi.stubGlobal('window', undefined)
       try {
-        html = render(locale)
+        html = render(locale, 'home')
       } finally {
         vi.stubGlobal('window', browserWindow)
       }
@@ -77,6 +77,37 @@ describe('各语言的预渲染均可 hydrate', () => {
     })
   }
 
+  for (const page of ['pricing', 'terms', 'privacy'] as const) {
+    it(`/ja/${page} 与 /${page} 的预渲染 hydrate 零告警`, async () => {
+      document.documentElement.dataset.locale = 'ja'
+      const browserWindow = window
+      vi.stubGlobal('window', undefined)
+      let html: string
+      try {
+        html = render('ja', page)
+      } finally {
+        vi.stubGlobal('window', browserWindow)
+      }
+      for (const path of [`/${page}`, `/ja/${page}`]) {
+        window.history.replaceState(null, '', path)
+        const container = document.createElement('div')
+        container.innerHTML = html
+        document.body.append(container)
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+        await act(async () => {
+          roots.push(hydrateRoot(container, <App />))
+        })
+        expect(spy).not.toHaveBeenCalled()
+        spy.mockRestore()
+        expect(container.querySelectorAll('h1')).toHaveLength(1)
+        expect(container.querySelector('#download')).toBeNull()
+        expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+          `https://umuo.app/ja/${page}`,
+        )
+      }
+    })
+  }
+
   it('固定语言地址 /ja 下 hydrate 同样零告警，挂载后同步 Logo 链接与主题无障碍标签', async () => {
     window.history.replaceState(null, '', '/ja')
     document.documentElement.dataset.locale = 'ja'
@@ -84,7 +115,7 @@ describe('各语言的预渲染均可 hydrate', () => {
     let html: string
     vi.stubGlobal('window', undefined)
     try {
-      html = render('ja')
+      html = render('ja', 'home')
     } finally {
       vi.stubGlobal('window', browserWindow)
     }

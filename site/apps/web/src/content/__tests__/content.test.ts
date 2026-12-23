@@ -125,9 +125,9 @@ describe('官网内容完整性', () => {
     expect(HTML_LANG['zh-tw']).toBe('zh-Hant')
   })
 
-  it('各语言都不再有收费、许可证激活与试用的表述', () => {
-    // umuo 改为免费开源：买断价、设备数、试用、退款、许可证密钥、支付处理方都不能留在任何文案里。
-    // 条款与隐私页已删除，这里扫描的是剩余的全部文案（collectStrings 遍历整份内容）。
+  it('除了可选的支持者许可，各语言都没有收费、许可证激活与试用的表述', () => {
+    // umuo 免费开源、功能不锁：买断、设备数、试用、退款、支付处理方都不能出现在文案里。
+    // 例外是 hero.support（可选的 US$9 支持者许可，不锁功能，不许提试用与设备数）与定价、条款两页。
     // GPL-3.0「许可证」本身要保留，所以词表只列收费时代特有的说法。
     const stale = [
       'US$',
@@ -154,11 +154,50 @@ describe('官网内容完整性', () => {
       const strings: Array<[string, string]> = []
       collectStrings(getContent(locale), locale, strings)
       const hits = strings
+        .filter(
+          ([path]) =>
+            !path.startsWith(`${locale}.hero.support.`) && !path.startsWith(`${locale}.pages.`),
+        )
         .filter(([, value]) =>
           stale.some((word) => value.toLowerCase().includes(word.toLowerCase())),
         )
         .map(([path, value]) => `${path}: ${value.slice(0, 40)}`)
       expect(hits, `${locale} 还有收费时代的文案`).toEqual([])
+      const support = strings.filter(([path]) => path.startsWith(`${locale}.hero.support.`))
+      const supportHits = support.filter(([, value]) =>
+        ['3 台', 'free trial', 'refund', '退款', '試用', '试用'].some((word) =>
+          value.toLowerCase().includes(word),
+        ),
+      )
+      expect(supportHits, `${locale} 支持者文案不该提试用、退款或设备数`).toEqual([])
+    }
+  })
+
+  it('定价、条款与隐私政策页：价格、付款方、退款期限与联系邮箱各语言都写了', () => {
+    for (const locale of LOCALES) {
+      const { pricing, terms, privacy } = getContent(locale).pages
+      expect(pricing.free.amount, locale).toBe('US$0')
+      expect(pricing.supporter.amount, locale).toBe('US$9')
+      expect(pricing.note, locale).toMatch(/Waffo[\s\S]*14/)
+      const body = terms.sections.map((section) => section.body).join('\n')
+      for (const fact of ['US$9', 'Waffo', '14', 'GPL-3.0', 'hello@umuo.app'])
+        expect(body, `${locale} 条款缺 ${fact}`).toContain(fact)
+      expect(displayWidth(pricing.description), locale).toBeLessThanOrEqual(320)
+      expect(displayWidth(terms.description), locale).toBeLessThanOrEqual(320)
+      const policy = privacy.sections.map((section) => section.body).join('\n')
+      for (const fact of [
+        'umuo-lang',
+        'Cloudflare',
+        'Waffo',
+        'GitHub',
+        'Hugging Face',
+        '90',
+        '7',
+        'hello@umuo.app',
+      ])
+        expect(policy, `${locale} 隐私政策缺 ${fact}`).toContain(fact)
+      expect(privacy.sections, locale).toHaveLength(7)
+      expect(displayWidth(privacy.description), locale).toBeLessThanOrEqual(320)
     }
   })
 
@@ -195,9 +234,6 @@ describe('官网内容完整性', () => {
       const voice = getContent(locale).hero.demo.modes.find((mode) => mode.id === 'speak')
       // 默认语音输入是按住 Fn，松开即翻译写入：一枚键帽；同语言整理已删除，不再提右 ⌘
       expect(voice?.keys, locale).toEqual(['Fn'])
-      expect(voice?.hint, locale).toContain('Fn')
-      expect(voice?.hint, locale).not.toContain('⌘')
-      expect(voice?.note, locale).toBeTruthy()
       const strings: Array<[string, string]> = []
       collectStrings(getContent(locale), locale, strings)
       for (const [path, value] of strings) {

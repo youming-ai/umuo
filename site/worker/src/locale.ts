@@ -13,6 +13,10 @@ export const LOCALES = ['en', 'zh-cn', 'zh-tw', 'ja', 'ko', 'fr', 'de', 'es', 'v
 export type Locale = (typeof LOCALES)[number]
 export const DEFAULT_LOCALE: Locale = 'zh-cn'
 
+/** 与 apps/web/src/config.ts 的 PAGES 一致（locale.test.ts 会比对） */
+export const PAGES = ['home', 'pricing', 'terms', 'privacy'] as const
+export type Page = (typeof PAGES)[number]
+
 /** 各语言写在 404 页 `<html lang>` 上的 BCP-47 标记，与 apps/web/src/config.ts 的 HTML_LANG 一致（locale.test.ts 会比对） */
 export const HTML_LANG: Record<Locale, string> = {
   en: 'en',
@@ -78,10 +82,14 @@ export function pickLocale(request: Request): Locale {
 }
 
 /**
- * 取某种语言的预渲染首页；绑定出错或文件缺失时返回 null。
- * 官网只有首页；`/terms`、`/privacy` 已删除，按未知页面 404。
+ * 取某种语言某一页的预渲染 HTML；绑定出错或文件缺失时返回 null。
  */
-async function localePage(locale: Locale, request: Request, env: Env): Promise<Response | null> {
+async function localePage(
+  locale: Locale,
+  page: Page,
+  request: Request,
+  env: Env,
+): Promise<Response | null> {
   try {
     const headers = new Headers()
     for (const name of ['if-none-match', 'if-modified-since']) {
@@ -89,7 +97,10 @@ async function localePage(locale: Locale, request: Request, env: Env): Promise<R
       if (value !== null) headers.set(name, value)
     }
     const asset = await env.ASSETS.fetch(
-      new Request(new URL(`/${locale}/`, request.url), { method: request.method, headers }),
+      new Request(new URL(`/${locale}/${page === 'home' ? '' : `${page}/`}`, request.url), {
+        method: request.method,
+        headers,
+      }),
     )
     return asset.ok || asset.status === 304 ? asset : null
   } catch {
@@ -118,14 +129,14 @@ function pageResponse(request: Request, asset: Response, locale: Locale): Respon
   return response
 }
 
-/** `/`：返回挑中语言的预渲染页面；那份取不到时退回简体中文，再不行才报错。首页只认 GET / HEAD */
-export async function handlePage(request: Request, env: Env): Promise<Response> {
+/** `/`、`/pricing` 这类：返回挑中语言的预渲染页面；那份取不到时退回简体中文，再不行才报错。只认 GET / HEAD */
+export async function handlePage(page: Page, request: Request, env: Env): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') return methodNotAllowed()
   let locale = pickLocale(request)
-  let asset = await localePage(locale, request, env)
+  let asset = await localePage(locale, page, request, env)
   if (!asset && locale !== DEFAULT_LOCALE) {
     locale = DEFAULT_LOCALE
-    asset = await localePage(locale, request, env)
+    asset = await localePage(locale, page, request, env)
   }
   if (!asset) return unavailable(request)
   const response = pageResponse(request, asset, locale)
@@ -134,36 +145,46 @@ export async function handlePage(request: Request, env: Env): Promise<Response> 
   return response
 }
 
-/** `/<locale>` 这一种语言的首页：地址本身就定了语言，不看 cookie 与浏览器语言，也不写 cookie */
+/** `/<locale>`、`/<locale>/pricing` 这类固定语言的页面：地址本身就定了语言，不看 cookie 与浏览器语言，也不写 cookie */
 export async function handleLocalePage(
   locale: Locale,
+  page: Page,
   request: Request,
   env: Env,
 ): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') return methodNotAllowed()
-  const asset = await localePage(locale, request, env)
+  const asset = await localePage(locale, page, request, env)
   return asset ? pageResponse(request, asset, locale) : unavailable(request)
 }
 
-/** 地址正好是 `/<locale>` 时返回那种语言，否则 null */
-export function pathLocale(pathname: string): Locale | null {
-  const segment = pathname.slice(1)
-  return isLocale(segment) ? segment : null
+/** 地址正好是 `/<页面>` 或 `/<locale>/<页面>` 时返回对应的语言（null = 自动挑）与页面，否则 null */
+export function matchPage(pathname: string): { locale: Locale | null; page: Page } | null {
+  const segments = pathname.slice(1).split('/')
+  const locale = isLocale(segments[0]) ? segments[0] : null
+  const rest = segments.slice(locale ? 1 : 0).join('/')
+  if (rest === '')
+    return pathname === '/' || (locale && pathname === `/${locale}`)
+      ? { locale, page: 'home' }
+      : null
+  const page = PAGES.find((item) => item !== 'home' && item === rest)
+  return page ? { locale, page } : null
 }
 
 /**
- * 首页的别名地址，每种语言只留一个地址：`/index.html` 301 回 `/`；
- * `/en/`、`/en/index.html`、`/en/terms` 这类 301 回 `/en`。查询参数（如 utm）原样保留，不写 cookie。
+ * 页面的别名地址，每种语言每页只留一个地址：`/index.html` 301 回 `/`，`/pricing/` 回 `/pricing`，
+ * `/en/pricing/` 回 `/en/pricing`；`/en/`、`/en/<认不出的>` 回 `/en`。查询参数（如 utm）原样保留，不写 cookie。
  */
 export function localeRedirect(pathname: string, url: string): Response | null {
   const target = new URL(url)
   target.hash = ''
-  if (pathname === '/index.html') {
-    target.pathname = '/'
-  } else {
-    const [segment] = pathname.split('/').filter(Boolean)
-    if (!isLocale(segment) || pathname === `/${segment}`) return null
+  const trimmed = pathname.replace(/\/(index\.html)?$/, '') || '/'
+  const [segment] = pathname.split('/').filter(Boolean)
+  if (trimmed !== pathname && matchPage(trimmed)) {
+    target.pathname = trimmed
+  } else if (isLocale(segment)) {
     target.pathname = `/${segment}`
+  } else {
+    return null
   }
   return new Response(null, {
     status: 301,
