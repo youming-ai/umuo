@@ -6,7 +6,7 @@ import { GitHubIcon, LogoMark } from './icons'
 import { LanguageMenu } from './LanguageSwitcher'
 import { ThemeToggle } from './ThemeToggle'
 
-/** 页眉左侧返回首页，右侧是定价、条款、隐私政策（窄屏只留定价，另两项在页脚）、语言、主题和源码入口。 */
+/** 页眉左侧返回首页，右侧是定价、条款、隐私政策（窄屏排到第二行）、语言、主题和源码入口。 */
 export function Nav({
   labels,
   pages,
@@ -39,17 +39,19 @@ export function Nav({
           <LogoMark className="h-8 w-8" />
           <span>umuo</span>
         </a>
-        <div className="-me-2.5 ms-auto flex items-center gap-0.5 sm:gap-1">
+        <div className="nav-links">
           {links.map(({ page, href }) => (
             <a
               key={page}
               href={href}
-              className={page === 'pricing' ? 'nav-link' : 'nav-link nav-link-wide'}
+              className="nav-link"
               aria-current={current === page ? 'page' : undefined}
             >
               {pages[page].title}
             </a>
           ))}
+        </div>
+        <div className="nav-tools">
           <LanguageMenu locale={locale} label={labels.languageLabel} />
           <ThemeToggle theme={theme} onToggleTheme={onToggleTheme} labels={labels} />
           {SOURCE_PUBLIC ? (

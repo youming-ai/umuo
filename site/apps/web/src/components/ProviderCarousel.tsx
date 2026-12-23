@@ -9,7 +9,7 @@ const providers = [
 ] as const
 
 /**
- * 首页页脚的模型供应商：一行匀速向左循环滚动，第二份只为首尾相接，读屏不读。
+ * 首页底部的模型供应商：一行匀速向左循环滚动，第二份只为首尾相接，读屏不读。
  * 悬停即停；减少动态效果时是静态的一份。
  */
 export function ProviderCarousel({ label }: { label: string }) {
@@ -24,14 +24,16 @@ export function ProviderCarousel({ label }: { label: string }) {
     </li>
   ))
   return (
-    <div className="provider-viewport">
-      <div className="provider-track">
-        <ul className="provider-list" aria-label={label}>
-          {logos}
-        </ul>
-        <ul className="provider-list provider-list-repeat" aria-hidden>
-          {logos}
-        </ul>
+    <div className="provider-bar container-page">
+      <div className="provider-viewport">
+        <div className="provider-track">
+          <ul className="provider-list" aria-label={label}>
+            {logos}
+          </ul>
+          <ul className="provider-list provider-list-repeat" aria-hidden>
+            {logos}
+          </ul>
+        </div>
       </div>
     </div>
   )

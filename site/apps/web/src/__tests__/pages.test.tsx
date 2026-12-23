@@ -52,18 +52,14 @@ describe('首页一屏', () => {
     expect(localeFromPath('/')).toBeNull()
   })
 
-  it('页脚是供应商滚动，下面只有条款与隐私政策两个链接', () => {
-    const footer = host.querySelector('footer')
-    expect(footer?.querySelectorAll('ul[aria-label="支持的模型供应商"] > li')).toHaveLength(6)
+  it('没有页脚，首页底部只有供应商滚动', () => {
+    expect(host.querySelector('footer')).toBeNull()
+    const bar = host.querySelector('.provider-bar')
+    expect(bar?.querySelectorAll('ul[aria-label="支持的模型供应商"] > li')).toHaveLength(6)
     // 首尾相接用的第二份不给读屏
-    expect(footer?.querySelectorAll('ul:not([aria-hidden="true"])')).toHaveLength(1)
-    expect(footer?.querySelectorAll('.provider-list-repeat > li')).toHaveLength(6)
-    expect(footer?.textContent).not.toContain('©')
-    expect([...(footer?.querySelectorAll('a') ?? [])].map((a) => a.getAttribute('href'))).toEqual([
-      '/terms',
-      '/privacy',
-    ])
-    expect(host.querySelector('main .provider-list')).toBeNull()
+    expect(bar?.querySelectorAll('ul:not([aria-hidden="true"])')).toHaveLength(1)
+    expect(bar?.querySelectorAll('.provider-list-repeat > li')).toHaveLength(6)
+    expect(bar?.querySelector('a, button')).toBeNull()
   })
 
   it('页眉左边 logo、右边定价、条款、隐私政策、语言、主题与 GitHub', () => {
@@ -252,7 +248,6 @@ describe('首页一屏', () => {
   })
 
   it('页眉主题切换在用户操作后保存主题并更新无障碍标签', () => {
-    expect(host.querySelector('footer button[aria-label*="主题"]')).toBeNull()
     expect(window.localStorage.getItem('umuo-theme')).toBeNull()
     click('header button[aria-label="切换到浅色主题"]')
     expect(document.documentElement.dataset.theme).toBe('light')
@@ -308,7 +303,6 @@ describe('首页一屏', () => {
       'https://github.com/youming-ai/umuo/releases/latest',
     )
     expect(fallback?.textContent).toBe('前往 GitHub Releases')
-    expect(host.querySelector('footer a[href="https://github.com/youming-ai/umuo"]')).toBeNull()
   })
 })
 
