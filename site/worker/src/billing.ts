@@ -4,10 +4,9 @@ import { json } from './http'
 import { LOCALES } from './locale'
 
 /**
- * 可选的支持者许可（Waffo Pancake 代收）。umuo 免费开源、功能不锁：许可证只让客户端在设置里显示「支持者」。
+ * 许可证（Waffo Pancake 代收）。客户端试用 7 天后要激活才能继续用；试用与到期停用都由客户端判断，这里只管密钥与设备。
  *
- * 商业规则：US$9 一次性（不含税，Waffo 按地区计税）；退款后许可证吊销。不登记设备、不做定期校验：
- * 客户端只在用户粘贴密钥时调一次 activate，之后本地记下结果。
+ * 商业规则：US$9 一次买断（不含税，Waffo 按地区计税），最多 3 台 Mac 同时激活，可自行解绑换机；退款后许可证吊销。
  *
  * 没有账号系统：每次结账随机生成一个买家身份（`buyerIdentity`），凭证是付款成功后发出的许可证密钥。
  *
@@ -15,23 +14,39 @@ import { LOCALES } from './locale'
  * 2. `POST /api/waffo/webhook`：验签、核对店铺与环境、去重；`order.completed` 签发许可证并挂到领取码上，
  *    `refund.succeeded` 吊销。
  * 3. `GET /api/license/claim`：首页轮询领取码，拿到密钥（首次领取后 1 小时内可重复读，之后失效）。
- * 4. `POST /api/license/activate`：客户端确认密钥有效且未吊销。
+ * 4. `POST /api/license/activate` / `deactivate`：登记与解绑设备。
+ * 5. `POST /api/license/verify`：客户端定期校验本机的许可证状态。
  *
  * 为什么身份是随机的而不是从邮箱推导：结账会给这个身份签发 Waffo 的客户会话令牌，
  * 如果身份能由邮箱算出来，知道别人邮箱的人就能拿到别人的令牌。
  *
  * 许可证与索引里只存密钥的哈希；明文密钥只暂存在领取码上，读走后 1 小时（没人读则 7 天）随领取码过期。
- * 没配齐 Waffo 的变量与私钥时，结账与 webhook 回 503；领取与激活只依赖 KV。
+ * 没配齐 Waffo 的变量与私钥时，结账与 webhook 回 503；其余接口只依赖 KV。
+ *
+ * KV 没有事务，所以设备列表单独存在 `dev:<身份>`：webhook 只写 `lic:`，激活与解绑只写 `dev:`，
+ * 两边并发时激活不可能把 `revoked` 写回 `active`。剩下两个窗口：
+ * - KV 传播延迟内（通常 1 分钟左右），刚退款的许可证可能仍激活成功或校验为 active，下次校验就会回 revoked。
+ * - shortcut: 同一许可证的两台 Mac 在传播延迟内（最长约 1 分钟）先后激活或解绑，读改写会互相覆盖：可能多登记，
+ *   也可能漏登记一台——那台下次校验会得到 not_activated 而停用，重新激活即可。出现这类投诉时换 Durable Object。
  */
+
+/** 每个许可证最多同时激活的 Mac 数量 */
+export const MAX_DEVICES = 3
 
 /** 领取码与 webhook 去重记录的保留时长：够访客付完款回来，也够 Waffo 重试完 */
 const CLAIM_TTL_SECONDS = 7 * 24 * 60 * 60
 /** 首次领到密钥后，领取码还能再读多久（刷新页面用）；过了就失效，地址泄露也拿不到密钥 */
 const CLAIM_REVEAL_WINDOW_MS = 60 * 60 * 1000
+/** 设备 ID 与设备名的长度上限：二者都会进 KV、再原样回给客户端 */
+const MAX_DEVICE_ID_LENGTH = 128
+const MAX_DEVICE_NAME_LENGTH = 64
 const RATE_WINDOW_SECONDS = 60
 const MAX_EMAIL_LENGTH = 254
-/** 每个 IP 每分钟的次数：领取页每 2 秒轮询一次；激活是人手动点的，但要挡住批量试密钥的脚本 */
-const LIMITS = { checkout: 5, claim: 60, activate: 20 } as const
+/**
+ * 每个 IP 每分钟的次数：领取页每 2 秒轮询一次；激活与解绑是人手动点的，但要挡住批量试密钥的脚本。
+ * verify 只计密钥无效的请求：同一公网 IP 后面可能有很多台 Mac 在定期校验，它们的密钥有效，不占配额。
+ */
+const LIMITS = { checkout: 5, claim: 60, activate: 20, deactivate: 20, verify: 20 } as const
 
 /** 官网的九种语言 → Waffo 收银台的默认语言；fr / de 收银台不支持，不传，由 Waffo 自己推断 */
 const CASHIER_LANGUAGE = {
@@ -50,7 +65,7 @@ export interface WaffoConfig {
   merchantId: string
   privateKey: string
   storeId: string
-  /** 支持者许可（US$9 一次性）商品 ID */
+  /** 许可证（US$9 一次买断）商品 ID */
   productId: string
 }
 
@@ -164,6 +179,20 @@ export function normalizeEmail(raw: unknown): string | null {
   return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(email) ? email : null
 }
 
+/** 去掉控制字符与零宽字符后的非空串，超长截断；不是字符串或清洗后为空时返回 null */
+function cleanText(raw: unknown, max: number): string | null {
+  if (typeof raw !== 'string') return null
+  const value = raw.replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, '').trim()
+  // 按码点截断：把 emoji 切成半个代理对，客户端会解不出整段 JSON
+  return value ? [...value].slice(0, max).join('') : null
+}
+
+/** 设备 ID 由客户端生成，只作比对用：超长直接拒绝（截断会让两台设备撞成同一个） */
+function normalizeDeviceId(raw: unknown): string | null {
+  const value = cleanText(raw, MAX_DEVICE_ID_LENGTH + 1)
+  return value && value.length <= MAX_DEVICE_ID_LENGTH ? value : null
+}
+
 // ---------------------------------------------------------------- 记录
 
 export interface ClaimRecord {
@@ -173,6 +202,13 @@ export interface ClaimRecord {
   key?: string
   /** 第一次被读到密钥的时间（ISO 8601）；过了 CLAIM_REVEAL_WINDOW_MS 就不再给 */
   revealedAt?: string
+}
+
+export interface Device {
+  deviceId: string
+  deviceName: string
+  /** 首次激活时间（ISO 8601）；同一设备重复激活不改它 */
+  activatedAt: string
 }
 
 /** 许可证只有两种状态：有效，或因退款被吊销（吊销后不再回到有效） */
@@ -190,6 +226,7 @@ export interface LicenseRecord {
 
 const claimKey = (token: string) => `claim:${token}`
 const licenseKey = (identity: string) => `lic:${identity}`
+const devicesKey = (identity: string) => `dev:${identity}`
 const orderIndex = (orderId: string) => `order:${orderId}`
 const keyIndex = (hash: string) => `key:${hash}`
 const deliveryKey = (event: BillingEvent) => `whk:${event.eventType}:${event.eventId}`
@@ -205,7 +242,7 @@ async function readJson<T>(store: KvStore, key: string): Promise<T | null> {
 }
 
 /**
- * 固定窗口计数。KV 没有原子自增，并发请求可能读到同一个计数——这是「降低滥用」，不是硬性配额。
+ * 每次计数都把 60 秒重新算起。KV 没有原子自增，并发请求可能读到同一个计数——这是「降低滥用」，不是硬性配额。
  * `cf-connecting-ip` 由 Cloudflare 覆写，客户端伪造不了。
  */
 async function allowed(request: Request, env: Env, scope: keyof typeof LIMITS): Promise<boolean> {
@@ -213,7 +250,11 @@ async function allowed(request: Request, env: Env, scope: keyof typeof LIMITS): 
   const used = Number((await env.LICENSES.get(key)) ?? 0)
   if (!Number.isFinite(used) || used < 0) return true
   if (used >= LIMITS[scope]) return false
-  await env.LICENSES.put(key, String(used + 1), { expirationTtl: RATE_WINDOW_SECONDS })
+  try {
+    await env.LICENSES.put(key, String(used + 1), { expirationTtl: RATE_WINDOW_SECONDS })
+  } catch {
+    // KV 同一个键每秒只能写一次，超出会抛错：少计一次，不能让正常请求失败
+  }
   return true
 }
 
@@ -231,6 +272,8 @@ async function readBody(request: Request): Promise<Record<string, unknown> | nul
 const notConfigured = () => json({ ok: false, error: 'billing_not_configured' }, 503)
 const rateLimited = () => json({ ok: false, error: 'rate_limited' }, 429)
 const invalidRequest = () => json({ error: 'invalid_request' }, 400)
+const invalidLicense = () => json({ error: 'invalid_license' }, 404)
+const revoked = () => json({ error: 'revoked' }, 403)
 function methodNotAllowed(allow: string): Response {
   const response = json({ ok: false, error: 'method_not_allowed' }, 405)
   response.headers.set('allow', allow)
@@ -364,9 +407,17 @@ export async function applyEvent(store: KvStore, event: BillingEvent, now: Date)
 
   // 付款成功：已经有许可证（含已吊销的）就不再签发
   if (existing) return
-  const key = newLicenseKey()
+  // 上次投递写到一半失败、Waffo 重试时，沿用已经交给领取码的那把密钥
+  const key = (claim?.identity === identity && claim.key) || newLicenseKey()
   const keyHash = await licenseKeyHash(key)
   await store.put(keyIndex(keyHash), identity)
+  // 许可证最后写：它一存在，重试就不再处理，密钥必须先已交到领取码上
+  if (claimToken && claim && claim.identity === identity) {
+    const ready: ClaimRecord = { ...claim, status: 'ready', key }
+    await store.put(claimKey(claimToken), JSON.stringify(ready), {
+      expirationTtl: CLAIM_TTL_SECONDS,
+    })
+  }
   await save({
     identity,
     orderId: data.orderId,
@@ -376,12 +427,6 @@ export async function applyEvent(store: KvStore, event: BillingEvent, now: Date)
     lastEventAt: event.timestamp,
     updatedAt: now.toISOString(),
   })
-  if (claimToken && claim && claim.identity === identity) {
-    const ready: ClaimRecord = { ...claim, status: 'ready', key }
-    await store.put(claimKey(claimToken), JSON.stringify(ready), {
-      expirationTtl: CLAIM_TTL_SECONDS,
-    })
-  }
 }
 
 /**
@@ -414,22 +459,104 @@ export async function handleClaim(
   return response
 }
 
+/** 密钥 → 许可证。只认记录里当前那把密钥的哈希 */
+async function findLicense(env: Env, rawKey: unknown): Promise<LicenseRecord | null> {
+  const key = normalizeLicenseKey(rawKey)
+  if (!key) return null
+  const hash = await licenseKeyHash(key)
+  const identity = await env.LICENSES.get(keyIndex(hash))
+  const record = identity ? await readJson<LicenseRecord>(env.LICENSES, licenseKey(identity)) : null
+  return record?.keyHash === hash ? record : null
+}
+
+/** 还没激活过任何设备的许可证（含加回设备登记之前签发的）没有这条记录 */
+const readDevices = async (env: Env, license: LicenseRecord): Promise<Device[]> =>
+  (await readJson<Device[]>(env.LICENSES, devicesKey(license.identity))) ?? []
+
+/** KV 同一个键每秒只能写一次：满 3 台时客户端解绑后会立刻激活本机，第二次写要等一等再试 */
+async function saveDevices(env: Env, license: LicenseRecord, devices: Device[], retries = 2) {
+  try {
+    await env.LICENSES.put(devicesKey(license.identity), JSON.stringify(devices))
+  } catch (error) {
+    if (retries === 0) throw error
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    await saveDevices(env, license, devices, retries - 1)
+  }
+}
+
 /**
- * `POST /api/license/activate` `{ licenseKey }`：客户端粘贴密钥时确认一次。
- * 200 `{ status: 'active' }`；404 `{ error: 'invalid_license' }`；403 `{ error: 'revoked' }`（已退款）；
- * 400 `{ error: 'invalid_request' }`（不是 JSON 对象）。只认记录里当前那把密钥的哈希。
+ * `POST /api/license/activate` `{ licenseKey, deviceId, deviceName }`：登记本机。
+ * - 200 `{ status: 'active', devices, maxDevices }`；同一 deviceId 重复激活是幂等的（只更新设备名）。
+ * - 409 `{ error: 'device_limit', devices, maxDevices }`：已满 3 台，客户端据此让用户选一台解绑。
+ * - 404 `{ error: 'invalid_license' }`；403 `{ error: 'revoked' }`（已退款）；400 `{ error: 'invalid_request' }`。
  */
-export async function handleActivate(request: Request, env: Env): Promise<Response> {
+export async function handleActivate(
+  request: Request,
+  env: Env,
+  deps: BillingDeps = {},
+): Promise<Response> {
   if (request.method !== 'POST') return methodNotAllowed('POST')
   const body = await readBody(request)
-  if (!body) return invalidRequest()
+  const deviceId = normalizeDeviceId(body?.deviceId)
+  const deviceName = cleanText(body?.deviceName, MAX_DEVICE_NAME_LENGTH)
+  if (!body || !deviceId || !deviceName) return invalidRequest()
   if (!(await allowed(request, env, 'activate'))) return rateLimited()
 
-  const key = normalizeLicenseKey(body.licenseKey)
-  const hash = key ? await licenseKeyHash(key) : null
-  const identity = hash ? await env.LICENSES.get(keyIndex(hash)) : null
-  const record = identity ? await readJson<LicenseRecord>(env.LICENSES, licenseKey(identity)) : null
-  if (!record || record.keyHash !== hash) return json({ error: 'invalid_license' }, 404)
-  if (record.status !== 'active') return json({ error: 'revoked' }, 403)
-  return json({ status: 'active' })
+  const license = await findLicense(env, body.licenseKey)
+  if (!license) return invalidLicense()
+  if (license.status !== 'active') return revoked()
+
+  const current = await readDevices(env, license)
+  const known = current.find((device) => device.deviceId === deviceId)
+  if (!known && current.length >= MAX_DEVICES) {
+    return json({ error: 'device_limit', devices: current, maxDevices: MAX_DEVICES }, 409)
+  }
+  const now = (deps.now ?? (() => new Date()))()
+  const devices = known
+    ? current.map((device) => (device === known ? { ...device, deviceName } : device))
+    : [...current, { deviceId, deviceName, activatedAt: now.toISOString() }]
+  if (known?.deviceName !== deviceName) await saveDevices(env, license, devices)
+  return json({ status: 'active', devices, maxDevices: MAX_DEVICES })
+}
+
+/**
+ * `POST /api/license/verify` `{ licenseKey, deviceId }` → 200 `{ status }`：
+ * `active`（本机已激活）/ `revoked`（已退款）/ `not_activated`（密钥有效但本机不在列表里，
+ * 例如在别的 Mac 上被解绑了）/ `invalid`（密钥不存在或格式不对）。
+ */
+export async function handleVerify(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') return methodNotAllowed('POST')
+  const body = await readBody(request)
+  const deviceId = normalizeDeviceId(body?.deviceId)
+  if (!body || !deviceId) return invalidRequest()
+
+  const license = await findLicense(env, body.licenseKey)
+  if (!license) {
+    return (await allowed(request, env, 'verify')) ? json({ status: 'invalid' }) : rateLimited()
+  }
+  if (license.status !== 'active') return json({ status: 'revoked' })
+  const devices = await readDevices(env, license)
+  const activated = devices.some((device) => device.deviceId === deviceId)
+  return json({ status: activated ? 'active' : 'not_activated' })
+}
+
+/**
+ * `POST /api/license/deactivate` `{ licenseKey, deviceId }` → 200 `{ devices, maxDevices }`；404 / 403 与激活一致。
+ * 凭密钥可以解绑任一设备（换机时旧 Mac 可能已经不在手边）；解绑不存在的设备也回 200（幂等）。
+ */
+export async function handleDeactivate(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') return methodNotAllowed('POST')
+  const body = await readBody(request)
+  const deviceId = normalizeDeviceId(body?.deviceId)
+  if (!body || !deviceId) return invalidRequest()
+  if (!(await allowed(request, env, 'deactivate'))) return rateLimited()
+
+  const license = await findLicense(env, body.licenseKey)
+  if (!license) return invalidLicense()
+  if (license.status !== 'active') return revoked()
+
+  const current = await readDevices(env, license)
+  const devices = current.filter((device) => device.deviceId !== deviceId)
+  if (devices.length !== current.length) await saveDevices(env, license, devices)
+  return json({ devices, maxDevices: MAX_DEVICES })
 }

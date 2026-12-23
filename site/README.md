@@ -4,9 +4,9 @@
 
 | 路径 | 用途 |
 | --- | --- |
-| [`apps/web/`](apps/web/) | Vite 与 React 官网。构建时为简体中文、繁体中文、英文、日文和韩文各生成一份首页 |
+| [`apps/web/`](apps/web/) | Vite 与 React 官网。构建时为九种语言各生成首页、定价、服务条款与隐私政策 |
 | [`middleware/`](middleware/) | Void 中间件入口，将请求交给 Worker |
-| [`worker/`](worker/) | 按语言返回首页，提供 `/download/macos`、`/download/macos/appcast.xml` 和 `/api/health` |
+| [`worker/`](worker/) | 按语言返回页面，处理许可证的结账与验证，提供 `/download/macos`、`/download/macos/appcast.xml` 和 `/api/health` |
 
 ## 本地开发
 

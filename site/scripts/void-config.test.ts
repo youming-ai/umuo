@@ -9,7 +9,7 @@ describe('Void', () => {
       preview_urls: false,
       version_metadata: { binding: 'VERSION_METADATA' },
     })
-    // 只绑定支持者许可的 KV；安装包（R2）已下线
+    // 只绑定许可证的 KV；安装包（R2）已下线
     expect(base.cloudflare?.kv_namespaces).toEqual([
       { binding: 'LICENSES', id: expect.any(String) },
     ])
