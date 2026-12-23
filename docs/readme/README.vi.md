@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**Công cụ dịch và nhập bằng giọng nói cho macOS · Miễn phí, mã nguồn mở · Dùng khóa API của riêng bạn**
+**Công cụ dịch và nhập bằng giọng nói cho macOS · Mã nguồn mở · Dùng khóa API của riêng bạn**
 
 macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Lõi Rust dùng chung · Chỉ BYOK · Giấy phép GPL-3.0
 
@@ -29,7 +29,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Lõi Rust dùng chung 
 | Dịch ảnh chụp màn hình | ⌥S | Kéo để chọn một vùng trên màn hình. Apple Vision nhận dạng chữ ngay trên Mac, sau đó umuo dịch văn bản |
 | Nhập bằng giọng nói | Giữ Fn | Giữ Fn khi nói rồi thả phím để chèn bản dịch sang ngôn ngữ đích vào ô nhập ban đầu |
 
-Mọi phím tắt đều đổi được trong Cài đặt. umuo miễn phí; bạn dùng khóa API của riêng mình, mô hình trả phí do nhà cung cấp tính tiền trực tiếp.
+Mọi phím tắt đều đổi được trong Cài đặt. Bạn có thể dùng thử umuo miễn phí 7 ngày, sau đó trả một lần US$9 cho tối đa 3 máy Mac; máy Mac đã cài umuo trước khi có bản trả phí vẫn tiếp tục dùng miễn phí. Bạn cũng có thể tự biên dịch từ mã nguồn. umuo dùng khóa API của riêng bạn, mô hình trả phí do nhà cung cấp tính tiền trực tiếp.
 
 ## Cài đặt
 

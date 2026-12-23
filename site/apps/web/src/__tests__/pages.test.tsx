@@ -396,8 +396,8 @@ describe('性能、语义令牌与边界条件', () => {
   })
 })
 
-describe('支持者许可', () => {
-  it('定价页写明价格与不解锁功能，购买按钮跳去收银台', async () => {
+describe('umuo 许可证', () => {
+  it('定价页左栏试用可下载、右栏写明价格与设备数，购买按钮跳去收银台', async () => {
     act(() => root.unmount())
     window.history.replaceState(null, '', '/zh-cn/pricing')
     const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {})
@@ -408,9 +408,12 @@ describe('支持者许可', () => {
     root = createRoot(host)
     act(() => root.render(<App />))
     expect(host.querySelector('.price-spread')?.textContent).toContain('US$9')
-    expect(host.querySelector('.price-spread')?.textContent).toContain('不额外解锁功能')
+    expect(host.querySelector('.price-spread')?.textContent).toContain('最多 3 台 Mac')
+    expect(host.querySelector('.price-spread a.btn-solid')?.getAttribute('href')).toBe(
+      '/download/macos',
+    )
     await act(async () =>
-      host.querySelector<HTMLButtonElement>('.support-line .btn-solid')?.click(),
+      host.querySelector<HTMLButtonElement>('.license-line .btn-solid')?.click(),
     )
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/checkout')
     expect(assign).toHaveBeenCalledWith('https://pay.example/x')
@@ -431,7 +434,7 @@ describe('支持者许可', () => {
       root = createRoot(host)
       await act(async () => root.render(<App />))
       expect(window.location.search).toBe('?utm_source=x')
-      expect(host.querySelector('.support-line')?.textContent).toContain('正在确认付款')
+      expect(host.querySelector('.license-line')?.textContent).toContain('正在确认付款')
       await act(async () => vi.advanceTimersByTimeAsync(2000))
       expect(fetchMock).toHaveBeenLastCalledWith('/api/license/claim?claim=tok')
       expect(host.querySelector('.license-key code')?.textContent).toBe(
@@ -442,8 +445,8 @@ describe('支持者许可', () => {
     }
   })
 
-  it('首页平时不显示支持者许可；定价页点购买，没配好时就地说明，不跳转', async () => {
-    expect(host.querySelector('.support-line')?.textContent).toBe('')
+  it('首页平时不显示许可证领取状态；定价页点购买，没配好时就地说明，不跳转', async () => {
+    expect(host.querySelector('.license-line')?.textContent).toBe('')
     act(() => root.unmount())
     window.history.replaceState(null, '', '/pricing')
     root = createRoot(host)
@@ -451,13 +454,13 @@ describe('支持者许可', () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 503 }))
     vi.stubGlobal('fetch', fetchMock)
     await act(async () => {
-      host.querySelector<HTMLButtonElement>('.support-line button')?.click()
+      host.querySelector<HTMLButtonElement>('.license-line button')?.click()
     })
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/checkout',
       expect.objectContaining({ method: 'POST' }),
     )
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ locale: 'zh-cn' })
-    expect(host.querySelector('.support-line')?.textContent).toContain('支付暂未开放')
+    expect(host.querySelector('.license-line')?.textContent).toContain('暂时无法付款')
   })
 })

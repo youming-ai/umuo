@@ -933,7 +933,7 @@
     text-wrap: pretty;
   }
 
-  /* 定价与首页演示同一本书：左页免费，右页支持者许可，中间一道装订线 */
+  /* 定价与首页演示同一本书：左页试用，右页许可证，中间一道装订线 */
   .price-spread {
     display: grid;
     margin-top: 1.5rem;
@@ -974,8 +974,15 @@
     margin-top: 0.25rem;
   }
 
-  .price-spread .support-line {
-    margin-block: 1.5rem 0.25rem;
+  /* 两页的按钮都贴页底，左右对齐 */
+  .price-action {
+    margin-top: auto;
+    padding-top: 1.5rem;
+  }
+
+  .price-note {
+    max-width: 44rem;
+    margin-top: 1rem;
   }
 
   @media (min-width: 768px) {
@@ -993,18 +1000,18 @@
     }
   }
 
-  /* 支持者许可：定价页的购买按钮，或付完款跳回首页后的领取状态；没有内容时不占地方 */
-  .support-line {
+  /* 许可证：定价页的购买按钮，或付完款跳回首页后的领取状态；没有内容时不占地方 */
+  .license-line {
     color: var(--ink-2);
     font-size: 0.875rem;
     text-wrap: pretty;
   }
 
-  .hero-head > .support-line:empty {
+  .hero-head > .license-line:empty {
     position: absolute;
   }
 
-  .support-line > * + * {
+  .license-line > * + * {
     margin-top: 0.25rem;
   }
 
@@ -1223,6 +1230,10 @@
     flex: 1 1 0;
     min-width: 0;
     padding: 0.75rem 0.5rem 0.625rem;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 0.375rem;
     overflow-wrap: break-word;
     font-size: 0.8125rem;
     font-weight: 500;
@@ -1230,6 +1241,22 @@
     transition:
       background-color var(--dur-fast) var(--ease-out),
       color var(--dur-fast) var(--ease-out);
+  }
+
+  /* 黏土图标：当前一项放大，其余收小。只动 transform，不挤动布局 */
+  .demo-tabs img {
+    width: 2rem;
+    height: 2rem;
+    transform: scale(0.85);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  .demo-tabs [role='tab']:hover img {
+    transform: scale(0.92);
+  }
+
+  .demo-tabs [role='tab'][aria-selected='true'] img {
+    transform: none;
   }
 
   .demo-tabs [role='tab'] + [role='tab'] {
@@ -1370,6 +1397,18 @@
     .demo-tabs {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* 两行选项卡：图标放在文字左边，省下高度给演示 */
+    .demo-tabs [role='tab'] {
+      grid-template-columns: auto minmax(0, auto);
+      place-content: center;
+      align-items: center;
+      padding-block: 0.625rem;
+      text-align: start;
+    }
+    .demo-tabs img {
+      width: 1.5rem;
+      height: 1.5rem;
     }
     .demo-tabs [role='tab']:nth-child(odd) {
       border-inline-start: none;

@@ -2,8 +2,8 @@
 
 > 2026-11-02 起 Worker 已由 `umuo-app` 改名为 `umuo`，仓库改名为 `youming-ai/umuo`；下文接管记录里的 `umuo-app` 指改名前的同一个 Worker。
 >
-> 2026-11-02 起 umuo 改为免费开源，收费代码一度删除；2026-12-16 加回可选的支持者许可（不锁功能），
-> `LICENSES` 绑定与 `WAFFO_*` 变量重新启用，部署前又要核对 `WAFFO_PRIVATE_KEY`（见 DEPLOY.md「支持者许可」）。
+> 2026-11-02 起 umuo 改为免费开源，收费代码一度删除；2026-12-16 加回许可证收款，2026-12-23 定为 7 天试用后需激活，
+> `LICENSES` 绑定与 `WAFFO_*` 变量重新启用，部署前又要核对 `WAFFO_PRIVATE_KEY`（见 DEPLOY.md「许可证」）。
 >
 > 2026-11-02 起安装包改由 GitHub Releases 提供、上线通知表单下线：`RELEASES`（R2）与 `NOTIFY_KV`（KV）绑定、
 > `/api/release`、`/api/notify` 与 `/download/macos/update.json` 等旧下载地址已删除。下文提到的 KV / R2 与这些路径都是当时的记录；
@@ -117,7 +117,7 @@ cd site
 bun run deploy            # = bun run build && bun scripts/cf-deploy.ts；加 -- --dry-run 只核对
 ```
 
-`cf` 从**最新上传**（不是活动版本）继承 secret。支持者许可要用 `WAFFO_PRIVATE_KEY`；部署前用 `bunx cf workers versions list --worker-id umuo` 确认最新上传带有它，
+`cf` 从**最新上传**（不是活动版本）继承 secret。许可证收款要用 `WAFFO_PRIVATE_KEY`；部署前用 `bunx cf workers versions list --worker-id umuo` 确认最新上传带有它，
 否则用 `--secrets-file <json>` 显式带上（文件权限 600，用后删除）。
 不要再用 `void deploy` 关联已有 Worker（void@1.2.1 会丢 secret 并被自身校验拦下）。
 

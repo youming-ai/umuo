@@ -23,16 +23,16 @@ export interface KvStore {
 export interface Env {
   /** 官网静态产物（Void 生成的 assets.binding） */
   ASSETS: AssetFetcher
-  /** 支持者许可证、结账领取码、webhook 去重与限流计数（KV namespace: umuo-licenses，见 billing.ts） */
+  /** 许可证与已激活设备、结账领取码、webhook 去重与限流计数（KV namespace: umuo-licenses，见 billing.ts） */
   LICENSES: KvStore
   /**
    * Waffo Pancake 收费配置。`WAFFO_PRIVATE_KEY` 是远端 secret，其余是 void.config.ts 的 vars。
-   * 缺任何一项，结账与 webhook 都回 503（见 `waffoConfig`）；激活与领取只依赖 KV。
+   * 缺任何一项，结账与 webhook 都回 503（见 `waffoConfig`）；领取、激活、校验与解绑只依赖 KV。
    */
   WAFFO_ENV?: string
   WAFFO_MERCHANT_ID?: string
   WAFFO_PRIVATE_KEY?: string
   WAFFO_STORE_ID?: string
-  /** 支持者许可（US$9 一次性）商品 ID */
+  /** 许可证（US$9 一次买断）商品 ID */
   WAFFO_PRODUCT_LICENSE?: string
 }

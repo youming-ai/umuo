@@ -40,7 +40,7 @@ export default defineConfig({
     preview_urls: false,
     // Version URL 关闭时，Void 的就绪探针靠这个绑定确认候选版本。
     version_metadata: { binding: 'VERSION_METADATA' },
-    // 支持者许可、领取码、webhook 去重与限流（KV namespace: umuo-licenses，2026-12-22 新建）
+    // 许可证与已激活设备、领取码、webhook 去重与限流（KV namespace: umuo-licenses，2026-12-22 新建）
     kv_namespaces: [{ binding: 'LICENSES', id: 'ad7c996f144f4dda9fe43c2424a37935' }],
     observability: {
       enabled: true,

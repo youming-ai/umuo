@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   type BillingDeps,
   type BillingEvent,
@@ -6,9 +6,12 @@ import {
   handleActivate,
   handleCheckout,
   handleClaim,
+  handleDeactivate,
+  handleVerify,
   handleWebhook,
   type LicenseRecord,
   licenseKeyHash,
+  MAX_DEVICES,
   newBuyerIdentity,
   newLicenseKey,
   normalizeLicenseKey,
@@ -140,13 +143,21 @@ async function purchase(store: KvStore, entries: Map<string, string>) {
   return { token, identity, key }
 }
 
-const activate = async (store: KvStore, licenseKey: unknown) => {
-  const response = await handleActivate(
-    post('/api/license/activate', { licenseKey }),
-    makeEnv(store),
-  )
+const call = async (
+  handler: (request: Request, env: Env, deps?: BillingDeps) => Promise<Response>,
+  path: string,
+  store: KvStore,
+  body: unknown,
+) => {
+  const response = await handler(post(path, body), makeEnv(store), { now: verifyDeps.now })
   return { status: response.status, body: (await response.json()) as Record<string, unknown> }
 }
+const activate = (store: KvStore, licenseKey: string, deviceId: string, deviceName = 'Mac') =>
+  call(handleActivate, '/api/license/activate', store, { licenseKey, deviceId, deviceName })
+const verify = (store: KvStore, licenseKey: string, deviceId: string) =>
+  call(handleVerify, '/api/license/verify', store, { licenseKey, deviceId })
+const deactivate = (store: KvStore, licenseKey: string, deviceId: string) =>
+  call(handleDeactivate, '/api/license/deactivate', store, { licenseKey, deviceId })
 
 describe('waffoConfig', () => {
   it('缺任何一项都不算配好——宁可 503，也不带着半套配置去收钱', () => {
@@ -157,7 +168,7 @@ describe('waffoConfig', () => {
     expect(waffoConfig(makeEnv(store, { ...CONFIGURED, WAFFO_ENV: 'staging' }))).toBeNull()
   })
 
-  it('配齐时给出支持者许可商品 ID', () => {
+  it('配齐时给出许可证商品 ID', () => {
     expect(waffoConfig(makeEnv(fakeStore().store))?.productId).toBe('PROD_license')
   })
 })
@@ -316,17 +327,17 @@ describe('POST /api/waffo/webhook', () => {
     const { token, identity, key } = await purchase(store, entries)
     await webhook(store, paid(identity, token))
     expect((JSON.parse(entries.get(`claim:${token}`) ?? '') as ClaimRecord).key).toBe(key)
-    expect((await activate(store, key)).status).toBe(200)
+    expect((await activate(store, key, 'mac-1')).status).toBe(200)
   })
 
-  it('退款吊销许可证：激活回 403；晚到的旧付款事件改不回来', async () => {
+  it('退款吊销许可证：激活与解绑回 403，校验回 revoked；晚到的旧付款事件改不回来', async () => {
     const { store, entries } = fakeStore()
     const { token, identity } = await checkout(store)
     // 先造出一个时间更早的付款事件，再让它在退款之后重投
     const completed = paid(identity, token)
     await webhook(store, completed)
     const key = (JSON.parse(entries.get(`claim:${token}`) ?? '') as ClaimRecord).key as string
-    expect(await activate(store, key)).toEqual({ status: 200, body: { status: 'active' } })
+    expect((await activate(store, key, 'mac-1')).status).toBe(200)
     await webhook(
       store,
       event('refund.succeeded', {
@@ -334,14 +345,17 @@ describe('POST /api/waffo/webhook', () => {
       }),
     )
     await webhook(store, { ...completed, eventId: 'PAY_retry' })
-    expect(await activate(store, key)).toEqual({ status: 403, body: { error: 'revoked' } })
+    const rejected = { status: 403, body: { error: 'revoked' } }
+    expect(await activate(store, key, 'mac-1')).toEqual(rejected)
+    expect(await deactivate(store, key, 'mac-1')).toEqual(rejected)
+    expect((await verify(store, key, 'mac-1')).body).toEqual({ status: 'revoked' })
   })
 
   it('退款事件不带身份时按订单号找到许可证', async () => {
     const { store, entries } = fakeStore()
     const { key } = await purchase(store, entries)
     await webhook(store, event('refund.succeeded', {}))
-    expect((await activate(store, key)).status).toBe(403)
+    expect((await activate(store, key, 'mac-1')).status).toBe(403)
   })
 
   it('退款比付款先到：先记吊销，后到的付款事件不再签发密钥', async () => {
@@ -393,36 +407,250 @@ describe('GET /api/license/claim', () => {
   })
 })
 
-describe('POST /api/license/activate', () => {
-  it('粘贴时的空白与小写不影响；未知或格式不对的密钥回 404，不是 JSON 对象回 400', async () => {
+describe('激活、校验与解绑', () => {
+  it(`激活到第 ${MAX_DEVICES} 台都成功，第 4 台回 409 并带上已激活的设备`, async () => {
     const { store, entries } = fakeStore()
     const { key } = await purchase(store, entries)
-    expect(await activate(store, ` ${key.toLowerCase()}\n`)).toEqual({
+    for (const [index, id] of ['mac-1', 'mac-2', 'mac-3'].entries()) {
+      const result = await activate(store, key, id, `Mac ${index + 1}`)
+      expect(result.status).toBe(200)
+      expect(result.body).toMatchObject({ status: 'active', maxDevices: 3 })
+      expect(result.body.devices).toHaveLength(index + 1)
+    }
+    const full = await activate(store, key, 'mac-4')
+    expect(full.status).toBe(409)
+    expect(full.body).toEqual({
+      error: 'device_limit',
+      maxDevices: 3,
+      devices: ['mac-1', 'mac-2', 'mac-3'].map((deviceId, index) => ({
+        deviceId,
+        deviceName: `Mac ${index + 1}`,
+        activatedAt: '2026-12-16T00:00:00.000Z',
+      })),
+    })
+  })
+
+  it('同一 deviceId 重复激活是幂等的：不占新名额，激活时间不变，设备名随之更新', async () => {
+    const { store, entries } = fakeStore()
+    const { key } = await purchase(store, entries)
+    await activate(store, key, 'mac-1', 'Old name')
+    await activate(store, key, 'mac-2')
+    await activate(store, key, 'mac-3')
+    const again = await activate(store, key, 'mac-1', 'New name')
+    expect(again.status).toBe(200)
+    expect(again.body.devices).toHaveLength(3)
+    expect((again.body.devices as Array<Record<string, string>>)[0]).toEqual({
+      deviceId: 'mac-1',
+      deviceName: 'New name',
+      activatedAt: '2026-12-16T00:00:00.000Z',
+    })
+  })
+
+  it('解绑任一设备后腾出名额，新设备可以激活；解绑不存在的设备也回 200', async () => {
+    const { store, entries } = fakeStore()
+    const { key } = await purchase(store, entries)
+    for (const id of ['mac-1', 'mac-2', 'mac-3']) await activate(store, key, id)
+    const removed = await deactivate(store, key, 'mac-2')
+    expect(removed.status).toBe(200)
+    expect(removed.body.maxDevices).toBe(3)
+    expect((removed.body.devices as Array<{ deviceId: string }>).map((d) => d.deviceId)).toEqual([
+      'mac-1',
+      'mac-3',
+    ])
+    expect((await verify(store, key, 'mac-2')).body).toEqual({ status: 'not_activated' })
+    expect((await activate(store, key, 'mac-4')).status).toBe(200)
+    expect((await deactivate(store, key, 'gone')).status).toBe(200)
+  })
+
+  it('verify 的四种状态：active / not_activated / revoked / invalid，都是 200', async () => {
+    const { store, entries } = fakeStore()
+    const { identity, key } = await purchase(store, entries)
+    await activate(store, key, 'mac-1')
+    expect(await verify(store, key, 'mac-1')).toEqual({ status: 200, body: { status: 'active' } })
+    expect(await verify(store, key.toLowerCase(), 'mac-1')).toEqual({
       status: 200,
       body: { status: 'active' },
     })
-    expect((await activate(store, newLicenseKey())).body).toEqual({ error: 'invalid_license' })
-    expect((await activate(store, 'nope')).status).toBe(404)
-    const bad = await handleActivate(post('/api/license/activate', 'not json'), makeEnv(store))
-    expect(bad.status).toBe(400)
+    expect(await verify(store, key, 'mac-9')).toEqual({
+      status: 200,
+      body: { status: 'not_activated' },
+    })
+    for (const bad of [newLicenseKey(), 'x', undefined]) {
+      expect(await verify(store, bad as string, 'mac-1')).toEqual({
+        status: 200,
+        body: { status: 'invalid' },
+      })
+    }
+    await webhook(store, event('refund.succeeded', { merchantProvidedBuyerIdentity: identity }))
+    expect(await verify(store, key, 'mac-1')).toEqual({ status: 200, body: { status: 'revoked' } })
   })
 
-  it('同一 IP 刷太多次时回 429（挡住批量试密钥）', async () => {
+  it('无效密钥：激活与解绑回 404 invalid_license', async () => {
     const { store } = fakeStore()
-    const statuses: number[] = []
-    for (let i = 0; i < 21; i++) statuses.push((await activate(store, newLicenseKey())).status)
-    expect(statuses.at(-1)).toBe(429)
-    expect(statuses.slice(0, 20).every((status) => status === 404)).toBe(true)
+    for (const key of [newLicenseKey(), 'x']) {
+      expect(await activate(store, key, 'mac-1')).toEqual({
+        status: 404,
+        body: { error: 'invalid_license' },
+      })
+      expect(await deactivate(store, key, 'mac-1')).toEqual({
+        status: 404,
+        body: { error: 'invalid_license' },
+      })
+    }
   })
 
-  it('没配 Waffo 也能激活与领取（只依赖 KV）；路由经 dispatch 接上', async () => {
+  it('缺 deviceId / deviceName 回 400；设备名去掉控制字符并截断，超长的 deviceId 拒绝', async () => {
     const { store, entries } = fakeStore()
     const { key } = await purchase(store, entries)
-    const response = await dispatch(
-      post('/api/license/activate', { licenseKey: key }),
-      makeEnv(store, {}),
+    const bad = [
+      { licenseKey: key, deviceName: 'Mac' },
+      { licenseKey: key, deviceId: 'mac-1' },
+      { licenseKey: key, deviceId: 'mac-1', deviceName: '\u0000​' },
+      { licenseKey: key, deviceId: 'x'.repeat(129), deviceName: 'Mac' },
+    ]
+    for (const body of bad) {
+      expect((await call(handleActivate, '/api/license/activate', store, body)).status).toBe(400)
+    }
+    expect(
+      (await call(handleVerify, '/api/license/verify', store, { licenseKey: key })).status,
+    ).toBe(400)
+    const ok = await activate(store, key, 'mac-1', `Ada\n的 MacBook${'!'.repeat(100)}`)
+    const [device] = ok.body.devices as Array<{ deviceName: string }>
+    expect(device?.deviceName).toMatch(/^Ada的 MacBook!+$/)
+    expect(device?.deviceName.length).toBe(64)
+  })
+
+  it('设备名按码点截断，不会把 emoji 切成半个', async () => {
+    const { store, entries } = fakeStore()
+    const { key } = await purchase(store, entries)
+    const { body } = await activate(store, key, 'mac-1', `${'a'.repeat(63)}😀😀`)
+    expect(body.devices).toMatchObject([{ deviceName: `${'a'.repeat(63)}😀` }])
+  })
+
+  it('没有设备记录的已有许可证按空列表处理：verify 回 not_activated，可以直接激活', async () => {
+    const { store, entries } = fakeStore()
+    const { identity, key } = await purchase(store, entries)
+    expect(entries.has(`dev:${identity}`)).toBe(false)
+    expect((await verify(store, key, 'mac-1')).body).toEqual({ status: 'not_activated' })
+    expect(await deactivate(store, key, 'mac-1')).toEqual({
+      status: 200,
+      body: { devices: [], maxDevices: 3 },
+    })
+    expect((await activate(store, key, 'mac-1')).body.devices).toHaveLength(1)
+  })
+
+  it.each([
+    ['激活', (store: KvStore, key: string) => activate(store, key, 'mac-2')],
+    ['解绑', (store: KvStore, key: string) => deactivate(store, key, 'mac-1')],
+  ])('%s途中到达的退款不会被写回 active', async (_name, update) => {
+    const { store, entries } = fakeStore()
+    const { identity, key } = await purchase(store, entries)
+    await activate(store, key, 'mac-1')
+    // 读完许可证（还是 active）、写设备之前，退款 webhook 先落库
+    let refunded = false
+    const racing: KvStore = {
+      get: store.get,
+      async put(name, value) {
+        if (name.startsWith('dev:')) {
+          refunded = true
+          await webhook(
+            store,
+            event('refund.succeeded', { merchantProvidedBuyerIdentity: identity }),
+          )
+        }
+        await store.put(name, value)
+      },
+    }
+    expect((await update(racing, key)).status).toBe(200)
+    expect(refunded).toBe(true)
+    expect((JSON.parse(entries.get(`lic:${identity}`) ?? '') as LicenseRecord).status).toBe(
+      'revoked',
     )
-    expect(response.status).toBe(200)
+    expect((await verify(store, key, 'mac-1')).body).toEqual({ status: 'revoked' })
+  })
+
+  it('签发途中写入失败：Waffo 重试后密钥仍能领到，并且能激活', async () => {
+    const { store, entries } = fakeStore()
+    const { token, identity } = await checkout(store)
+    let fail = true
+    const flaky: KvStore = {
+      get: store.get,
+      async put(key, value) {
+        if (fail && key.startsWith('lic:')) throw new Error('KV PUT 500')
+        await store.put(key, value)
+      },
+    }
+    await expect(webhook(flaky, paid(identity, token))).rejects.toThrow()
+    const read = () =>
+      (JSON.parse(entries.get(`claim:${token}`) ?? '') as ClaimRecord).key as string
+    const first = read()
+    fail = false
+    await webhook(flaky, paid(identity, token))
+    expect(read()).toBe(first)
+    expect((await activate(store, first, 'mac-1')).status).toBe(200)
+  })
+
+  it('KV 同一个键每秒只能写一次：解绑后立刻激活会等一等再写，不会失败', async () => {
+    vi.useFakeTimers()
+    try {
+      const { store, entries } = fakeStore()
+      const lastPut = new Map<string, number>()
+      const limited: KvStore = {
+        get: store.get,
+        async put(key, value) {
+          if (Date.now() - (lastPut.get(key) ?? -Infinity) < 1000) throw new Error('KV PUT 429')
+          lastPut.set(key, Date.now())
+          await store.put(key, value)
+        },
+      }
+      const { key } = await purchase(store, entries)
+      for (const id of ['mac-1', 'mac-2', 'mac-3']) {
+        expect((await activate(limited, key, id)).status).toBe(200)
+        await vi.advanceTimersByTimeAsync(1100)
+      }
+      expect((await deactivate(limited, key, 'mac-1')).status).toBe(200)
+      const retried = activate(limited, key, 'mac-4')
+      await vi.advanceTimersByTimeAsync(2500)
+      expect((await retried).status).toBe(200)
+      expect((await verify(limited, key, 'mac-4')).body).toEqual({ status: 'active' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('verify：同一 IP 后面的有效密钥不占配额；批量试无效密钥回 429', async () => {
+    const { store, entries } = fakeStore()
+    const { key } = await purchase(store, entries)
+    await activate(store, key, 'mac-1')
+    for (let i = 0; i < 200; i++) expect((await verify(store, key, 'mac-1')).status).toBe(200)
+    for (let i = 0; i < 20; i++) {
+      expect((await verify(store, newLicenseKey(), 'mac-1')).body).toEqual({ status: 'invalid' })
+    }
+    expect((await verify(store, newLicenseKey(), 'mac-1')).status).toBe(429)
+  })
+
+  it.each([
+    ['激活', activate],
+    ['解绑', deactivate],
+  ])('%s被同一 IP 刷太多次时回 429（挡住批量试密钥）', async (_name, attempt) => {
+    const { store } = fakeStore()
+    for (let i = 0; i < 20; i++) {
+      expect((await attempt(store, newLicenseKey(), 'mac-1')).status).toBe(404)
+    }
+    expect((await attempt(store, newLicenseKey(), 'mac-1')).status).toBe(429)
+  })
+
+  it('没配 Waffo 也能激活、校验与解绑（只依赖 KV）；路由经 dispatch 接上', async () => {
+    const { store, entries } = fakeStore()
+    const { key } = await purchase(store, entries)
+    const body = { licenseKey: key, deviceId: 'mac-1', deviceName: 'Mac' }
+    const statuses: unknown[] = []
+    for (const action of ['activate', 'verify', 'deactivate']) {
+      const response = await dispatch(post(`/api/license/${action}`, body), makeEnv(store, {}))
+      expect(response.status).toBe(200)
+      statuses.push(((await response.json()) as { status?: string }).status)
+    }
+    expect(statuses).toEqual(['active', 'active', undefined])
     const checkoutResponse = await dispatch(post('/api/checkout', {}), makeEnv(store, {}))
     expect(checkoutResponse.status).toBe(503)
   })

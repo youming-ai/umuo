@@ -13,24 +13,25 @@
 | --- | --- | --- |
 | `ASSETS` | Vite 生成的静态资源 | 九种语言预渲染页面 |
 | `VERSION_METADATA` | 版本元数据 | Void 就绪探针 |
-| `LICENSES` | KV `umuo-licenses` | 支持者许可、领取码、webhook 去重与限流 |
+| `LICENSES` | KV `umuo-licenses` | 许可证与已激活设备、领取码、webhook 去重与限流 |
 
 没有 R2 绑定；上线通知表单与 `/api/notify` 已删除（原 KV `umuo-notify`），
 客户端安装包改由 GitHub Releases 提供（原 R2 桶 `umuo-releases` 已删除）。`scripts/check-void-build.ts` 核对构建输出里只有上面这些绑定加 `void.config.ts` 的 vars。
 
-## 支持者许可（可选，US$9）
+## 许可证（US$9 一次买断）
 
-功能不锁；接口与规则见 `worker/src/billing.ts`：`POST /api/checkout`、`POST /api/waffo/webhook`、
-`GET /api/license/claim`、`POST /api/license/activate`。配置：
+客户端试用 7 天后需要激活，每个许可证最多同时激活 3 台 Mac。接口与规则见 `worker/src/billing.ts`：`POST /api/checkout`、`POST /api/waffo/webhook`、
+`GET /api/license/claim`、`POST /api/license/activate`、`POST /api/license/verify`、`POST /api/license/deactivate`。
+已激活设备（设备 ID、电脑名称、激活时间）存在 `LICENSES` 的 `dev:<买家身份>`，没有过期时间，解绑时移除。配置：
 
 | 名称 | 位置 | 说明 |
 | --- | --- | --- |
 | `WAFFO_PRIVATE_KEY` | 远端 secret | Waffo 商户 RSA 私钥（PEM），不进仓库与构建输出 |
 | `WAFFO_ENV` | `void.config.ts` vars | `prod` 或 `test` |
 | `WAFFO_MERCHANT_ID`、`WAFFO_STORE_ID` | 远端 secret（仓库公开，不写进来） | Waffo 商户与店铺 ID |
-| `WAFFO_PRODUCT_LICENSE` | 远端 secret | 支持者许可商品（US$9 一次性）ID |
+| `WAFFO_PRODUCT_LICENSE` | 远端 secret | 许可证商品（US$9 一次买断）ID |
 
-缺任何一项，结账与 webhook 回 503，领取与激活照常（只依赖 KV）。Waffo 后台的 webhook 地址填
+缺任何一项，结账与 webhook 回 503，领取、激活、校验与解绑照常（只依赖 KV）。Waffo 后台的 webhook 地址填
 `https://umuo.app/api/waffo/webhook`，订阅 `order.completed` 与 `refund.succeeded`。
 `cf` 部署从**最新上传**继承 secret：部署前确认最新上传带有上面四个 secret，否则用 `--secrets-file` 显式带上（见 VOID-MIGRATION.md）。
 

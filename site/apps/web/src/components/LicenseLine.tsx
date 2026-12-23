@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Locale, SupportContent } from '../content/types'
+import type { Locale, LicenseContent } from '../content/types'
 import { CheckIcon, CopyIcon } from './icons'
 
 /** 轮询间隔与次数：webhook 通常几秒内到，等满一分半还没到就停 */
@@ -45,18 +45,18 @@ function takeClaim(): string | null {
 }
 
 /**
- * 可选的 US$9 支持者许可，功能不锁。定价页给 `buyLabel`，显示购买按钮；首页不给，平时什么都不显示，只在付完款跳回时接手领取。
+ * US$9 买断的 umuo 许可证。定价页给 `buyLabel`，显示购买按钮；首页不给，平时什么都不显示，只在付完款跳回时接手领取。
  *
  * 点购买向 Worker 要 Waffo 收银台链接（`POST /api/checkout`）再跳过去；付完 Waffo 跳回 `/<locale>?claim=…`，
  * 首页就地显示领取状态：轮询 `/api/license/claim`，拿到密钥后显示并可复制。
  * 领取码是拿密钥的凭证：读到就从地址栏抹掉，只存在本标签页。渲染期不读 window（预渲染要能 hydrate）。
  */
-export function SupportLine({
-  support,
+export function LicenseLine({
+  license,
   locale,
   buyLabel,
 }: {
-  support: SupportContent
+  license: LicenseContent
   locale: Locale
   /** 购买按钮的文字（定价页）；不给就只负责领取（首页） */
   buyLabel?: string
@@ -133,31 +133,31 @@ export function SupportLine({
 
   const message =
     state.kind === 'opening'
-      ? support.opening
+      ? license.opening
       : state.kind === 'unavailable'
-        ? support.unavailable
+        ? license.unavailable
         : state.kind === 'error'
-          ? support.error
+          ? license.error
           : state.kind === 'pending'
-            ? support.pending
+            ? license.pending
             : state.kind === 'failed'
-              ? support.failed
+              ? license.failed
               : null
 
   return (
-    <div className="support-line" aria-live="polite">
+    <div className="license-line" aria-live="polite">
       {state.kind === 'ready' ? (
         <>
-          <p>{support.ready}</p>
+          <p>{license.ready}</p>
           <p className="license-key">
-            <span className="sr-only">{support.keyLabel}</span>
+            <span className="sr-only">{license.keyLabel}</span>
             <code>{state.key}</code>
             <button type="button" className="btn-ghost" onClick={() => void copy(state.key)}>
               {copied ? <CheckIcon className="h-4 w-4" /> : <CopyIcon className="h-4 w-4" />}
-              {copied ? support.copied : support.copy}
+              {copied ? license.copied : license.copy}
             </button>
           </p>
-          <p>{support.howTo}</p>
+          <p>{license.howTo}</p>
         </>
       ) : state.kind === 'pending' || state.kind === 'failed' ? (
         <p>{message}</p>

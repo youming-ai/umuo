@@ -1,5 +1,6 @@
 import type { Locale, PricePlan, SiteContent } from '../content/types'
-import { SupportLine } from './SupportLine'
+import { DownloadButton } from './DownloadButton'
+import { LicenseLine } from './LicenseLine'
 
 function Plan({ plan }: { plan: PricePlan }) {
   return (
@@ -16,22 +17,28 @@ function Plan({ plan }: { plan: PricePlan }) {
   )
 }
 
-/** 定价：左页是免费的 umuo，右页是可选的支持者许可与购买按钮。必须写明许可不解锁功能。 */
+/** 定价：左页是 7 天试用与下载，右页是 US$9 许可证与购买按钮。 */
 export function PricingPage({ content, locale }: { content: SiteContent; locale: Locale }) {
   const { pricing } = content.pages
+  const { platform } = content.hero
   return (
     <article className="text-page container-page">
       <h1 className="page-title">{pricing.title}</h1>
       <div className="price-spread">
         <section>
-          <Plan plan={pricing.free} />
+          <Plan plan={pricing.trial} />
+          <div className="price-action">
+            <DownloadButton label={platform.actionLabel} status={platform.statusLabel} />
+          </div>
         </section>
         <section>
-          <Plan plan={pricing.supporter} />
-          <SupportLine support={content.hero.support} locale={locale} buyLabel={pricing.buy} />
-          <p className="page-meta">{pricing.note}</p>
+          <Plan plan={pricing.license} />
+          <div className="price-action">
+            <LicenseLine license={content.hero.license} locale={locale} buyLabel={pricing.buy} />
+          </div>
         </section>
       </div>
+      <p className="page-meta price-note">{pricing.note}</p>
     </article>
   )
 }

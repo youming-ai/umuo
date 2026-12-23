@@ -9,7 +9,7 @@ import type { DemoMode, DemoModeId, Locale, SiteContent } from '../content/types
 import { enterIndex } from '../lib/motion'
 import { DownloadPanel } from './DownloadButton'
 import { PauseIcon } from './icons'
-import { SupportLine } from './SupportLine'
+import { LicenseLine } from './LicenseLine'
 
 /**
  * 首页唯一的一屏：左边是标题与下载，右边是可以亲手试的演示。
@@ -33,7 +33,7 @@ export function Hero({ content, locale }: { content: SiteContent; locale: Locale
           <div className="hero-action" style={enterIndex(1)}>
             <DownloadPanel platform={hero.platform} />
           </div>
-          <SupportLine support={hero.support} locale={locale} />
+          <LicenseLine license={hero.license} locale={locale} />
         </div>
         <HeroDemo demo={hero.demo} />
       </div>
@@ -193,6 +193,7 @@ function HeroDemo({ demo }: { demo: SiteContent['hero']['demo'] }) {
               onClick={() => select(item.id)}
               onKeyDown={(event) => onTabKey(event, index)}
             >
+              <img src={`/modes/${item.id}.webp`} alt="" width="256" height="256" />
               {item.name}
             </button>
           )

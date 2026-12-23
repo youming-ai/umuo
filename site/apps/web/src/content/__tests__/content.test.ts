@@ -125,60 +125,76 @@ describe('官网内容完整性', () => {
     expect(HTML_LANG['zh-tw']).toBe('zh-Hant')
   })
 
-  it('除了可选的支持者许可，各语言都没有收费、许可证激活与试用的表述', () => {
-    // umuo 免费开源、功能不锁：买断、设备数、试用、退款、支付处理方都不能出现在文案里。
-    // 例外是 hero.support（可选的 US$9 支持者许可，不锁功能，不许提试用与设备数）与定价、条款两页。
-    // GPL-3.0「许可证」本身要保留，所以词表只列收费时代特有的说法。
+  it('各语言都没有「支持者、完全免费、不解锁功能」这类旧说法', () => {
+    // 2026-12-23 起是 7 天试用 + US$9 买断。只禁旧说法，不禁「免费」本身：试用与老用户两处要用。
     const stale = [
-      'US$',
-      'Waffo',
-      '买断',
-      '一次性购买',
-      '3 台',
-      '退款',
-      '一次性購買',
-      '許可證',
-      '買い切り',
-      '返金',
-      'ライセンスキー',
-      '1회 구매',
-      '환불',
-      '라이선스 키',
-      'refund',
-      'one-time purchase',
-      'license key',
-      'free trial',
+      '支持者',
+      '完全免费',
+      '全部功能免费',
+      '解锁',
+      '完全免費',
+      '全部功能免費',
+      '解鎖',
+      'サポーター',
+      '完全無料',
+      'すべての機能が無料',
+      '후원자',
+      '완전 무료',
+      '모든 기능이 무료',
+      'supporter',
+      'every feature is free',
+      'free of charge',
+      'unlocks no',
+      'licence de soutien',
+      'fonctions sont gratuites',
+      'Unterstützer',
+      'Funktionen sind kostenlos',
+      'licencia de apoyo',
+      'funciones son gratis',
+      'giấy phép ủng hộ',
+      'tính năng đều miễn phí',
       '/activate',
     ]
     for (const locale of LOCALES) {
       const strings: Array<[string, string]> = []
       collectStrings(getContent(locale), locale, strings)
       const hits = strings
-        .filter(
-          ([path]) =>
-            !path.startsWith(`${locale}.hero.support.`) && !path.startsWith(`${locale}.pages.`),
-        )
         .filter(([, value]) =>
           stale.some((word) => value.toLowerCase().includes(word.toLowerCase())),
         )
         .map(([path, value]) => `${path}: ${value.slice(0, 40)}`)
-      expect(hits, `${locale} 还有收费时代的文案`).toEqual([])
-      const support = strings.filter(([path]) => path.startsWith(`${locale}.hero.support.`))
-      const supportHits = support.filter(([, value]) =>
-        ['3 台', 'free trial', 'refund', '退款', '試用', '试用'].some((word) =>
-          value.toLowerCase().includes(word),
-        ),
-      )
-      expect(supportHits, `${locale} 支持者文案不该提试用、退款或设备数`).toEqual([])
+      expect(hits, `${locale} 还有旧说法`).toEqual([])
     }
   })
 
-  it('定价、条款与隐私政策页：价格、付款方、退款期限与联系邮箱各语言都写了', () => {
+  it('价格、试用天数、设备数与退款期限各语言一致', () => {
+    for (const locale of LOCALES) {
+      const { hero, pages, seo } = getContent(locale)
+      const { pricing, terms, privacy } = pages
+      const numbers = (text: string) => text.match(/\d+/g) ?? []
+      expect(pricing.trial.amount, locale).toBe('US$0')
+      expect(pricing.license.amount, locale).toBe('US$9')
+      expect(numbers(pricing.trial.cadence), locale).toEqual(['7'])
+      expect(numbers(pricing.license.items.join('\n')), locale).toEqual(['3', '14'])
+      expect(numbers(hero.platform.offer), locale).toEqual(['7', '9'])
+      for (const text of [hero.platform.offer, seo.description, pricing.description]) {
+        expect(text, locale).toContain('US$9')
+        expect(numbers(text), locale).toContain('7')
+      }
+      // 条款第 3 节试用、第 6 节设备、第 7 节退款；隐私政策第 3 节联网
+      expect(numbers(terms.sections[2].body), locale).toEqual(['7'])
+      expect(numbers(terms.sections[5].body), locale).toEqual(['3', '24', '14'])
+      expect(numbers(terms.sections[6].body), locale).toEqual(['14'])
+      expect(numbers(privacy.sections[2].body), locale).toEqual(['24', '14'])
+      for (const page of [terms, privacy]) expect(page.updated, locale).toContain('2026-12-23')
+    }
+  })
+
+  it('定价、条款与隐私政策页：付款方、许可证、数据去向与联系邮箱各语言都写了', () => {
     for (const locale of LOCALES) {
       const { pricing, terms, privacy } = getContent(locale).pages
-      expect(pricing.free.amount, locale).toBe('US$0')
-      expect(pricing.supporter.amount, locale).toBe('US$9')
-      expect(pricing.note, locale).toMatch(/Waffo[\s\S]*14/)
+      expect(pricing.note, locale).toContain('Waffo')
+      expect(terms.sections, locale).toHaveLength(10)
       const body = terms.sections.map((section) => section.body).join('\n')
       for (const fact of ['US$9', 'Waffo', '14', 'GPL-3.0', 'hello@umuo.app'])
         expect(body, `${locale} 条款缺 ${fact}`).toContain(fact)

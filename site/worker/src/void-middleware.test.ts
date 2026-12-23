@@ -203,20 +203,26 @@ const CASES: Case[] = [
   // 安装包改走 GitHub Releases、上线通知与收费接口下线后，这些旧路径都落到 /api 的 404
   ['已删除的 /api/release', '/api/release', undefined, apiNotFound],
   ['已删除的 /api/notify POST', '/api/notify', post({ email: 'a@example.com' }), apiNotFound],
-  // 支持者许可：没配 Waffo 时结账与 webhook 回 503，不带着半套配置收钱
+  // 许可证：没配 Waffo 时结账与 webhook 回 503，不带着半套配置收钱
   ['未配置的 /api/checkout', '/api/checkout', post({ locale: 'en' }), billingOff],
   ['未配置的 /api/waffo/webhook', '/api/waffo/webhook', post({}), billingOff],
   [
     '无效密钥的 /api/license/activate',
     '/api/license/activate',
-    post({ licenseKey: 'x' }),
+    post({ licenseKey: 'x', deviceId: 'mac-1', deviceName: 'Mac' }),
     {
       status: 404,
       cache: 'no-store',
       json: { error: 'invalid_license' },
     },
   ],
-  ['已删除的 /api/license/verify', '/api/license/verify', post({ licenseKey: 'x' }), apiNotFound],
+  [
+    '无效密钥的 /api/license/verify',
+    '/api/license/verify',
+    post({ licenseKey: 'x', deviceId: 'mac-1' }),
+    { status: 200, cache: 'no-store', json: { status: 'invalid' } },
+  ],
+  ['没恢复的 /api/license/portal', '/api/license/portal', post({ licenseKey: 'x' }), apiNotFound],
   ['/api 未知路径', '/api/nope', html, apiNotFound],
   [
     '/download/macos 跳到 GitHub',

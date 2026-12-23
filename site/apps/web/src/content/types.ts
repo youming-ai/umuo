@@ -30,7 +30,7 @@ export interface NavContent {
 
 /** 首屏下载区：umuo 只做 macOS，只有这一个平台 */
 export interface PlatformCard {
-  /** 下载按钮正下方的一句：免费开源、自带 Key。`[ ]` 里的词链到源码仓库 */
+  /** 下载按钮正下方的一句：试用天数、买断价、开源、自带 Key。`[ ]` 里的词链到源码仓库 */
   offer: string
   /** 系统要求，显示在下载区并在点击下载后保持可见 */
   requirement: string
@@ -62,10 +62,10 @@ export interface DemoMode {
 }
 
 /**
- * 可选的支持者许可（US$9 一次性）：功能不锁，买了只在客户端设置里显示「支持者」。
- * 付完款 Waffo 跳回首页 `?claim=…`，就地轮询领取密钥（见 components/SupportLine.tsx）。
+ * umuo 许可证（US$9 买断）的购买与领取状态。
+ * 付完款 Waffo 跳回首页 `?claim=…`，就地轮询领取密钥（见 components/LicenseLine.tsx）。
  */
-export interface SupportContent {
+export interface LicenseContent {
   /** 正在打开收银台 */
   opening: string
   /** 收银台暂未开放（Worker 回 503） */
@@ -94,7 +94,7 @@ export interface HeroContent {
   pauseTitle: string
   subtitle: string
   providers: string
-  support: SupportContent
+  license: LicenseContent
   demo: {
     label: string
     /** 第一项是默认展示的模式 */
@@ -111,14 +111,14 @@ export interface PricePlan {
   items: string[]
 }
 
-/** `/pricing`：免费的 umuo 与可选的支持者许可 */
+/** `/pricing`：7 天试用与 US$9 许可证 */
 export interface PricingContent {
   title: string
   description: string
-  free: PricePlan
-  supporter: PricePlan
+  trial: PricePlan
+  license: PricePlan
   buy: string
-  /** 购买按钮下方：付款方、税费与退款 */
+  /** 两栏下方：付款方与税费、模型费用、老用户与自行编译 */
   note: string
 }
 

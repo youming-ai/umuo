@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**A free, open-source macOS translator: translate in place, select-to-translate, screenshot OCR and voice input — with your own API key.**
+**An open-source macOS translator: translate in place, select-to-translate, screenshot OCR and voice input — with your own API key.**
 
 macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Shared Rust core · BYOK only · GPL-3.0 licensed
 
@@ -29,7 +29,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Shared Rust core · BY
 | Screenshot translation | ⌥S | Select an area of the screen. Apple Vision reads the text on your Mac before umuo translates it |
 | Dictate & Translate | Hold Fn | Speak while holding Fn, then release it to insert the translation into the same field |
 
-All shortcuts can be changed in Settings. umuo is free; it uses your own model API key, and paid providers bill you directly.
+All shortcuts can be changed in Settings. umuo is free to try for 7 days, then a one-time US$9 for up to 3 Macs; Macs that had umuo installed before the paid version was released can keep using it for free. You can also build it from source yourself. It uses your own model API key, and paid providers bill you directly.
 
 ## Install
 

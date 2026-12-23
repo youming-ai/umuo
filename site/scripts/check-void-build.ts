@@ -42,7 +42,7 @@ export function verifyCfBuildOutput() {
   assert.deepEqual(worker.assets?.runWorkerFirst, ['/**'], 'assets.runWorkerFirst 不一致')
   assert.equal(worker.env?.VERSION_METADATA?.type, 'version-metadata', '版本元数据绑定缺失')
   assert.equal(worker.env?.ASSETS?.type, 'assets', '静态资源绑定缺失')
-  // 支持者许可的 KV 与 void.config.ts 声明的 Waffo 变量；没有 R2（安装包在 GitHub Releases）。
+  // 许可证的 KV 与 void.config.ts 声明的 Waffo 变量；没有 R2（安装包在 GitHub Releases）。
   // WAFFO_PRIVATE_KEY 是远端 secret，不在构建输出里
   const kv = (expected.kv_namespaces as { binding: string; id: string }[] | undefined) ?? []
   for (const { binding, id } of kv) {
