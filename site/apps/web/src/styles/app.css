@@ -364,7 +364,7 @@
     font-size: 1rem;
     line-height: 1.6;
     max-width: 32em;
-    text-wrap: pretty;
+    text-wrap: balance;
   }
 
   /* —— 导航 —— */
@@ -613,20 +613,20 @@
     background: var(--accent-soft);
   }
 
+  /* 左边文字与下载，右边演示 */
   .hero {
     position: relative;
     display: grid;
-    gap: clamp(1.5rem, 4svh, 3rem);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 1.5rem clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
     padding-block: clamp(1rem, 3svh, 3rem);
   }
 
-  /* 章首：标题在左，下载在右，顶端对齐 */
   .hero-head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
-    column-gap: clamp(2rem, 6vw, 5rem);
-    row-gap: 1.5rem;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.75rem;
   }
 
   .hero-title {
@@ -1005,7 +1005,7 @@
     text-wrap: pretty;
   }
 
-  .hero > .support-line:empty {
+  .hero-head > .support-line:empty {
     position: absolute;
   }
 
@@ -1079,14 +1079,15 @@
   /* 四个场景叠在同一格：舞台高度 = 最高的场景，切换模式时页面高度不变 */
   .demo-stage {
     display: grid;
-    min-height: clamp(11rem, 34svh, 17rem);
+    min-height: clamp(14rem, 38svh, 19rem);
   }
 
-  /* 摊开的一对书页：左页原文，中缝一道装订线压着快捷键，右页译文 */
+  /* 一个场景：上面原文，中间一道装订线压着快捷键，下面译文 */
   .demo-scene {
     grid-area: 1 / 1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto 1fr;
   }
 
   .demo-page {
@@ -1095,29 +1096,28 @@
     align-items: flex-start;
     justify-content: center;
     gap: 0.75rem;
-    padding: 1.5rem clamp(1rem, 3vw, 2rem);
+    padding: 1.25rem clamp(1rem, 3vw, 2rem);
   }
 
   .demo-spine {
     position: relative;
     display: grid;
     place-items: center;
-    width: 5rem;
+    height: 2.5rem;
   }
 
   .demo-spine::before {
     content: '';
     position: absolute;
-    inset-block: 0;
-    inset-inline-start: 50%;
-    border-inline-start: 1px solid var(--rule-strong);
+    inset: 50% 0 auto;
+    border-top: 1px solid var(--rule-strong);
   }
 
   .demo-keys {
     position: relative;
     display: flex;
     gap: 0.25rem;
-    padding: 0.5rem 0;
+    padding: 0 0.5rem;
     background: var(--paper-elevated);
   }
 
@@ -1324,21 +1324,15 @@
     word-break: auto-phrase;
   }
 
-  /* Mac 半屏：收紧纵向间距与舞台高度，仍放在一屏里 */
-  @media (max-width: 1023px) {
+  /* 窄窗口：文字在上、演示在下，收紧纵向间距 */
+  @media (max-width: 859px) {
     .hero {
+      grid-template-columns: minmax(0, 1fr);
       gap: 1.25rem;
       padding-block: 1rem;
     }
-    .demo-stage {
-      min-height: 9.5rem;
-    }
-  }
-
-  /* 窄窗口：章首先改单栏；再窄到 639px，书页改上下排、中缝横过来 */
-  @media (max-width: 859px) {
     .hero-head {
-      grid-template-columns: minmax(0, 1fr);
+      row-gap: 1.25rem;
     }
     /* 单栏时不预留下载后步骤的隐形占位高度 */
     .download-ghost {
@@ -1346,25 +1340,26 @@
     }
   }
 
-  @media (max-width: 639px) {
-    .demo-scene {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: 1fr auto 1fr;
+  /* Mac 半屏：演示够宽，原文与译文改左右摆，省下高度仍放在一屏里 */
+  @media (min-width: 640px) and (max-width: 859px) {
+    .demo-stage {
+      min-height: 9.5rem;
     }
-    .demo-page {
-      padding: 1.25rem 1rem;
+    .demo-scene {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-rows: auto;
     }
     .demo-spine {
-      width: auto;
-      height: 2.5rem;
+      width: 5rem;
+      height: auto;
     }
     .demo-spine::before {
-      inset: 50% 0 auto;
-      border-inline-start: 0;
-      border-top: 1px solid var(--rule-strong);
+      inset: 0 auto 0 50%;
+      border-top: 0;
+      border-inline-start: 1px solid var(--rule-strong);
     }
     .demo-keys {
-      padding: 0 0.5rem;
+      padding: 0.5rem 0;
     }
   }
 
@@ -1425,7 +1420,7 @@
     .nav-brand svg {
       box-shadow: none;
     }
-    .hero-head {
+    .hero {
       grid-template-columns: minmax(0, 1fr);
     }
     .download-copy-link {

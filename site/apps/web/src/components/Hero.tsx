@@ -12,7 +12,7 @@ import { PauseIcon } from './icons'
 import { SupportLine } from './SupportLine'
 
 /**
- * 首页唯一的一屏：上面一行是标题（左）与下载（右），下面是摊开成左右两页、可以亲手试的演示。
+ * 首页唯一的一屏：左边是标题与下载，右边是可以亲手试的演示。
  * 演示有闪电替换 / 划词 / 截图 / 语音四种模式，点上面的选项卡切换，划词与闪电替换也能直接按快捷键；
  * 默认停在第一项「闪电替换」；顺序由文案数据决定。
  * 切换时译文重新逐字流出（由访客触发的动效），首次加载时流一次。
@@ -33,8 +33,8 @@ export function Hero({ content, locale }: { content: SiteContent; locale: Locale
           <div className="hero-action" style={enterIndex(1)}>
             <DownloadPanel platform={hero.platform} />
           </div>
+          <SupportLine support={hero.support} locale={locale} />
         </div>
-        <SupportLine support={hero.support} locale={locale} />
         <HeroDemo demo={hero.demo} />
       </div>
     </section>
@@ -228,8 +228,8 @@ function HeroDemo({ demo }: { demo: SiteContent['hero']['demo'] }) {
 }
 
 /**
- * 一个场景 = 摊开的一对书页：左页原文，中缝压着快捷键，右页译文。四种模式同一套记号：
- * 奶油选区、截图虚线框、划掉的草稿或声波在左，浮窗或输入框里的译文在右。
+ * 一个场景 = 一对书页：上页原文，中缝压着快捷键，下页译文（640–859px 时左右摆）。四种模式同一套记号：
+ * 奶油选区、截图虚线框、划掉的草稿或声波是原文，浮窗或输入框里是译文。
  * 不带 delay 时是占位用的静态场景（只撑高度，不流式）。
  */
 function DemoStage({ mode, delay }: { mode: DemoMode; delay?: StreamDelay }) {
@@ -269,7 +269,7 @@ function DemoStage({ mode, delay }: { mode: DemoMode; delay?: StreamDelay }) {
   )
 }
 
-/** 左页原文的记号 */
+/** 原文的记号 */
 const SOURCE_MARK: Record<DemoModeId, string | undefined> = {
   read: 'selection',
   ocr: 'demo-shot',
