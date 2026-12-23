@@ -46,6 +46,8 @@ final class PanelSession {
     var pinned = false
     /// 一次性提示（替换结果、操作失败的原因）。下一次 start 清掉。
     var actionNotice: String?
+    /// 许可证门控拦下了刚才的操作：说明原因与去处，不动正在看的译文。下一次 start 或放行时清掉。
+    var licenseBlock: LicenseBlock?
     /// 复制成功的那一次结果：按钮显示「已复制」；换了结果（新请求、重译）自然失效。
     var copiedRequestId: UInt64?
     /// 刚复制的是哪段译文：多目标语言时每段各有复制按钮，只给被复制的那段打勾。nil = 主译文。
@@ -136,6 +138,7 @@ final class PanelSession {
     private func started(_ start: PanelStart) {
         draft = start.text
         actionNotice = nil
+        licenseBlock = nil
         sourceExpanded = false
         sourceTruncated = false
     }
@@ -179,7 +182,7 @@ final class PanelSession {
     var capturesGlobalEscape: Bool { !pinned || inFlight }
 
     /// 还有没出结果的请求：流式中，或已开始翻译、Start 还没到（这时状态仍是上一次的）。
-    private var inFlight: Bool { state.status == .streaming || awaitingStart }
+    var inFlight: Bool { state.status == .streaming || awaitingStart }
     /// 只认比当前状态新的请求：中途插进来的提示（`showNotice`）已占了更新的请求号时，旧的等待不再算数，
     /// 否则它永远等不到自己的 Start，Esc 就只会「取消」而收不起浮窗。
     private var awaitingStart: Bool { pendingStart.map { $0 > state.requestId } ?? false }

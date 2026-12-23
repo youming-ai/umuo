@@ -1,7 +1,7 @@
 {
   "name": "umuo",
   "private": true,
-  "description": "umuo — macOS 系统级 AI 翻译与语音表达工具（免费、GPL-3.0 开源、BYOK）",
+  "description": "umuo — macOS 系统级 AI 翻译与语音表达工具（GPL-3.0 开源、BYOK）",
   "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {

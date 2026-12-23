@@ -28,6 +28,8 @@ private final class FakeBackend: ComposeBackend {
     func hideCompose() { hidden += 1 }
     func recordCommitted(_ requestId: UInt64) async { recorded.append(requestId) }
     func speak(_ text: String) { spoken.append(text) }
+    var block: LicenseBlock?
+    func licenseBlock() -> LicenseBlock? { block }
 }
 
 private func route(_ id: UInt64) -> Route { Route(surface: "compose", requestId: id) }
@@ -483,5 +485,41 @@ struct ComposeSessionTests {
                                                     senses: [.init(partOfSpeech: "int.", definition: "你好")]))
         session.apply(route: route(2), event: doneEvent)
         #expect(!ComposeView.offersSpeakTranslation(for: session.state))
+    }
+}
+
+@Suite("撰写窗：许可证门控")
+@MainActor
+struct ComposeLicenseTests {
+    private let block = LicenseBlock(message: "到期", purchase: {}, enterKey: {})
+
+    @Test func 窗口开着时到期_输入与重试都不再发_激活后重试照常() async {
+        let (session, backend) = session()
+        await translate(session, id: 1)
+        backend.block = block
+        session.input = "再翻一句"
+        await until { session.licenseBlock != nil }
+        session.retry()
+        session.translateNow()
+        #expect(backend.translated.count == 1)
+        #expect(session.licenseBlock?.message == "到期")
+        #expect(session.main.state.translation == "Hello", "已有译文留着")
+        #expect(session.input == "再翻一句")
+
+        backend.block = nil
+        session.retry()
+        #expect(session.licenseBlock == nil)
+        #expect(backend.translated.last?.text == "再翻一句")
+    }
+
+    @Test func 到期前发出的翻译照常完成() async {
+        let (session, backend) = session()
+        session.input = "你好"
+        await until { session.sentText == "你好" }
+        session.apply(route: route(1), event: start("你好"))
+        backend.block = block
+        session.apply(route: route(1), event: .delta(text: "Hello"))
+        session.apply(route: route(1), event: doneEvent)
+        #expect(session.main.state.translation == "Hello")
     }
 }

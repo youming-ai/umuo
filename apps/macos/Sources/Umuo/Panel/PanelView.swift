@@ -63,6 +63,9 @@ struct PanelView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     content
                     notices
+                    if let block = session.licenseBlock {
+                        LicenseBlockView(block: block, t: t).padding(.horizontal, 16).padding(.bottom, 16)
+                    }
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { session.measuredContent($0) }
             }

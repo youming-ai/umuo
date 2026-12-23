@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**macOS 翻译与语音表达工具 · 免费开源 · 自带模型 Key**
+**macOS 翻译与语音表达工具 · 开源 · 自带模型 Key**
 
 macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共享核心 · 纯 BYOK · GPL-3.0 开源
 
@@ -29,7 +29,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Rust 共享核心 · �
 | 截图翻译 | ⌥S | 框选屏幕上的区域，Apple Vision 会在本机识别文字，再翻译 |
 | 语音输入 | 按住 Fn | 按住 Fn 说话，松开后译成目标语言并填入原输入框 |
 
-快捷键都可在「设置」里修改。umuo 免费使用，模型用你自己的 Key，付费模型的用量由供应商直接计费。想支持开发可以买可选的支持者许可（US$9，在「设置」里激活），不解锁任何功能。
+快捷键都可在「设置」里修改。umuo 可免费试用 7 天，之后 US$9 一次买断，最多 3 台 Mac；在收费版发布前已安装 umuo 的 Mac 可继续免费使用。也可以自行从源码编译。模型用你自己的 Key，付费模型的用量由供应商直接计费。
 
 ## 安装
 

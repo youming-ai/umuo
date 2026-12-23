@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**Traducción y expresión por voz para macOS · Gratis y de código abierto · Con tu propia clave de modelo**
+**Traducción y expresión por voz para macOS · Código abierto · Con tu propia clave de modelo**
 
 macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Núcleo compartido en Rust · Solo BYOK · Licencia GPL-3.0
 
@@ -29,7 +29,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Núcleo compartido en 
 | Traducir captura | ⌥S | Selecciona una zona de la pantalla. Apple Vision reconoce el texto en tu Mac y umuo lo traduce |
 | Dictado | Mantén Fn | Habla con Fn pulsada y suelta la tecla para insertar la traducción al idioma de destino en el campo original |
 
-Puedes cambiar todos los atajos en Ajustes. umuo es gratis; usa tu propia clave de modelo y los modelos de pago te los cobra directamente el proveedor. Si quieres apoyar el desarrollo, hay una licencia de colaborador opcional (US$9, se activa en Ajustes); no desbloquea ninguna función.
+Puedes cambiar todos los atajos en Ajustes. Puedes probar umuo gratis durante 7 días; después cuesta US$9, pago único, para hasta 3 Mac. Los Mac que ya tenían umuo instalado antes de la versión de pago pueden seguir usándolo gratis. También puedes compilarlo tú mismo desde el código fuente. Usa tu propia clave de modelo y los modelos de pago te los cobra directamente el proveedor.
 
 ## Instalación
 

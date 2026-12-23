@@ -21,6 +21,12 @@ protocol OnboardingBackend: AnyObject {
     func translateSample(_ text: String, completion: @escaping (Result<Void, EngineError>) -> Void) throws
     /// 引导走完：关掉窗口（关掉而不是隐藏：之后用「重新运行首次引导」再打开）。
     func close()
+    /// 正在试用：只有这时才说明试用（老用户永久免费，已激活与自行编译的也不用说）。
+    var isTrial: Bool { get }
+}
+
+extension OnboardingBackend {
+    var isTrial: Bool { false }
 }
 
 /// 首次启动引导的视图模型（PRD §7.4，ARCHITECTURE §4.11）。

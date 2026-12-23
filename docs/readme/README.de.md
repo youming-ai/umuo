@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**Übersetzen und Spracheingabe für macOS · kostenlos und Open Source · mit deinem eigenen API-Schlüssel**
+**Übersetzen und Spracheingabe für macOS · Open Source · mit deinem eigenen API-Schlüssel**
 
 macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Gemeinsamer Rust-Kern · Nur BYOK · GPL-3.0-Lizenz
 
@@ -29,7 +29,7 @@ macOS 14+ · Apple Silicon · Swift + SwiftUI + AppKit · Gemeinsamer Rust-Kern 
 | Screenshot-Übersetzung | ⌥S | Wähle einen Bildschirmbereich aus. Apple Vision erkennt den Text auf deinem Mac, dann übersetzt ihn umuo |
 | Spracheingabe | Fn halten | Halte Fn beim Sprechen gedrückt. Beim Loslassen wird die Übersetzung in der Zielsprache ins ursprüngliche Eingabefeld eingefügt |
 
-Alle Tastenkürzel lassen sich in den Einstellungen ändern. umuo ist kostenlos; es nutzt deinen eigenen API-Schlüssel, und kostenpflichtige Anbieter rechnen direkt mit dir ab. Wer die Entwicklung unterstützen möchte, kann eine optionale Unterstützerlizenz kaufen (US$9, Aktivierung in den Einstellungen); sie schaltet keine Funktionen frei.
+Alle Tastenkürzel lassen sich in den Einstellungen ändern. Du kannst umuo 7 Tage kostenlos testen, danach kostet es einmalig US$9 für bis zu 3 Macs; auf Macs, auf denen umuo schon vor der kostenpflichtigen Version installiert war, bleibt es kostenlos. Du kannst es auch selbst aus dem Quellcode bauen. umuo nutzt deinen eigenen API-Schlüssel, und kostenpflichtige Anbieter rechnen direkt mit dir ab.
 
 ## Installation
 

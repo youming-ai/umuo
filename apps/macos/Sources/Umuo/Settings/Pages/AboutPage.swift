@@ -36,8 +36,6 @@ struct AboutPage: View {
                 }
             }
 
-            SupporterGroup(model: model)
-
             PrefGroup(title: t("prefs.about.links")) {
                 // 外链直接把地址写成链接（同系统「关于」窗口），点了交给默认的邮件与浏览器
                 PrefRow(title: t("prefs.about.feedback")) {
@@ -55,33 +53,5 @@ struct AboutPage: View {
                 PrefRow(title: t("prefs.about.dataLocal"), note: t("prefs.about.dataLocalHint"))
             }
         }
-    }
-}
-
-/// 支持者许可：未激活时给购买链接与密钥输入框，激活后只显示致谢。不锁任何功能。
-private struct SupporterGroup: View {
-    let model: SettingsModel
-
-    var body: some View {
-        let t = model.t
-        @Bindable var supporter = model.supporter
-        PrefGroup(title: t("prefs.supporter.title")) {
-            if supporter.activated == true {
-                PrefRow(title: t("prefs.supporter.thanks"), description: t("prefs.supporter.thanksHint"))
-            } else {
-                PrefRow(title: t("prefs.supporter.buy"), description: t("prefs.supporter.buyHint")) {
-                    Button("umuo.app") { model.backend.openURL(SupporterLicense.purchaseURL) }.buttonStyle(.link)
-                }
-                PrefRow(title: t("prefs.supporter.key"), error: supporter.error) {
-                    TextField(t("prefs.supporter.key"), text: $supporter.key, prompt: Text(verbatim: "UMUO-XXXXX-XXXXX-XXXXX-XXXXX"))
-                        .labelsHidden()
-                        .frame(width: 260)
-                        .onSubmit { Task { await supporter.activate() } }
-                    Button(t("prefs.supporter.activate")) { Task { await supporter.activate() } }
-                        .disabled(!supporter.canActivate)
-                }
-            }
-        }
-        .task { await supporter.refresh() }
     }
 }

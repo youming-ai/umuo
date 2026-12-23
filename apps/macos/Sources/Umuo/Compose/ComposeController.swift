@@ -40,22 +40,25 @@ final class ComposeController: ComposeBackend {
     /// ⌥A 与菜单栏共用：可见就收起，不可见就居中唤出并聚焦。
     func toggle() {
         if _window?.isVisible == true { return hideCompose() }
-        present(sourceOwner: nil)
+        _ = present(sourceOwner: nil)
     }
 
     /// 从浮窗或历史记录打开时重新记录粘贴目标，并填入原文。
     func open(_ prefill: ComposePrefill) {
-        present(sourceOwner: prefill.sourceOwner)
+        guard present(sourceOwner: prefill.sourceOwner) else { return }
         session.prefill(prefill.text)
     }
 
     /// 显示前向 Workspace 取前台进程快照。AX 的前台确认留到粘贴时，唤出窗口无需等待跨进程查询。
-    private func present(sourceOwner: String?) {
+    private func present(sourceOwner: String?) -> Bool {
+        // 窗口没开时由浮窗说明原因；已经开着的在窗口里说（`ComposeSession.licenseBlock`）
+        if app.panel?.blockedByLicense() == true { return false }
         let frontmost = NSWorkspace.shared.frontmostApplication.map { String($0.processIdentifier) }
         session.owner = ComposeRules.ownerForCaller(frontmost: frontmost, panelOwner: sourceOwner,
                                                    own: PanelController.ownToken)
         session.notice = nil
         show()
+        return true
     }
 
     private func show() {
@@ -133,6 +136,7 @@ final class ComposeController: ComposeBackend {
     }
 
     func openSettings() { app.openSettings() }
+    func licenseBlock() -> LicenseBlock? { app.licenseBlock() }
 
     /// 提交：⌘↩ 写剪贴板后收起并播报；⌘⇧↩ 收起后切回原来的应用、确认它确实在前台再受控粘贴
     /// （粘完恢复用户原来的剪贴板）。确认不了（从 umuo 自己的窗口唤出、原应用已退出、没有辅助功能权限）

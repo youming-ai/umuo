@@ -26,6 +26,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         self.app = app
     }
 
+    /// 打开并直接落在某一页。窗口开着（含最小化，`show` 不会重新载入）且已选好分区时当场切页，
+    /// 否则等载入时用（`SettingsModel.preferredTab`）。
+    func show(tab: SettingsTab) {
+        let model = model ?? makeModel()
+        let open = window.map { $0.isVisible || $0.isMiniaturized } ?? false
+        if open, model.tab != nil { model.tab = tab } else { model.preferredTab = tab }
+        show()
+    }
+
     func show() {
         let activationPolicy = NSApp.activationPolicy()
         if activationPolicy != .regular, NSApp.setActivationPolicy(.regular) {
@@ -59,7 +68,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     private func makeModel() -> SettingsModel {
-        let model = SettingsModel(backend: EngineSettingsBackend(app: app))
+        let model = SettingsModel(backend: EngineSettingsBackend(app: app), license: app.license)
         // 快捷键重注册完成后重新读失败清单（比猜一个延时可靠）
         app.hotkeys.onRegistered = { [weak model] in model?.hotkeysRegistered() }
         self.model = model

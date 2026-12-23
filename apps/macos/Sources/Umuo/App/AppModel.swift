@@ -36,13 +36,15 @@ final class AppModel {
     /// 全局 Esc 的唯一注册者：翻译浮窗与语音浮层同时可见时按最近弹出的一方路由。没有认领者时不注册。
     let escape = EscapeRouter()
     let updater = AppUpdater()
+    /// 买断许可证与试用（`licenseBlock` 是门控）。构造时不做 I/O，`start()` 里才读 Keychain。
+    let license: LicenseManager
     /// ⌘C / ⌘V 键码随输入法切换刷新（见 `KeyEvent.layoutKeys`）。
     @ObservationIgnored private let keyboardLayout = KeyboardLayoutWatcher()
-    /// 划词浮窗。`start()` 里才建：`swift test` 会构造 AppModel，那里不该开窗口。
-    @ObservationIgnored private(set) var panel: PanelController?
+    /// 划词浮窗。`start()` 里才建：`swift test` 会构造 AppModel，那里不该开窗口（测门控时自己装上）。
+    @ObservationIgnored var panel: PanelController?
     /// 设置窗、撰写窗、历史窗、首次引导、快捷面板与菜单栏图标。`start()` 里才建，理由同 `panel`。
     @ObservationIgnored private(set) var settingsWindow: SettingsWindowController?
-    @ObservationIgnored private(set) var compose: ComposeController?
+    @ObservationIgnored var compose: ComposeController?
     @ObservationIgnored private(set) var history: HistoryWindowController?
     @ObservationIgnored private(set) var onboarding: OnboardingWindowController?
     @ObservationIgnored private(set) var quick: QuickPanelController?
@@ -68,11 +70,19 @@ final class AppModel {
         case failed(reason: String)
     }
 
-    init(arguments: [String] = CommandLine.arguments, bundleIdentifier: String? = Bundle.main.bundleIdentifier) {
+    init(arguments: [String] = CommandLine.arguments, bundleIdentifier: String? = Bundle.main.bundleIdentifier,
+         license: LicenseManager? = nil)
+    {
+        self.license = license ?? .live()
         registersHotkeys = HotkeyPolicy.shouldRegister(
             arguments: arguments, bundleIdentifier: bundleIdentifier, productionBundleId: bundleId()
         )
         opensSettingsAtLaunch = arguments.contains("--settings")
+        self.license.onRestored = { [weak self] in
+            self?.panel?.licenseRestored()
+            self?.compose?.session.licenseRestored()
+            self?.voice?.licenseRestored()
+        }
     }
 
     /// 当前界面语言的取文案函数。
@@ -90,6 +100,9 @@ final class AppModel {
     /// 启动：菜单栏应用（不进 Dock、不抢焦点，对应 Info.plist 的 LSUIElement）、开始跟踪前台应用、后台打开 Engine。
     func start() {
         NSApplication.shared.setActivationPolicy(.accessory)
+        // 要在下面打开内核之前：老用户是按有没有旧版留下的文件判定的
+        license.bootstrap()
+        license.startBackgroundVerify()
         externalURLs.start()
         frontmost.start()
         updater.start()
@@ -160,6 +173,7 @@ final class AppModel {
                                                             unavailable: { [weak self] in self?.engineStatus ?? "" },
                                                             locale: { [weak self] in self?.locale ?? .source })
         controller.deliverer = FocusedFieldDelivery()
+        controller.licenseBlock = { [weak self] in self?.licenseBlock() }
         controller.overlay.setHotkeys([:])
         controller.overlay.onOpenMicSettings = { NSWorkspace.shared.open(MicrophoneAccess.settingsURL) }
         controller.overlay.onOpenAccessibilitySettings = {
@@ -268,7 +282,7 @@ final class AppModel {
         }
     }
 
-    /// 快捷键与菜单栏共用的核心功能入口。窗口还没建（`swift test` 里的 AppModel）时什么都不做。
+    /// 快捷键与菜单栏共用的核心功能入口。许可证门控在浮窗与撰写窗的各入口里（`licenseBlock`），不在这里。窗口还没建（`swift test` 里的 AppModel）时什么都不做。
     func perform(_ action: HotkeyAction) {
         switch action {
         case .selection: panel?.triggerSelection()
@@ -290,6 +304,7 @@ final class AppModel {
     }
 
     func openSettings() { settingsWindow?.show() }
+    func openSettings(tab: SettingsTab) { settingsWindow?.show(tab: tab) }
     func openHistory() { history?.show() }
     func openOnboarding() { onboarding?.show() }
     func openCompose(_ prefill: ComposePrefill) { compose?.open(prefill) }

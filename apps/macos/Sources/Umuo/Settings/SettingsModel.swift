@@ -53,7 +53,6 @@ final class SettingsModel {
     @ObservationIgnored private(set) lazy var hotkeys = HotkeyEditor(self)
     @ObservationIgnored private(set) lazy var general = GeneralEditor(self)
     @ObservationIgnored private(set) lazy var advanced = AdvancedEditor(self)
-    @ObservationIgnored private(set) lazy var supporter = SupporterEditor(self)
 
     /// 最近一次查 Key 状态的序号：结果回来时供应商可能又换了，只认最后一次。
     private var keyCheck = 0
@@ -63,10 +62,16 @@ final class SettingsModel {
     @ObservationIgnored private var shownModelSource: ModelListSource?
     private var legacyProvider: ProviderDetail?
 
-    init(backend: SettingsBackend,
+    /// 许可证页的模型（应用级，设置窗关掉也在）。
+    let license: LicenseManager
+    /// 下次载入时直接落在这一页（被门控拦下后点「输入密钥」），用过即清。
+    @ObservationIgnored var preferredTab: SettingsTab?
+
+    init(backend: SettingsBackend, license: LicenseManager = .live(enforced: false),
          checkMicrophonePermission: @escaping @MainActor () -> Bool = { MicrophoneAccess.status == .authorized })
     {
         self.backend = backend
+        self.license = license
         self.checkMicrophonePermission = checkMicrophonePermission
     }
 
@@ -113,10 +118,12 @@ final class SettingsModel {
         permissions = perms
         microphonePermission = checkMicrophonePermission()
         settingInitialTab = true
-        tab = SettingsTabs.initial(SettingsAttentionInput(
+        license.refresh()
+        tab = preferredTab ?? SettingsTabs.initial(SettingsAttentionInput(
             keyConfigured: keyStatusError == nil ? keyConfigured : false,
             permissionMissing: perms.missing
         ))
+        preferredTab = nil
         settingInitialTab = false
 
         // 下面这些都是参考信息：读不到不该拖垮设置窗。
@@ -161,7 +168,7 @@ final class SettingsModel {
     func windowClosed() {
         hotkeys.stop()
         engine.apiKey = ""
-        supporter.key = ""
+        license.windowClosed()
     }
 
     private func resetDrafts() {
@@ -171,7 +178,6 @@ final class SettingsModel {
         hotkeys.reset()
         general.reset()
         advanced.reset()
-        supporter.reset()
     }
 
     /// 窗口重新成为 key 时：用户多半是去系统设置授完权、或在浮窗里改了点什么再切回来——权限与设置都再读一次。
@@ -771,55 +777,6 @@ final class AdvancedEditor {
             // 取消：抛错让输入框退回已存的值
             guard await confirm(days) else { throw CancellationError() }
             try await model.commit(patch).value
-        }
-    }
-}
-
-// MARK: - 关于页：支持者许可
-
-/// 支持者许可（`SupporterLicense`）。不锁功能，这里只管激活与显示致谢；只在用户点「激活」时联网。
-@MainActor @Observable
-final class SupporterEditor {
-    /// 关于页的 `.task` 会自动触发 `refresh`，可能晚于模型释放，所以用 weak 而不是其他编辑器的 unowned。
-    @ObservationIgnored private weak var model: SettingsModel?
-    var key = "" {
-        didSet { if key != oldValue { error = nil } }
-    }
-    /// nil = 还没读 Keychain。
-    private(set) var activated: Bool?
-    private(set) var activating = false
-    var error: String?
-
-    init(_ model: SettingsModel) { self.model = model }
-
-    func reset() {
-        key = ""
-        error = nil
-    }
-
-    func refresh() async {
-        guard let model else { return }
-        activated = await model.backend.supporterActivated()
-    }
-
-    var canActivate: Bool { !activating && !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-
-    func activate() async {
-        guard !activating, let model else { return }
-        // 格式不对就不发请求：抄错一个字符时当场提示，也少给 Worker 一次无效调用
-        guard let normalized = SupporterLicense.normalize(key) else {
-            error = model.t(SupporterLicense.Failure.malformed.text)
-            return
-        }
-        activating = true
-        defer { activating = false }
-        error = nil
-        do {
-            try await model.backend.activateSupporter(normalized)
-            key = ""
-            activated = true
-        } catch {
-            self.error = error is any UserFacingError ? model.t.message(error) : SettingsRules.message(error)
         }
     }
 }

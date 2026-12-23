@@ -17,6 +17,12 @@ protocol ComposeBackend: AnyObject {
     func recordCommitted(_ requestId: UInt64) async
     /// 朗读文本。
     func speak(_ text: String)
+    /// 许可证门控：nil = 可以翻译。
+    func licenseBlock() -> LicenseBlock?
+}
+
+extension ComposeBackend {
+    func licenseBlock() -> LicenseBlock? { nil }
 }
 
 /// 撰写窗的视图模型（PRD §5.3），语义逐条一致。
@@ -56,6 +62,8 @@ final class ComposeSession {
 
     /// 提交结果这类一次性提示。
     var notice: String?
+    /// 许可证门控拦下了刚才那次翻译。输入与已有译文都留着，激活后可以重试。
+    private(set) var licenseBlock: LicenseBlock?
     /// ⌘⇧↩ 要粘回的应用（pid）。每次唤出撰写窗时按来源重新算（`ComposeRules.ownerForCaller`），nil = 没有外部目标。
     var owner: String?
     var locale: AppLocale = .source
@@ -109,8 +117,12 @@ final class ComposeSession {
         if let start = decision.start { send(start) }
     }
 
+    func licenseRestored() { licenseBlock = nil }
+
     private func send(_ text: String) {
         guard let request = ComposeRules.request(text, overrides) else { return settle() }
+        licenseBlock = backend?.licenseBlock()
+        guard licenseBlock == nil else { return settle() }
         sentText = request.text
         sentOverrides = overrides
         guard let failure = backend?.translate(request) else { return }

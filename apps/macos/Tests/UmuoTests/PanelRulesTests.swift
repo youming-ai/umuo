@@ -43,7 +43,10 @@ struct OcrTriggerTests {
     }
 
     @Test func 框选进行中再按一次_不再起第二个框选() async {
-        let panel = PanelController(app: AppModel(arguments: [], bundleIdentifier: nil))
+        // 控制器只 unowned 引用应用：触发时要问许可证门控，应用得活到测试结束
+        let app = AppModel(arguments: [], bundleIdentifier: nil)
+        defer { withExtendedLifetime(app) {} }
+        let panel = PanelController(app: app)
         let release = DispatchSemaphore(value: 0)
         let calls = OSAllocatedUnfairLock(initialState: 0)
         // 模拟 `screencapture -i`：一直等到用户松手（放行信号）；取消框选不碰窗口

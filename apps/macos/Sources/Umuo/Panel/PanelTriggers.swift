@@ -12,6 +12,7 @@ extension PanelController {
     func triggerSilentReplace() { triggerTranslation(silent: true) }
 
     private func triggerTranslation(silent: Bool) {
+        guard !blockedByLicense() else { return }
         guard let engine = app.engine else { return showNotice(app.engineStatus, permission: nil) }
         let wakeStarted = ContinuousClock.now
         // 取完时不再是最新的按键（之后又按了一次、按了 Esc、浮窗换成了截图翻译）：什么都不做
@@ -68,6 +69,7 @@ extension PanelController {
                        completion: @escaping (Result<Void, EngineError>) -> Void) throws {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw EngineError.Failed(message: empty) }
+        if blockedByLicense(), let block = session.licenseBlock { throw EngineError.Failed(message: block.message) }
         guard app.engine != nil else { throw EngineError.Failed(message: app.engineStatus) }
         ensureShown()
         startTranslation(TranslateRequest(text: trimmed, mode: .selection, targetOverride: nil, sourceOverride: nil,
@@ -77,6 +79,7 @@ extension PanelController {
     /// 外部链接入口（`umuo://translate`，PopClip 扩展）：文本由调用方给出，不取词。
     /// 浮窗像划词一样弹在鼠标旁，归属取当时的前台应用（切走即收起、撰写窗可粘回）；没有可写回的选区。
     func translateExternal(_ text: String) {
+        guard !blockedByLicense() else { return }
         guard app.engine != nil else { return showNotice(app.engineStatus, permission: nil) }
         triggers.invalidate()
         showNearCursor()
@@ -93,7 +96,7 @@ extension PanelController {
     /// `run` 是框选 + 识别（阻塞到用户松手），测试换成可控的闭包。返回后台任务；没有起新任务时返回 nil。
     @discardableResult
     func triggerOcr(run: @escaping @Sendable () -> ScreenOCR.Outcome = { ScreenOCR.run() }) -> Task<Void, Never>? {
-        guard !ocrInFlight else { return nil }
+        guard !ocrInFlight, !blockedByLicense() else { return nil }
         ocrInFlight = true
         let drag = DragRegion()
         let sequence = triggers.begin()

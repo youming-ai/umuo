@@ -89,12 +89,13 @@ struct Keychain {
 
     /// 保存时重建旧条目，让 Keychain 记录当前构建的访问分区。原地更新只替换值，保留旧分区。
     /// 删除失败时回退到原地更新。删掉之后重建失败（钥匙串被锁、用户拒绝）时，把删前静默读到的旧值写回，
-    /// 不让用户丢掉已保存的 Key；读不到旧值（当前构建还没获授权）就没有可写回的。操作可能弹框，需在后台调用。
-    func write(account: String, secret: String) throws(Failure) {
+    /// 不让用户丢掉已保存的 Key；读不到旧值（当前构建还没获授权）就没有可写回的。操作可能弹框，需在后台调用；
+    /// `interactive: false` 时不弹框，要用户操作就直接失败（启动时与后台写许可证记录）。
+    func write(account: String, secret: String, interactive: Bool = true) throws(Failure) {
         let data = Data(secret.utf8)
         var add = query(account)
         add[kSecValueData] = data
-        let status = Self.access.run(interactive: true) {
+        let save = {
             let first = calls.add(add as CFDictionary)
             guard first == errSecDuplicateItem else { return first }
             var previous: CFTypeRef?
@@ -114,6 +115,7 @@ struct Keychain {
             }
             return recreated
         }
+        let status = Self.access.run(interactive: interactive) { interactive ? save() : Self.withoutUserInteraction(save) }
         guard status == errSecSuccess else { throw .status(status, .write) }
     }
 

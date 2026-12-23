@@ -7,7 +7,7 @@ import UmuoCore
 ///
 /// 支持的命令行参数：
 /// - `--preview-window=panel|compose|voice|onboarding|history|settings|translation-settings|<tab>|settings-<tab>`
-/// - `--preview-tab=general|translate|engine|permissions|advanced|about`
+/// - `--preview-tab=general|translate|engine|permissions|advanced|license|about`
 /// - `--preview-step=welcome|languages|model|permissions|practice`（首次引导步骤）
 /// - `--preview-locale=<locale>`、`--preview-dark`、`--preview-ocr`、`--preview-extras`、`--preview-voice=...`
 @MainActor
@@ -325,8 +325,6 @@ private final class PreviewSettingsBackend: SettingsBackend {
     func openHistory() { onOpenHistory?() }
     func openOnboarding() { onOpenOnboarding?() }
     var appVersion: String? { t("prefs.about.versionUnknown") }
-    func supporterActivated() async -> Bool { false }
-    func activateSupporter(_: String) async throws {}
 }
 
 /// 首次引导静态预览后端：复用 `PreviewSettingsBackend` 的内存数据，不碰 Keychain、权限或真实模型请求。

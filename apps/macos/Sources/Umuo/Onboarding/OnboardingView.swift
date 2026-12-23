@@ -152,7 +152,10 @@ struct OnboardingView: View {
         } header: {
             lead(t("onboarding.intro"))
         } footer: {
-            note(t("onboarding.walkthrough"))
+            VStack(alignment: .leading, spacing: 4) {
+                note(t("onboarding.walkthrough"))
+                if model.backend.isTrial { note(t("onboarding.trial")) }
+            }
         }
     }
 

@@ -66,6 +66,8 @@ final class VoiceOverlayModel {
     var copied = false
     /// 复制失败时的原因提示（不再静默吞掉剪贴板错误）。
     var copyError: String?
+    /// 许可证门控拦下了刚才的按键或重试。与状态机无关：已有的结果照常显示，说明附在下面。
+    var licenseBlock: LicenseBlock?
     /// `ResultText` 实测高度变化时递增，驱动 `VoicePanelController` 重新定高。
     var layoutRevision = 0
     var t = Translate(locale: .zhCN)
@@ -116,6 +118,8 @@ final class VoiceController {
         didSet { session.setDeliver(enabled: deliverer != nil) }
     }
     var presenter: VoiceOverlayPresenting?
+    /// 许可证门控：nil = 可以用。只在开始录音与重试时问，录音、转写、交付途中不问。
+    var licenseBlock: () -> LicenseBlock? = { nil }
     /// 录音上限的计时（只对当时的会话有效，过期的由状态机忽略）。
     private var limitTask: Task<Void, Never>?
 
@@ -143,11 +147,21 @@ final class VoiceController {
     // MARK: - 入口（快捷键、Esc、浮层按钮）
 
     /// 语音键按下。
-    func press() { feed(.press(modelReady: models.isReady)) }
+    func press() {
+        switch overlay.phase {
+        // 上一句还没走完：按键本来就不会开始新的一句，不打断它
+        case .starting, .recording, .transcribing, .postProcessing, .delivering: break
+        default: if blockedByLicense() { return }
+        }
+        feed(.press(modelReady: models.isReady))
+    }
     /// 语音键松开。
     func release() { feed(.release) }
     /// Esc 或浮层的关闭按钮。
-    func cancel() { feed(.cancel) }
+    func cancel() {
+        overlay.licenseBlock = nil
+        feed(.cancel)
+    }
     /// 语音键要被注销（录快捷键、改快捷键设置）：还按着的话松开事件再也收不到，录音会一直录到上限再自动交付。
     /// 这时取消（不是松开）——这段录音什么都不交付。已经松开、在转写或后处理的会话不受影响。
     func cancelIfHolding() {
@@ -157,7 +171,28 @@ final class VoiceController {
         }
     }
     /// 浮层上的「重试」：后处理失败或结果被截断时，用同一段转写再做一次。
-    func retry() { feed(.retry) }
+    func retry() {
+        if blockedByLicense() { return }
+        feed(.retry)
+    }
+
+    /// 激活后收起到期说明；浮层里没有别的内容就一起收起。
+    func licenseRestored() {
+        guard overlay.licenseBlock != nil else { return }
+        overlay.licenseBlock = nil
+        switch overlay.phase {
+        case .idle, .cancelled: presenter?.hide()
+        default: break
+        }
+    }
+
+    /// 在浮层里说明原因，不弹模态框（按住手势，弹框会反复打断）；一直显示到 Esc、关闭或下次放行。
+    private func blockedByLicense() -> Bool {
+        overlay.licenseBlock = licenseBlock()
+        guard overlay.licenseBlock != nil else { return false }
+        presenter?.show()
+        return true
+    }
 
     /// 喂一个事件给状态机，执行它要的副作用，再按新状态显示或收起浮层。
     func feed(_ input: VoiceInput) {
@@ -183,7 +218,8 @@ final class VoiceController {
         }
         if case .recording = step.phase {} else { limitTask?.cancel() }
         for effect in step.effects { run(effect) }
-        if step.visible { presenter?.show() } else { presenter?.hide() }
+        // 被门控拦下时状态机是空闲的：松开语音键不能把说明一起收走
+        if step.visible || overlay.licenseBlock != nil { presenter?.show() } else { presenter?.hide() }
     }
 
     // MARK: - 副作用
