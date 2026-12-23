@@ -20,12 +20,11 @@ export const zhTw: SiteContent = {
   },
   hero: {
     title: '看見的、寫下的、\n說出口的，都能譯',
-    subtitle:
-      '直接把輸入欄位裡的文字換成譯文，也可以開口說話，讓譯文自動填入。選取文字或截圖也能翻譯。',
+    titleCycle: { before: '所', words: ['見', '寫', '說'], after: '皆可譯' },
+    pauseTitle: '暫停標題動畫',
+    subtitle: '在任意 App 裡按下快速鍵，原文就地換成譯文。選字、截圖、語音也能譯。',
     providers: '支援的模型供應商',
     support: {
-      offer:
-        '功能全部免費、不鎖。喜歡的話可以[支持一下]（US$9，一次付清），會在 umuo 設定裡顯示「支持者」。',
       opening: '正在開啟收銀台…',
       unavailable: '付款暫未開放，請稍後再來。',
       error: '收銀台沒有開啟，請稍後再試。',
@@ -43,18 +42,15 @@ export const zhTw: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '連按兩下 ⇧，重播原地替換示範。',
           name: '閃電替換',
           keys: ['⇧', '⇧'],
           before: '這鍋我不背，但碗我可以洗。',
           beforeLang: 'zh-Hant',
           after: 'I won’t take the blame, but I’ll do the dishes.',
           afterLang: 'en',
-          note: '譯文會取代原輸入欄位中的文字。如果切換到別處或取消，原文會保留。',
         },
         {
           id: 'read',
-          hint: '按 ⌥D，重播選取文字的翻譯示範。',
           name: '選取文字翻譯',
           keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
@@ -64,7 +60,6 @@ export const zhTw: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: '在 Mac 上按 ⌥S，拖曳框選要翻譯的區域。',
           name: '截圖翻譯',
           keys: ['⌥', 'S'],
           before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
@@ -74,21 +69,18 @@ export const zhTw: SiteContent = {
         },
         {
           id: 'speak',
-          hint: '按住 Fn 說話，放開後自動填入譯文。',
           name: '語音輸入',
           keys: ['Fn'],
           before: '嗯，那個，先喝杯咖啡，再假裝有計畫。',
           beforeLang: 'zh-Hant',
           after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
-          note: '語音會在 Mac 上轉成文字。第一次使用時需下載語音模型。',
         },
       ],
     },
     platform: {
-      offer:
-        '免費、[開源]，不需帳號。使用自己的 API 金鑰或本機模型，請求直連供應商，金鑰僅存系統鑰匙圈。',
-      requirement: 'macOS 14+，僅支援 Apple Silicon（M 系列晶片），經 Apple 公證',
+      offer: '免費、[開源]，用自己的 API 金鑰或本機模型',
+      requirement: 'macOS 14+，Apple Silicon',
       actionLabel: '下載 macOS 版',
       statusLabel: '預覽版',
       copyLinkLabel: '複製連結，在 Mac 上開啟',
@@ -98,7 +90,7 @@ export const zhTw: SiteContent = {
         fallback: '下載沒開始？[前往 GitHub Releases 下載]',
         steps: [
           '打開下載的磁碟映像檔，把 umuo 拖到「應用程式」資料夾。',
-          '依照畫面指示輸入模型供應商的 API 金鑰，或連接本機模型。翻譯選取的文字需授予輔助使用權限。',
+          '依照畫面指示輸入模型供應商的 API 金鑰，或連接本機模型。',
         ],
       },
     },
@@ -108,7 +100,6 @@ export const zhTw: SiteContent = {
       title: '定價',
       description:
         'umuo 定價：全部功能免費；可選的支持者授權 US$9，一次付清、不續費，由 Waffo 處理付款，14 天內可退款。',
-      lead: 'umuo 的全部功能都免費。想支持開發的話，可以買一份支持者授權：付一次，不續費。',
       free: {
         name: 'umuo',
         amount: 'US$0',
@@ -116,7 +107,6 @@ export const zhTw: SiteContent = {
         items: [
           '劃詞、輸入、截圖與語音翻譯，閃電替換',
           '自備 API Key，或使用本機模型',
-          '後續更新',
           '模型呼叫費用由你直接付給供應商',
         ],
       },
@@ -127,7 +117,6 @@ export const zhTw: SiteContent = {
         items: [
           '一組授權金鑰，付款後立即在網頁上領取',
           '啟用後，umuo 設定裡顯示「支持者」致謝',
-          '支持 umuo 繼續開發',
           '不額外解鎖功能：功能本來就全部免費',
         ],
       },

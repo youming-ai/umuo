@@ -17,12 +17,12 @@ export const ko: SiteContent = {
   },
   hero: {
     title: '보는 것도, 쓰는 것도,\n말하는 것도 번역',
+    titleCycle: { words: ['보는 것도', '쓰는 것도', '말하는 것도'], after: '\n번역' },
+    pauseTitle: '제목 애니메이션 일시 정지',
     subtitle:
-      '입력란의 글을 그 자리에서 번역문으로 바꾸거나, 말한 내용을 번역해 바로 입력하세요. 선택한 텍스트와 스크린샷도 번역할 수 있습니다.',
+      '어느 앱에서든 단축키 하나로 글이 바로 번역문이 됩니다. 선택한 텍스트, 스크린샷, 음성도요.',
     providers: '지원하는 모델 제공업체',
     support: {
-      offer:
-        '모든 기능은 무료이며 잠겨 있지 않습니다. 마음에 드신다면 [후원하기](US$9, 1회)로 설정에 ‘후원자’ 표시를 받을 수 있습니다.',
       opening: '결제 페이지를 여는 중…',
       unavailable: '결제가 아직 열리지 않았습니다. 나중에 다시 와 주세요.',
       error: '결제 페이지를 열지 못했습니다. 다시 시도해 주세요.',
@@ -40,18 +40,15 @@ export const ko: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: '⇧를 두 번 눌러 번역문으로 바꾸는 과정을 다시 보세요.',
           name: '번개 교체',
           keys: ['⇧', '⇧'],
           before: '책임은 못 져도 설거지는 할게요.',
           beforeLang: 'ko',
           after: 'I won’t take the blame, but I’ll do the dishes.',
           afterLang: 'en',
-          note: '같은 입력란에 있을 때만 원문을 번역문으로 바꿉니다. 다른 곳으로 이동하거나 취소하면 원문이 그대로 남습니다.',
         },
         {
           id: 'read',
-          hint: '⌥D를 눌러 선택한 텍스트의 번역을 다시 보세요.',
           name: '선택 번역',
           keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
@@ -61,7 +58,6 @@ export const ko: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'Mac에서 ⌥S를 누른 다음 번역할 영역을 드래그해 선택하세요.',
           name: '스크린샷 번역',
           keys: ['⌥', 'S'],
           before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
@@ -71,21 +67,18 @@ export const ko: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Fn을 누른 채 말하세요. 키를 떼면 번역문이 입력됩니다.',
           name: '음성 입력',
           keys: ['Fn'],
           before: '음, 일단 커피부터 마시고, 그다음 계획 있는 척하자.',
           beforeLang: 'ko',
           after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
-          note: '음성은 Mac에서 텍스트로 변환됩니다. 처음 사용할 때 음성 모델을 다운로드합니다.',
         },
       ],
     },
     platform: {
-      offer:
-        '무료 [오픈소스], 계정 불필요. 내 API 키나 로컬 모델로 제공업체에 직접 연결하며, 키는 macOS 키체인에만 저장됩니다.',
-      requirement: 'macOS 14 이상, Apple Silicon(M 시리즈) 전용, Apple 공증 완료',
+      offer: '무료 [오픈소스], 내 API 키나 로컬 모델 사용',
+      requirement: 'macOS 14 이상, Apple Silicon',
       actionLabel: 'macOS용 다운로드',
       statusLabel: '프리뷰',
       copyLinkLabel: 'Mac용 링크 복사',
@@ -95,7 +88,7 @@ export const ko: SiteContent = {
         fallback: '다운로드가 시작되지 않나요? [GitHub Releases에서 받기]',
         steps: [
           '다운로드한 디스크 이미지를 열고 umuo를 ‘응용 프로그램’ 폴더로 드래그하세요.',
-          '안내에 따라 모델 제공업체의 API 키를 입력하거나 로컬 모델을 연결하세요. 선택한 텍스트를 번역하려면 손쉬운 사용 권한이 필요합니다.',
+          '안내에 따라 모델 제공업체의 API 키를 입력하거나 로컬 모델을 연결하세요.',
         ],
       },
     },
@@ -105,7 +98,6 @@ export const ko: SiteContent = {
       title: '가격',
       description:
         'umuo 가격: 모든 기능이 무료입니다. 선택 사항인 후원자 라이선스는 US$9, 한 번만 결제하며 갱신이 없습니다. 결제는 Waffo가 처리하고 14일 이내 환불됩니다.',
-      lead: 'umuo의 모든 기능은 무료입니다. 개발을 후원하고 싶다면 후원자 라이선스를 구매할 수 있습니다. 한 번만 결제하며 갱신은 없습니다.',
       free: {
         name: 'umuo',
         amount: 'US$0',
@@ -113,7 +105,6 @@ export const ko: SiteContent = {
         items: [
           '선택, 입력, 스크린샷, 음성 번역과 플래시 바꾸기',
           '내 API 키 또는 로컬 모델 사용',
-          '향후 업데이트',
           '모델 사용료는 공급업체에 직접 지불',
         ],
       },
@@ -124,7 +115,6 @@ export const ko: SiteContent = {
         items: [
           '결제 직후 웹페이지에서 받는 라이선스 키',
           '활성화하면 umuo 설정에 후원 감사 표시',
-          'umuo의 지속적인 개발 후원',
           '추가로 열리는 기능 없음: 이미 모든 기능이 무료입니다',
         ],
       },

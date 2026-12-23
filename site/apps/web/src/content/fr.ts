@@ -20,12 +20,12 @@ export const fr: SiteContent = {
   },
   hero: {
     title: 'Traduisez ce que vous voyez, écrivez et dites',
+    titleCycle: { before: 'Traduisez ce que vous ', words: ['voyez', 'écrivez', 'dites'] },
+    pauseTitle: 'Mettre en pause l’animation du titre',
     subtitle:
-      'Remplacez votre texte par sa traduction ou dictez votre message. Traduisez aussi vos sélections et captures d’écran.',
+      'Dans n’importe quelle app, un raccourci remplace votre texte par sa traduction. Sélections, captures et voix aussi.',
     providers: 'Fournisseurs de modèles pris en charge',
     support: {
-      offer:
-        'Toutes les fonctions sont gratuites et débloquées. Si umuo vous plaît, vous pouvez [le soutenir] (9 US$, une fois) et obtenir un badge Soutien dans les réglages.',
       opening: 'Ouverture du paiement…',
       unavailable: 'Le paiement n’est pas encore ouvert. Revenez plus tard.',
       error: 'Impossible d’ouvrir le paiement. Réessayez.',
@@ -44,18 +44,15 @@ export const fr: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Appuyez deux fois sur ⇧ pour revoir le remplacement du texte par sa traduction.',
           name: 'Remplacement éclair',
           keys: ['⇧', '⇧'],
           before: 'Je ne prends pas le blâme, mais je veux bien faire la vaisselle.',
           beforeLang: 'fr',
           after: 'I won’t take the blame, but I’ll do the dishes.',
           afterLang: 'en',
-          note: 'La traduction remplace le texte dans le champ d’origine. Si vous changez de champ ou annulez, le texte d’origine est conservé.',
         },
         {
           id: 'read',
-          hint: 'Appuyez sur ⌥D pour revoir la traduction du texte sélectionné.',
           name: 'Sélection',
           keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
@@ -65,7 +62,6 @@ export const fr: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'Sur votre Mac, appuyez sur ⌥S et délimitez la zone à traduire.',
           name: 'Capture d’écran',
           keys: ['⌥', 'S'],
           before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
@@ -75,21 +71,18 @@ export const fr: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Maintenez la touche Fn enfoncée et parlez. Relâchez-la pour insérer la traduction.',
           name: 'Voix',
           keys: ['Fn'],
           before: 'Euh, bon, d’abord un café, ensuite je ferai semblant d’avoir un plan.',
           beforeLang: 'fr',
           after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
-          note: 'Votre Mac transcrit la voix. À la première utilisation, un modèle vocal est téléchargé.',
         },
       ],
     },
     platform: {
-      offer:
-        'Gratuit et [open source], sans compte. Clé API ou modèle local : requêtes directes vers votre fournisseur, clé gardée dans le Trousseau.',
-      requirement: 'macOS 14+, Apple Silicon (puces M) uniquement, notarié par Apple',
+      offer: 'Gratuit et [open source], avec votre clé API ou un modèle local',
+      requirement: 'macOS 14+, Apple Silicon',
       actionLabel: 'Télécharger pour macOS',
       statusLabel: 'Préversion',
       copyLinkLabel: 'Copier le lien pour Mac',
@@ -99,7 +92,7 @@ export const fr: SiteContent = {
         fallback: 'Le téléchargement ne démarre pas ? [Télécharger depuis GitHub Releases]',
         steps: [
           'Ouvrez l’image disque téléchargée, puis faites glisser umuo dans le dossier Applications.',
-          'Ajoutez votre clé API ou connectez un modèle local. Pour traduire une sélection, autorisez umuo dans Accessibilité.',
+          'Ajoutez votre clé API ou connectez un modèle local.',
         ],
       },
     },
@@ -109,7 +102,6 @@ export const fr: SiteContent = {
       title: 'Tarifs',
       description:
         'Tarifs umuo : toutes les fonctions sont gratuites. La licence de soutien, facultative, coûte US$9 en une fois, sans renouvellement, via Waffo, remboursable 14 jours.',
-      lead: 'Toutes les fonctions d’umuo sont gratuites. Pour soutenir son développement, vous pouvez acheter une licence de soutien : un seul paiement, sans renouvellement.',
       free: {
         name: 'umuo',
         amount: 'US$0',
@@ -117,7 +109,6 @@ export const fr: SiteContent = {
         items: [
           'Traduction de sélection, de saisie, de capture et de voix, et remplacement éclair',
           'Votre propre clé API ou un modèle local',
-          'Les mises à jour à venir',
           'L’usage du modèle se règle directement auprès du fournisseur',
         ],
       },
@@ -128,7 +119,6 @@ export const fr: SiteContent = {
         items: [
           'Une clé de licence, affichée sur la page dès le paiement',
           'Un remerciement dans les réglages d’umuo après activation',
-          'Un soutien au développement d’umuo',
           'Aucune fonction supplémentaire : elles sont déjà toutes gratuites',
         ],
       },

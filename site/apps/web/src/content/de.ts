@@ -20,12 +20,12 @@ export const de: SiteContent = {
   },
   hero: {
     title: 'Übersetze, was du siehst, schreibst und sagst',
+    titleCycle: { before: 'Übersetze, was du ', words: ['siehst', 'schreibst', 'sagst'] },
+    pauseTitle: 'Titelanimation pausieren',
     subtitle:
-      'Ersetze deine Eingabe direkt durch die Übersetzung oder sprich, um die Übersetzung einzufügen. Übersetze auch markierten Text und Screenshots.',
+      'Ein Kurzbefehl in jeder App, und dein Text wird zur Übersetzung. Auch für Auswahl, Screenshots und Sprache.',
     providers: 'Unterstützte Modellanbieter',
     support: {
-      offer:
-        'Alle Funktionen sind kostenlos und freigeschaltet. Wenn dir umuo gefällt, kannst du es [unterstützen] (9 US$, einmalig) und bekommst in den Einstellungen ein Unterstützer-Abzeichen.',
       opening: 'Kasse wird geöffnet…',
       unavailable: 'Die Kasse ist noch nicht geöffnet. Bitte später wiederkommen.',
       error: 'Die Kasse ließ sich nicht öffnen. Bitte erneut versuchen.',
@@ -44,18 +44,15 @@ export const de: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Drück zweimal ⇧, um den Austausch durch die Übersetzung erneut zu sehen.',
           name: 'Blitz-Ersetzen',
           keys: ['⇧', '⇧'],
           before: 'Die Schuld nehme ich nicht auf mich, aber den Abwasch mache ich.',
           beforeLang: 'de',
           after: 'I won’t take the blame, but I’ll do the dishes.',
           afterLang: 'en',
-          note: 'Die Übersetzung ersetzt deinen Text im selben Eingabefeld. Wenn du das Feld wechselst oder abbrichst, bleibt der Originaltext erhalten.',
         },
         {
           id: 'read',
-          hint: 'Drück ⌥D, um die Übersetzung des markierten Textes erneut zu sehen.',
           name: 'Markierung',
           keys: ['⌥', 'D'],
           before: 'This meeting could’ve been a sandwich.',
@@ -65,7 +62,6 @@ export const de: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'Drück auf deinem Mac ⌥S und zieh einen Rahmen um den Bereich, den du übersetzen willst.',
           name: 'Screenshot',
           keys: ['⌥', 'S'],
           before: 'DO NOT FEED THE PRINTER AFTER MIDNIGHT.',
@@ -75,21 +71,18 @@ export const de: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Halte Fn gedrückt und sprich. Beim Loslassen wird die Übersetzung eingefügt.',
           name: 'Sprache',
           keys: ['Fn'],
           before: 'Äh, also, erst mal Kaffee – und dann so tun, als hätte ich einen Plan.',
           beforeLang: 'de',
           after: 'Coffee first. Pretend to have a plan later.',
           afterLang: 'en',
-          note: 'Dein Mac wandelt die Aufnahme in Text um. Beim ersten Mal lädt umuo ein Sprachmodell.',
         },
       ],
     },
     platform: {
-      offer:
-        'Kostenlos und [Open Source], ohne Konto. Eigener API-Schlüssel oder lokales Modell – Anfragen gehen direkt an deinen Anbieter, Schlüssel bleibt im Schlüsselbund.',
-      requirement: 'macOS 14+, nur Apple Silicon (M-Chips), von Apple notarisiert',
+      offer: 'Kostenlos und [Open Source], mit eigenem API-Schlüssel oder lokalem Modell',
+      requirement: 'macOS 14+, Apple Silicon',
       actionLabel: 'Für macOS laden',
       statusLabel: 'Vorschau',
       copyLinkLabel: 'Link für Mac kopieren',
@@ -99,7 +92,7 @@ export const de: SiteContent = {
         fallback: 'Der Download startet nicht? [Von GitHub Releases laden]',
         steps: [
           'Öffne das geladene Disk-Image und zieh umuo in den Ordner „Programme“.',
-          'Gib deinen API-Schlüssel ein oder verbinde ein lokales Modell. Erlaube unter „Bedienungshilfen“ den Zugriff auf markierten Text.',
+          'Gib deinen API-Schlüssel ein oder verbinde ein lokales Modell.',
         ],
       },
     },
@@ -109,7 +102,6 @@ export const de: SiteContent = {
       title: 'Preise',
       description:
         'umuo Preise: Alle Funktionen sind kostenlos. Die freiwillige Unterstützer-Lizenz kostet einmalig US$9, ohne Verlängerung, über Waffo, 14 Tage erstattbar.',
-      lead: 'Alle Funktionen von umuo sind kostenlos. Wenn du die Entwicklung unterstützen möchtest, kannst du eine Unterstützer-Lizenz kaufen: einmal zahlen, keine Verlängerung.',
       free: {
         name: 'umuo',
         amount: 'US$0',
@@ -117,7 +109,6 @@ export const de: SiteContent = {
         items: [
           'Übersetzung von Auswahl, Eingabe, Screenshot und Sprache sowie Blitz-Ersetzen',
           'Eigener API-Schlüssel oder lokales Modell',
-          'Künftige Updates',
           'Die Modellnutzung zahlst du direkt an den Anbieter',
         ],
       },
@@ -128,7 +119,6 @@ export const de: SiteContent = {
         items: [
           'Ein Lizenzschlüssel, direkt nach der Zahlung auf der Webseite',
           'Ein Dankeschön in den umuo-Einstellungen nach der Aktivierung',
-          'Unterstützt die weitere Entwicklung von umuo',
           'Schaltet keine Zusatzfunktionen frei: Alle sind bereits kostenlos',
         ],
       },

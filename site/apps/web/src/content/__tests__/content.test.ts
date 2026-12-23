@@ -234,9 +234,6 @@ describe('官网内容完整性', () => {
       const voice = getContent(locale).hero.demo.modes.find((mode) => mode.id === 'speak')
       // 默认语音输入是按住 Fn，松开即翻译写入：一枚键帽；同语言整理已删除，不再提右 ⌘
       expect(voice?.keys, locale).toEqual(['Fn'])
-      expect(voice?.hint, locale).toContain('Fn')
-      expect(voice?.hint, locale).not.toContain('⌘')
-      expect(voice?.note, locale).toBeTruthy()
       const strings: Array<[string, string]> = []
       collectStrings(getContent(locale), locale, strings)
       for (const [path, value] of strings) {

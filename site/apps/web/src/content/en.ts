@@ -20,12 +20,12 @@ export const en: SiteContent = {
   },
   hero: {
     title: 'Translate what you see, write, and say',
+    titleCycle: { before: 'Translate what you ', words: ['see', 'write', 'say'] },
+    pauseTitle: 'Pause title animation',
     subtitle:
-      'Replace what you type with its translation in the same field, or speak to insert a translation. Translate selected text and screenshots, too.',
+      'Press a shortcut in any app and your text becomes its translation. Selections, screenshots and speech, too.',
     providers: 'Supported model providers',
     support: {
-      offer:
-        'Every feature is free and unlocked. If you like umuo, you can [chip in] (US$9, once) and get a Supporter badge in Settings.',
       opening: 'Opening checkout…',
       unavailable: 'Checkout isn’t open yet. Please come back later.',
       error: 'Couldn’t open checkout. Please try again.',
@@ -43,18 +43,15 @@ export const en: SiteContent = {
       modes: [
         {
           id: 'write',
-          hint: 'Press ⇧ twice to replay in-place translation.',
           name: 'Lightning Replace',
           keys: ['⇧', '⇧'],
           before: 'I won’t take the blame, but I’ll do the dishes.',
           beforeLang: 'en',
           after: '这锅我不背，但碗我可以洗。',
           afterLang: 'zh-Hans',
-          note: 'The translation replaces your text in the same field. If you switch fields or cancel, your original text stays put.',
         },
         {
           id: 'read',
-          hint: 'Press ⌥D to replay selected-text translation.',
           name: 'Selection',
           keys: ['⌥', 'D'],
           before: '这场会不如换成一个三明治。',
@@ -64,7 +61,6 @@ export const en: SiteContent = {
         },
         {
           id: 'ocr',
-          hint: 'On your Mac, press ⌥S and drag to select an area.',
           name: 'Screenshot',
           keys: ['⌥', 'S'],
           before: '午前0時を過ぎたら、プリンターに餌を与えないでください。',
@@ -74,21 +70,18 @@ export const en: SiteContent = {
         },
         {
           id: 'speak',
-          hint: 'Hold Fn while you speak. Release it to insert the translation.',
           name: 'Voice',
           keys: ['Fn'],
           before: 'Um, so, coffee first. Then pretend I have a plan.',
           beforeLang: 'en',
           after: '先喝杯咖啡，再假装有计划。',
           afterLang: 'zh-Hans',
-          note: 'Speech is transcribed on your Mac. The first use downloads a speech model.',
         },
       ],
     },
     platform: {
-      offer:
-        'Free and [open source], no account. Use your own API key or a local model—requests go straight to your provider, key stays in Keychain.',
-      requirement: 'macOS 14+, Apple Silicon (M-series) only, Apple-notarized',
+      offer: 'Free and [open source], with your own API key or a local model',
+      requirement: 'macOS 14+, Apple Silicon',
       actionLabel: 'Download for macOS',
       statusLabel: 'Preview',
       copyLinkLabel: 'Copy link for Mac',
@@ -98,7 +91,7 @@ export const en: SiteContent = {
         fallback: 'Download didn’t start? [Get umuo from GitHub Releases]',
         steps: [
           'Open the downloaded disk image and drag umuo to Applications.',
-          'In setup, enter an API key for your provider or connect a local model. Allow Accessibility access to translate selected text.',
+          'In setup, enter an API key for your provider or connect a local model.',
         ],
       },
     },
@@ -108,7 +101,6 @@ export const en: SiteContent = {
       title: 'Pricing',
       description:
         'umuo pricing: every feature is free. An optional Supporter License costs US$9 once, with no renewal, paid through Waffo and refundable for 14 days.',
-      lead: 'Every umuo feature is free. If you want to back its development, buy a Supporter License: pay once, no renewal.',
       free: {
         name: 'umuo',
         amount: 'US$0',
@@ -116,7 +108,6 @@ export const en: SiteContent = {
         items: [
           'Selection, input, screenshot and voice translation, plus Flash Replace',
           'Your own API key, or a local model',
-          'Future updates',
           'You pay your model provider directly for usage',
         ],
       },
@@ -127,7 +118,6 @@ export const en: SiteContent = {
         items: [
           'A license key, shown on the web page right after payment',
           'A Supporter thank-you in umuo’s Settings once activated',
-          'Backs umuo’s continued development',
           'Unlocks no extra features: they are all free already',
         ],
       },
