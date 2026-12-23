@@ -85,8 +85,6 @@ export const fr: SiteContent = {
       requirement: 'macOS 14+, Apple Silicon',
       actionLabel: 'Télécharger pour macOS',
       statusLabel: 'Préversion',
-      copyLinkLabel: 'Copier le lien pour Mac',
-      copyLinkCopied: 'Lien copié',
       afterDownload: {
         title: 'Installer et configurer umuo',
         fallback: 'Le téléchargement ne démarre pas ? [Télécharger depuis GitHub Releases]',

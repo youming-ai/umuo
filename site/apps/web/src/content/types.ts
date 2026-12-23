@@ -37,10 +37,6 @@ export interface PlatformCard {
   actionLabel: string
   /** 下载按钮里的状态标签，例如「预览版」 */
   statusLabel: string
-  /** 手机（触屏）上的次要操作：复制页面链接，方便在 Mac 上打开下载 */
-  copyLinkLabel: string
-  /** 复制链接后的就地确认提示 */
-  copyLinkCopied: string
   /** 点了下载之后就地出现的收尾：下载后接下来要做的几步 */
   afterDownload: {
     title: string

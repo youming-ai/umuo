@@ -819,11 +819,6 @@
     gap: 0.625rem 1rem;
   }
 
-  /* 桌面端只留下载主按钮；手机（触屏）上展示「复制链接，在 Mac 上打开」 */
-  .download-copy-link {
-    display: none;
-  }
-
   /* 卖点比系统要求高一档（正文色），仍是一行小字，不和按钮抢 */
   .download-offer {
     text-wrap: pretty;
@@ -1422,14 +1417,6 @@
     }
     .hero {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .download-copy-link {
-      display: inline-flex;
-      min-height: 44px;
-      padding: 0.5rem 1rem;
-      border-color: var(--rule-strong);
-      background: var(--paper-elevated);
-      color: var(--ink);
     }
     /* 手机上不预留：英文、日文的「接下来」两步更高，预留会让下载前的页面也要滚动；手指点完就抬起，没有被挪走的指针 */
     .download-ghost {

@@ -85,8 +85,6 @@ export const ja: SiteContent = {
       requirement: 'macOS 14 以降、Apple Silicon',
       actionLabel: 'macOS 版をダウンロード',
       statusLabel: 'プレビュー版',
-      copyLinkLabel: 'Mac 用にリンクをコピー',
-      copyLinkCopied: 'リンクをコピーしました',
       afterDownload: {
         title: 'umuo のインストールと設定',
         fallback: 'ダウンロードできない場合は [GitHub Releases へ]',

@@ -326,27 +326,9 @@ describe('手机端：文字、下载与演示排成一列', () => {
     expect(css).not.toContain(':has(.download-next)')
   })
 
-  it('触屏端展示「复制链接，在 Mac 上打开」次按钮并支持一键复制，桌面端隐藏', async () => {
-    expect(css).toMatch(/\.download-copy-link\s*\{\s*display: none;/)
-    expect(
-      touchBlocks.some((block) =>
-        /\.download-copy-link\s*\{[^}]*display: inline-flex;/.test(block),
-      ),
-    ).toBe(true)
+  it('下载区只有一个按钮，手机上也不放复制链接', () => {
     expect(host.querySelectorAll('#download .download-panel .btn-solid')).toHaveLength(1)
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText },
-    })
-    const copyBtn = host.querySelector<HTMLButtonElement>('.download-copy-link')
-    expect(copyBtn?.textContent).toBe('复制链接，在 Mac 上打开')
-    await act(async () => {
-      copyBtn?.click()
-      await Promise.resolve()
-    })
-    expect(writeText).toHaveBeenCalledWith(window.location.href)
-    expect(copyBtn?.textContent).toBe('已复制链接')
+    expect(host.querySelector('#download .download-panel button')).toBeNull()
   })
 
   it('触屏语言菜单按两列排列并使用站点语言链接', () => {

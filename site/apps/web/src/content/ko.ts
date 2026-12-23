@@ -81,8 +81,6 @@ export const ko: SiteContent = {
       requirement: 'macOS 14 이상, Apple Silicon',
       actionLabel: 'macOS용 다운로드',
       statusLabel: '프리뷰',
-      copyLinkLabel: 'Mac용 링크 복사',
-      copyLinkCopied: '링크를 복사했습니다',
       afterDownload: {
         title: 'umuo 설치 및 설정',
         fallback: '다운로드가 시작되지 않나요? [GitHub Releases에서 받기]',
