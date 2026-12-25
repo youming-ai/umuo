@@ -10,6 +10,7 @@ private final class FakeBackend: PanelBackend {
     var translated: [TranslateRequest] = []
     var cancelled = 0
     var hidden = 0
+    var autoHidden = 0
     var abandonedTriggers = 0
     var copied: [String] = []
     var copyFailure: String?
@@ -23,6 +24,7 @@ private final class FakeBackend: PanelBackend {
     func translate(_ request: TranslateRequest) { translated.append(request) }
     func cancelTranslation() { cancelled += 1 }
     func hidePanel() { hidden += 1 }
+    func autoHidePanel() { autoHidden += 1 }
     func abandonPendingTrigger() { abandonedTriggers += 1 }
     func copy(_ text: String) async -> String? {
         copied.append(text)
@@ -49,6 +51,7 @@ private final class SlowReplaceBackend: PanelBackend {
     func translate(_: TranslateRequest) {}
     func cancelTranslation() {}
     func hidePanel() {}
+    func autoHidePanel() {}
     func copy(_: String) async -> String? { nil }
     func speak(_: String) {}
     func stopSpeaking() {}
@@ -546,19 +549,19 @@ struct PanelSessionTests {
 
         #expect(session.apply(route: route(1), event: cancelled))
         #expect(session.state.status == .idle)
-        #expect(backend.hidden == 1, "取消回到空白状态后应自动收起，不留空卡片")
+        #expect(backend.autoHidden == 1, "取消回到空白状态后应自动收起，不留空卡片")
 
         // 已有更新的请求等待接棒时，旧请求的取消不应把浮窗藏掉
         session.apply(route: route(2), event: start(2, "Second"))
         session.pendingStart = 3
         #expect(session.apply(route: route(2), event: cancelled))
         #expect(session.state.status == .idle)
-        #expect(backend.hidden == 1, "还有更新的请求在等 Start，浮窗应继续显示")
+        #expect(backend.autoHidden == 1, "还有更新的请求在等 Start，浮窗应继续显示")
 
         // 连正在等的请求自己也被取消时再收起
         #expect(session.apply(route: route(3), event: cancelled))
         #expect(session.pendingStart == nil)
-        #expect(backend.hidden == 2)
+        #expect(backend.autoHidden == 2 && backend.hidden == 0)
     }
 
     @Test func 流式高度调整节流合并高频增量_终态与交互立即调整() {

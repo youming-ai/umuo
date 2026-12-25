@@ -145,11 +145,11 @@ final class PanelController: PanelBackend {
     /// 用户收起（Esc、✕）：还没取完的按键一并作废，取完后不再把浮窗弹出来。
     func hidePanel() {
         triggers.invalidate()
-        orderOut()
+        autoHidePanel()
     }
 
-    /// 只收窗口，不碰按键：切走或点到外面时自动收起走这里——之后按的新快捷键还要照常弹出浮窗。
-    private func orderOut() {
+    /// 只收窗口，不碰按键：切走、点到外面、旧请求取消后的自动收起走这里——新按的快捷键还要照常弹出浮窗。
+    func autoHidePanel() {
         cancelPendingFit()
         window.orderOut(nil)
         escape.release(.panel)
@@ -295,7 +295,7 @@ final class PanelController: PanelBackend {
             // 全局监听在主线程上回调
             MainActor.assumeIsolated {
                 guard let self, self.autoHideAllowed else { return }
-                self.orderOut()
+                self.autoHidePanel()
             }
         }
     }
@@ -329,7 +329,7 @@ final class PanelController: PanelBackend {
                 // 取 pid 的这一会儿里浮窗可能已经换了参照、被钉住或开始框选：以最新的为准
                 guard self.autoHideAllowed, anchor == self.anchor else { continue }
                 if shouldAutoHide(pinned: self.session.pinned, anchor: anchor, current: current, own: Self.ownToken) {
-                    self.orderOut()
+                    self.autoHidePanel()
                 }
             }
         }
