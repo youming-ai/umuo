@@ -12,7 +12,10 @@ protocol PanelBackend: AnyObject {
     func cancelTranslation()
     /// 按当前钉住与请求状态同步全局 Esc 热键（钉住且空闲时释放全局 Esc，免得吞掉别的应用的按键）。
     func syncEscape()
+    /// 用户收起（Esc、✕）：还在取词的按键一并作废。
     func hidePanel()
+    /// 自动收起：只收窗口，不作废按键。
+    func autoHidePanel()
     /// 作废还在取词的按键：取完后不再弹出浮窗、不再开始翻译。
     func abandonPendingTrigger()
     /// 复制到剪贴板。失败返回给用户看的话。
@@ -124,9 +127,10 @@ final class PanelSession {
         guard model.apply(action) else { return false }
         if let pending = pendingStart, state.requestId >= pending { pendingStart = nil }
         if case let .start(start) = action { started(start) }
-        // 流式翻译被取消并重置回 idle（且没有等待新请求接棒）时自动收起浮窗，避免在屏幕上留一张空白卡片
+        // 流式翻译被取消并重置回 idle（且没有等待新请求接棒）时自动收起浮窗，避免在屏幕上留一张空白卡片。
+        // 取消它的可能正是新按键，此时还在取词：不能用 `hidePanel`，那会把新按键一起作废。
         if case .cancelled = action, state.status == .idle, !awaitingStart {
-            backend?.hidePanel()
+            backend?.autoHidePanel()
         }
         backend?.syncEscape()
         return true

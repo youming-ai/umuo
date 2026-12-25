@@ -70,6 +70,41 @@ struct OcrTriggerTests {
     }
 }
 
+@MainActor
+@Suite("浮窗按键作废")
+struct PanelTriggerInvalidationTests {
+    private static let route = Route(surface: "panel", requestId: 1)
+    private static let cancelled = TranslateEvent.error(
+        message: "请求已取消", details: .init(kind: "cancelled", params: [:]),
+        actions: [], needsPermission: false, permission: nil, source: nil)
+
+    /// `PanelController` 不持有 `AppModel`，由测试实例持有。
+    private let app = AppModel(arguments: [], bundleIdentifier: nil)
+
+    private func streamingPanel() -> PanelController {
+        let panel = PanelController(app: app)
+        panel.session.apply(route: Self.route, event: .start(
+            text: "旧请求", provider: "OpenAI", model: "gpt-4o-mini", targetLang: "中文", wordMode: false, mode: "selection"))
+        #expect(panel.session.state.status == .streaming)
+        return panel
+    }
+
+    @Test func 旧请求取消后自动收起_不作废正在取词的新按键() {
+        let panel = streamingPanel()
+        let newer = panel.triggers.begin()
+        #expect(panel.session.apply(route: Self.route, event: Self.cancelled))
+        #expect(panel.session.state.status == .idle)
+        #expect(panel.triggers.isCurrent(newer), "取词完成后还要照常弹出浮窗")
+    }
+
+    @Test func 用户收起_作废正在取词的按键() {
+        let panel = streamingPanel()
+        let pending = panel.triggers.begin()
+        panel.session.close()
+        #expect(!panel.triggers.isCurrent(pending))
+    }
+}
+
 @Suite("浮窗规则")
 struct PanelRulesTests {
     private let screen = CGRect(x: 0, y: 0, width: 1440, height: 900)
