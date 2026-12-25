@@ -1285,3 +1285,50 @@ struct SystemVoiceRecorderTests {
         #expect(reducedA[VoiceLevel.capacity / 2].rect.height > reducedA[0].rect.height)
     }
 }
+
+@Suite("语音输入：许可证门控")
+@MainActor
+struct VoiceLicenseTests {
+    private let block = LicenseBlock(message: "到期", purchase: {}, enterKey: {})
+
+    @Test func 到期时按下不开麦_浮层说明原因_松开后不收走_Esc收起() async {
+        let rig = Rig()
+        rig.controller.licenseBlock = { block }
+        rig.controller.press()
+        rig.controller.release()
+        await settle()
+        #expect(rig.recorder.recording == nil)
+        #expect(rig.phase == .idle)
+        #expect(rig.controller.overlay.licenseBlock?.message == "到期")
+        #expect(rig.presenter.visible)
+        rig.controller.cancel()
+        #expect(rig.controller.overlay.licenseBlock == nil)
+        #expect(!rig.presenter.visible)
+    }
+
+    @Test func 录音途中到期_这一句照常完成() async {
+        let rig = Rig()
+        rig.controller.press()
+        await until { rig.phase == .recording }
+        rig.controller.licenseBlock = { block }
+        rig.controller.press()
+        #expect(rig.controller.overlay.licenseBlock == nil)
+        rig.controller.release()
+        await until { !rig.busy }
+        #expect(rig.phase == .done(text: "今天下午三点开会", transcript: "今天下午三点开会", truncated: false))
+    }
+
+    @Test func 到期时浮层里的重试被拦下_已有结果留着() async {
+        let rig = Rig()
+        let post = FakePostProcessor()
+        post.result = .failure(VoiceFault(kind: .postProcess, detail: "x"))
+        rig.controller.postProcessor = post
+        await rig.speak()
+        let before = rig.phase
+        rig.controller.licenseBlock = { block }
+        rig.controller.retry()
+        #expect(post.calls.count == 1)
+        #expect(rig.phase == before)
+        #expect(rig.controller.overlay.licenseBlock != nil)
+    }
+}

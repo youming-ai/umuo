@@ -337,6 +337,32 @@ final class PanelController: PanelBackend {
 
     // MARK: - 翻译与提示
 
+    /// 浮窗没开时把它弹到鼠标旁，好说明为什么被拦下。测试换成空实现，不开窗口。
+    lazy var showBlocked: @MainActor () -> Void = { [unowned self] in
+        guard !window.isVisible else { return }
+        // 浮窗收着、里面是上一次的结果：不和这次的说明混在一起
+        if !session.inFlight { session.apply(.reset(requestId: nil)) }
+        showNearCursor()
+    }
+
+    /// 许可证门控：被拦下时在浮窗里说明原因并返回 true。已经在流的翻译、正在看的译文都不动。
+    func blockedByLicense() -> Bool {
+        let block = app.licenseBlock()
+        if block != nil {
+            refreshAppearance()
+            showBlocked()
+        }
+        session.licenseBlock = block
+        return block != nil
+    }
+
+    /// 激活后收起到期说明；浮窗里没有别的内容就一起收起。
+    func licenseRestored() {
+        guard session.licenseBlock != nil else { return }
+        session.licenseBlock = nil
+        if session.state.status == .idle { hidePanel() }
+    }
+
     /// 开始一次浮窗的翻译。`Engine.translateWithTicket` 是同步方法（核对凭据、交给运行时），在后台调；
     /// 事件按顺序进这次请求自己的 `AsyncStream`，在 MainActor 上逐个交给 session（它按 requestId 丢旧事件）。
     ///
@@ -417,6 +443,7 @@ final class PanelController: PanelBackend {
     // MARK: - PanelBackend
 
     func translate(_ request: TranslateRequest) {
+        guard !blockedByLicense() else { return }
         triggers.invalidate()
         startTranslation(request)
     }

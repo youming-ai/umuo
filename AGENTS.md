@@ -1,6 +1,6 @@
 # umuo 项目指引
 
-umuo 是 Apple Silicon、macOS 14+ 的菜单栏应用：文字翻译、OCR 截图翻译、语音输入。客户端免费、GPL-3.0 开源、纯 BYOK；账号、收费、官方额度和 AI 网关已不在产品范围内。
+umuo 是 Apple Silicon、macOS 14+ 的菜单栏应用：文字翻译、OCR 截图翻译、语音输入。GPL-3.0 开源、纯 BYOK；正式包 7 天免费试用，之后 US$9 一次买断激活（Waffo + 官网 Worker，最多 3 台 Mac），收费版发布前已用过的 Mac 永久免费，自行编译的不限制，见 [PRD §5.12](docs/PRD.md)。账号、订阅、官方额度和 AI 网关不在产品范围内。客户端收费版要等 Waffo 恢复收款后才合入 `main`（合并即发版）。
 
 ## 按改动查阅
 

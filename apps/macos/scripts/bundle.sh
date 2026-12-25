@@ -207,6 +207,8 @@ if [ "$quick" = 0 ]; then
   plutil -insert SUPublicEDKey -string "$SPARKLE_PUBLIC_ED_KEY" "$app/Contents/Info.plist"
   plutil -insert SUAutomaticallyUpdate -bool NO "$app/Contents/Info.plist"
   plutil -insert SUEnableSystemProfiling -bool NO "$app/Contents/Info.plist"
+  # 只有正式包要许可证：开发构建与 --quick 打出的包（自行编译）不限制使用（License/LicenseManager.swift）
+  plutil -insert UmuoLicenseRequired -bool YES "$app/Contents/Info.plist"
 fi
 # 麦克风用途说明（系统授权框上显示）：各界面语言都取自文案表的 voice.micUsage，不在 Info.plist 与 .strings 里各抄一份。
 # Info.plist 里放源语言（简体中文），其余语言按 CFBundleLocalizations 放进 <语言>.lproj/InfoPlist.strings（plist 格式）。
@@ -296,6 +298,7 @@ codesign -dv "$app" 2>&1 | grep -q 'flags=.*runtime' || fail "没开 hardened ru
 if [ "$quick" = 0 ]; then
   check SUFeedURL "$(plist_get SUFeedURL)" 'https://github.com/youming-ai/umuo/releases/latest/download/appcast.xml'
   check SUPublicEDKey "$(plist_get SUPublicEDKey)" "$SPARKLE_PUBLIC_ED_KEY"
+  check UmuoLicenseRequired "$(plist_get UmuoLicenseRequired)" true
   # 主程序与两个框架（含 Sparkle 的辅助程序）都只有 arm64
   check "主程序架构" "$(lipo -archs "$app/Contents/MacOS/$exe_name")" arm64
   for bin in "$framework/Sparkle" "$framework/Versions/B/Autoupdate" "$app/Contents/Frameworks/CTranscribe.framework/CTranscribe"; do

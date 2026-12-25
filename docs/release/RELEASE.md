@@ -53,6 +53,7 @@ git push origin --delete v0.2.N              # 只剩 tag、没有 Release 时
 - 正式组装需要 `SPARKLE_PUBLIC_ED_KEY`（写进包内 `SUPublicEDKey`）；编一次 arm64 release（独立 scratch 目录 `.build/bundle-arm64`），
   以 macOS 14 为部署目标，嵌入 Sparkle.framework 与 CTranscribe.framework（两者是上游的通用框架，组装时去掉 x86_64 切片后重签），
   按 Sparkle 官方顺序由内向外重签；未设 `APPLE_SIGNING_IDENTITY` 时用固定自签名证书（本机自测），缺证书或私钥就失败，不降级到 ad-hoc。
+- 正式组装在 Info.plist 写 `UmuoLicenseRequired`，包才要求许可证（PRD §5.12）；`--quick` 不写，不限制使用。
 - 组装后自检：codesign、Info.plist 关键值、主程序为 arm64、框架含 arm64 切片、资源包与许可文件位置，再从 `.app` 里跑 `--selftest`。
 - `--quick` 复用 `verify.sh` 刚编好的 debug 产物，只做 ad-hoc、不公证、不打 `.dmg`，是 `bun run verify` 里的打包冒烟。
 

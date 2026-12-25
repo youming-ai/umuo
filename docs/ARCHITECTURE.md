@@ -14,6 +14,7 @@ apps/macos/Sources/Umuo/          SwiftUI 界面 + AppKit 窗口 + Apple 系统 
   Voice/                         录音、模型下载、本机转写（transcribe.cpp）、语音浮层、后处理与交付
   History/ Settings/             历史与设置
   Onboarding/ Quick/             首次引导与菜单栏快捷面板
+  License/                       试用、许可证激活与门控
   Theme/                         外观选择（ThemeChoice）与浮窗材质（floatingSurface），不是设计令牌
   Models/ SelfTest/              文案表、语言等共用模型；--selftest 自检
              │ UniFFI 生成的 Swift 绑定
@@ -332,7 +333,11 @@ Bundle ID 保持 `app.umuo.desktop`；配置目录、历史库、Keychain 服务
 
 ## 6. 发布与已知边界
 
-免费、GPL-3.0 开源、纯 BYOK，没有许可证或收费路径。客户端只发 Apple Silicon（arm64）、macOS 14+ 的包：
+GPL-3.0 开源、纯 BYOK，正式包 7 天试用后需要许可证（PRD §5.12）。许可证全部在 Swift 侧（`License/`），Rust 内核不知道它：
+`LicenseManager.bootstrap()` 在 `AppModel.start()` 里、打开内核之前同步跑，因为内核一打开就会建 `history.db`，之后分不清新老用户；
+`AppModel.licenseBlock()` 是唯一的门控判断，浮窗（`PanelController.blockedByLicense`）、撰写窗（`ComposeSession.send`）与语音（`VoiceController.press` / `retry`）在开始新的一次之前问它，已在途的不问；
+是否强制看 Info.plist 的 `UmuoLicenseRequired`，只有正式组装写入。许可证条目存 Keychain service `app.umuo.desktop.activation`，与供应商 Key 分开。
+客户端只发 Apple Silicon（arm64）、macOS 14+ 的包：
 客户端改动合入 main 由 `release.yml` 发布到 GitHub Releases，应用内更新用 Sparkle（appcast 随 Release 发布），
 正式包用 Developer ID 签名并经 Apple 公证、保留库校验（PR 门禁与 `--quick` 冒烟为 ad-hoc，本机自测可用自签名证书）；从自签名版升级到首个 Developer ID 版可能要重新授权 Keychain。真实 N → N+1 更新与 Homebrew Cask 待做，详见 [发布手册](release/RELEASE.md)。
 真机权限、焦点、语音交付与原生 release 性能仍需按 [真机走查](release/NATIVE-WALKTHROUGH.md) 验收；旧 Tauri 性能数字只是历史基线。

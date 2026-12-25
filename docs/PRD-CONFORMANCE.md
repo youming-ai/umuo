@@ -62,13 +62,15 @@
 
 ## 开源与官网
 
-2026-11-02 起完全免费、MIT 开源：取消买断与订阅，删除 10-30 实现的客户端许可证/试用门控、Worker Waffo 收费与官网购买/激活。
+2026-11-02 起不收费、MIT 开源：取消买断与订阅，删除 10-30 实现的客户端许可证/试用门控、Worker Waffo 收费与官网购买/激活。
+2026-12-23 起改为 7 天试用后买断激活（见 C8）；C6、C7 记的是 2026-11-02 当时的状态，收费部分已被 C8 取代。
 
 | 编号 | PRD | 要求 | 状态 | 实现证据与剩余验收 |
 | --- | --- | --- | --- | --- |
 | C5 | §5.12、§10 | MIT 许可与开源 | ✅ | 整个仓库（含 `site/`）为标准 MIT 文本（GitHub 可识别），名称与图标说明移至 README；历史压成里程碑并脱敏，2026-11-02 以干净历史重建并公开 github.com/youming-ai/umuo；官网 `SOURCE_PUBLIC` 打开。2026-11-12 完成第三方许可核查（基于 crate 声明的 SPDX 元数据与发布包内许可文件）：`THIRD_PARTY_NOTICES` 按类别登记编进二进制的 111 个 Rust crate（绑定生成工具拆到 `crates/umuo-bindgen`，不再进正式包的依赖图）（含 uniffi 的 MPL-2.0 与 bundled SQLite）、Sparkle 2.10.0 与 transcribe.cpp；`scripts/third-party-licenses.ts` 按 `Cargo.lock` 生成全部 crate 的许可原文，`bundle.sh` 随包写入 `Contents/Resources/Licenses/`（`rust-crates.txt`、`Sparkle/LICENSE`、`transcribe.cpp/`）并在冒烟里断言 |
 | C6 | §5.12 | 客户端与服务端无收费路径 | ✅ | 客户端删除 `License/`（7 个文件）与 `LicenseTests`、`ActionRouter.gate`、设置许可证页、引导试用说明、46 个文案 key 与 `umuo://` URL scheme；Worker 删除 checkout/webhook/`/api/license/*`、`billing.ts`、`waffo-setup.ts`、`@waffo/pancake-ts` 与 `LICENSES` KV 绑定。2026-12-03 核对 Cloudflare：`umuo-licenses` KV 已不存在，Worker `umuo` 无 secret；Waffo 后台商品已由维护者手动清理 |
 | C7 | §11 | 五语言官网免费开源文案；官网只有首页，不再提供条款与隐私页 | ✅ | 删除 `/activate`、购买按钮、`/pricing`、`/terms` 与 `/privacy`（旧地址返回 404）；页脚只留版权与语言切换；`SOURCE_PUBLIC` 已为 true，页眉显示 GitHub 源码链接；内容测试禁止收费时代表述。触屏语言菜单使用两列布局，选项高 44 px。390×844 和 320×568 触屏模拟核验菜单尺寸、浅深色、原地切换与 cookie 持久化，1280×720 桌面核验单列菜单。语音演示展示快捷键与首次下载提示；官网验证通过 101 项 Vitest 和预渲染构建 |
+| C8 | §5.12、§9.6、§11 | 7 天试用与买断激活（2026-12-23）：到期停用翻译、截图翻译与语音；老用户永久免费；设置「许可证」页激活、解绑、复制密钥；24 小时验证、14 天离线宽限 | 🟡 | 客户端：`License/`（`LicenseManager`、`LicensePolicy`、`LicenseClient`、`LicenseGate`、`LicensePage`），门控接在 `PanelController.blockedByLicense`、`ComposeSession.send`、`VoiceController.press` / `retry`；`bundle.sh` 正式组装写入并自检 `UmuoLicenseRequired`；九语言 `license.*`、`prefs.license.*`。`LicenseTests` 覆盖老用户判定各情形、每条入口的拦截、在途任务完成、激活与解绑、验证与宽限，`ComposeTests`、`VoiceTests` 覆盖撰写窗与语音；`bun run verify:macos` 通过（2026-12-23）。待验证：正式包真机上从旧版更新、全新安装、到期与钥匙串锁定；与上线后的 Worker 联调；Waffo 恢复收款后走通购买 → 激活 → 解绑。客户端在那之前不发布 |
 
 ## 更新与发布
 

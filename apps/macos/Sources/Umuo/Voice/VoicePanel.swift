@@ -93,6 +93,7 @@ final class VoicePanelController: VoiceOverlayPresenting {
                         _ = self.model.models.state
                         _ = self.model.preparingEngine
                         _ = self.model.copyError
+                        _ = self.model.licenseBlock?.message
                         _ = self.model.layoutRevision
                     } onChange: {
                         continuation.resume()
@@ -205,6 +206,7 @@ struct VoiceOverlayView: View {
             header
             VStack(alignment: .leading, spacing: 12) {
                 content
+                if let block = model.licenseBlock { LicenseBlockView(block: block, t: t) }
                 if let copyError = model.copyError {
                     NoticeLine(text: copyError, systemImage: "exclamationmark.triangle.fill")
                 }
@@ -470,7 +472,8 @@ struct VoiceOverlayView: View {
 
     private var title: String {
         switch model.phase {
-        case .idle, .cancelled: ""
+        // 空闲时只有被门控拦下才显示浮层，原因由 `LicenseBlockView` 说明与播报
+        case .idle, .cancelled: model.licenseBlock == nil ? "" : t("license.blocked.title")
         case .needsModel:
             if case .downloading = modelState { t("voice.model.downloading") } else { t("voice.model.title") }
         case .starting, .recording: t("voice.recording")

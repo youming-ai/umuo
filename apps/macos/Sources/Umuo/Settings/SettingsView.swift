@@ -28,6 +28,7 @@ struct SettingsPane: View {
                     case .engine: EnginePage(model: model)
                     case .permissions: PermissionsPage(model: model)
                     case .advanced: AdvancedPage(model: model)
+                    case .license: LicensePage(model: model, license: model.license)
                     case .about: AboutPage(model: model, updater: updater)
                     }
                 }

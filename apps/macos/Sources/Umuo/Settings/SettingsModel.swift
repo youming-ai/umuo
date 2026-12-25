@@ -62,10 +62,16 @@ final class SettingsModel {
     @ObservationIgnored private var shownModelSource: ModelListSource?
     private var legacyProvider: ProviderDetail?
 
-    init(backend: SettingsBackend,
+    /// 许可证页的模型（应用级，设置窗关掉也在）。
+    let license: LicenseManager
+    /// 下次载入时直接落在这一页（被门控拦下后点「输入密钥」），用过即清。
+    @ObservationIgnored var preferredTab: SettingsTab?
+
+    init(backend: SettingsBackend, license: LicenseManager = .live(enforced: false),
          checkMicrophonePermission: @escaping @MainActor () -> Bool = { MicrophoneAccess.status == .authorized })
     {
         self.backend = backend
+        self.license = license
         self.checkMicrophonePermission = checkMicrophonePermission
     }
 
@@ -112,10 +118,12 @@ final class SettingsModel {
         permissions = perms
         microphonePermission = checkMicrophonePermission()
         settingInitialTab = true
-        tab = SettingsTabs.initial(SettingsAttentionInput(
+        license.refresh()
+        tab = preferredTab ?? SettingsTabs.initial(SettingsAttentionInput(
             keyConfigured: keyStatusError == nil ? keyConfigured : false,
             permissionMissing: perms.missing
         ))
+        preferredTab = nil
         settingInitialTab = false
 
         // 下面这些都是参考信息：读不到不该拖垮设置窗。
@@ -160,6 +168,7 @@ final class SettingsModel {
     func windowClosed() {
         hotkeys.stop()
         engine.apiKey = ""
+        license.windowClosed()
     }
 
     private func resetDrafts() {

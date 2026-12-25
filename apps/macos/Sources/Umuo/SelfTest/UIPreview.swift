@@ -7,7 +7,7 @@ import UmuoCore
 ///
 /// 支持的命令行参数：
 /// - `--preview-window=panel|compose|voice|onboarding|history|settings|translation-settings|<tab>|settings-<tab>`
-/// - `--preview-tab=general|translate|engine|permissions|advanced|about`
+/// - `--preview-tab=general|translate|engine|permissions|advanced|license|about`
 /// - `--preview-step=welcome|languages|model|permissions|practice`（首次引导步骤）
 /// - `--preview-locale=<locale>`、`--preview-dark`、`--preview-ocr`、`--preview-extras`、`--preview-voice=...`
 @MainActor

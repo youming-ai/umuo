@@ -134,6 +134,10 @@ struct ComposeView: View {
                 NoticeLine(text: notice, systemImage: nil)
                     .textSelection(.enabled)
             }
+            if let block = session.licenseBlock {
+                LicenseBlockView(block: block, t: t)
+                PanelButton(t("compose.retry"), bordered: true) { session.retry() }
+            }
             HStack(spacing: 8) {
                 TranslationSectionTitle(title: state.targetLang.isEmpty ? t("panel.translation") : Languages.label(state.targetLang))
                 Spacer(minLength: 0)

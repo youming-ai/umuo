@@ -101,4 +101,6 @@ final class EngineOnboardingBackend: OnboardingBackend {
     }
 
     func close() { onClose() }
+
+    var isTrial: Bool { if case .trial = app.license.state { true } else { false } }
 }

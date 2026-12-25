@@ -881,3 +881,22 @@ struct SettingsPaneLocalizationTests {
         }
     }
 }
+
+@Suite("设置窗：许可证页")
+@MainActor
+struct LicensePageTests {
+    @Test func 从别处点输入密钥_载入后落在许可证页且只用一次() async {
+        let model = SettingsModel(backend: FakeBackend(base))
+        model.preferredTab = .license
+        await model.load()
+        #expect(model.tab == .license)
+        #expect(model.preferredTab == nil)
+    }
+
+    @Test func 关窗后清掉没用上的密钥草稿() async {
+        let model = await loaded(FakeBackend(base))
+        model.license.keyDraft = "UMUO"
+        model.windowClosed()
+        #expect(model.license.keyDraft.isEmpty)
+    }
+}
