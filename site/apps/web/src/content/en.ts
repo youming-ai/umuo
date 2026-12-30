@@ -84,7 +84,6 @@ export const en: SiteContent = {
       offer: '7-day free trial, US$9 once. [Open source], your API key or local model',
       requirement: 'macOS 14+, Apple Silicon',
       actionLabel: 'Download for macOS',
-      statusLabel: 'Preview',
       afterDownload: {
         title: 'Install and set up umuo',
         fallback: 'Download didn’t start? [Get umuo from GitHub Releases]',

@@ -35,8 +35,6 @@ export interface PlatformCard {
   /** 系统要求，显示在下载区并在点击下载后保持可见 */
   requirement: string
   actionLabel: string
-  /** 下载按钮里的状态标签，例如「预览版」 */
-  statusLabel: string
   /** 点了下载之后就地出现的收尾：下载后接下来要做的几步 */
   afterDownload: {
     title: string

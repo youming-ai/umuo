@@ -85,7 +85,6 @@ export const es: SiteContent = {
         'Prueba gratis de 7 días y luego US$9 una sola vez. De [código abierto], con tu clave de API o un modelo local',
       requirement: 'macOS 14+, Apple Silicon',
       actionLabel: 'Descargar para macOS',
-      statusLabel: 'Versión preliminar',
       afterDownload: {
         title: 'Instala y configura umuo',
         fallback: '¿No empieza la descarga? [Descarga umuo desde GitHub Releases]',

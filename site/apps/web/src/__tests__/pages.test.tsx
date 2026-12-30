@@ -285,10 +285,10 @@ describe('首页一屏', () => {
     expect(describedBy && document.getElementById(describedBy)?.textContent).toContain('macOS 14')
   })
 
-  it('下载按钮指向 Worker 给出的最新安装包，带预览版标签，不再提示放行未公证的包', () => {
+  it('下载按钮指向 Worker 给出的最新安装包，不带预览版标签，不再提示放行未公证的包', () => {
     const download = host.querySelector<HTMLAnchorElement>('#download a.btn-solid')
     expect(download?.getAttribute('href')).toBe('/download/macos')
-    expect(download?.textContent).toContain('预览版')
+    expect(download?.textContent).toBe('下载 macOS 版')
     expect(host.querySelector('#download')?.textContent).not.toContain('仍要打开')
     expect(host.querySelector('form')).toBeNull()
     // 卖点里「开源」链到仓库；下载后的退路链到最新 Release
@@ -358,11 +358,9 @@ describe('性能、语义令牌与边界条件', () => {
     expect(css).toMatch(/@media \(max-width: 859px\)[\s\S]*?\.download-ghost\s*\{\s*display: none;/)
   })
 
-  it('状态标签、演示面板与浮窗使用主题语义令牌而非硬编码 rgb', () => {
-    expect(css).toContain('--status-tag-border:')
+  it('演示面板与浮窗使用主题语义令牌而非硬编码 rgb', () => {
     expect(css).toContain('--shadow-panel:')
     expect(css).toContain('--shadow-popover:')
-    expect(css).toContain('border: 1px solid var(--status-tag-border);')
     expect(css).toContain('box-shadow: var(--shadow-panel);')
     expect(css).toContain('box-shadow: var(--shadow-popover);')
   })

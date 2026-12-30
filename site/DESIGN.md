@@ -58,15 +58,9 @@ typography:
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: 1.5
-  tag:
-    fontFamily: "Open Sans, -apple-system, PingFang SC, sans-serif"
-    fontSize: "0.6875rem"
-    fontWeight: 500
-    lineHeight: 1.4
 rounded:
   wave: "2px"
   selection: "3px"
-  tag: "4px"
   keycap: "5px"
   control: "6px"
   button: "0.75rem"
@@ -96,10 +90,6 @@ components:
     typography: "{typography.keycap}"
     rounded: "{rounded.keycap}"
     height: "32px"
-  tag:
-    textColor: "{colors.otter-coffee-deep}"
-    rounded: "{rounded.tag}"
-    padding: "1px 6px"
   demo-panel:
     backgroundColor: "{colors.paper-white}"
     rounded: "{rounded.demo}"
@@ -139,7 +129,7 @@ components:
 
 ### Primary
 - **水獭咖啡 Otter Coffee** (`otter-coffee`)：皮毛色。用于装饰性线条，例如演示面板顶部的书脊线、键帽底边、焦点框、截图模式的虚线框。
-- **耳朵深咖 Otter Coffee Deep** (`otter-coffee-deep`)：唯一的「行动色」。实心下载按钮的底色、演示键帽的字与底边、「预览版」标签的字。在纸面上对比约 6:1，可以直接承载文字。
+- **耳朵深咖 Otter Coffee Deep** (`otter-coffee-deep`)：唯一的「行动色」。实心下载按钮的底色、演示键帽的字与底边。在纸面上对比约 6:1，可以直接承载文字。
 - **抬起深咖 Otter Coffee Lift** (`otter-coffee-lift`)：实心按钮悬停时的底色，比常态略亮，像按钮被抬起。
 - **厚边深咖 Otter Coffee Edge** (`otter-coffee-edge`)：实心按钮底部 3px 厚边，比底色深一档，表现按钮的厚度。
 
@@ -182,7 +172,6 @@ components:
 - **Translation**（400，1.1875rem）：演示译文，比原文（1rem）大一号。
 - **Label / Control**（500，0.875rem）：页眉链接、按钮、键帽。
 - **Note**（400，0.8125rem）：演示选项卡、下载卖点、供应商列表；系统要求 0.75rem。
-- **Tag**（500，0.6875rem）：状态标签。
 - 字号不按视口高度缩放，手机与桌面用同一档；语言菜单固定 1rem。
 
 ### Named Rules
@@ -280,15 +269,12 @@ components:
 ### Download Panel
 演示选项卡上的四枚黏土图标（`public/modes/<模式 id>.webp`，256×256 透明底）是用户给的定稿：奶油、蜜桃、焦糖与浅咖，不用蓝色。只用在这四个选项卡上，装饰性（`alt=""`）；桌面 32px、手机 24px（用户嫌大，别再放大），当前一项原大，其余缩到 85%，只动 `transform`。桌面图标在文字上方，面板很窄时排在文字左边，把高度让给演示。
 
-首页的下载区（`DownloadPanel`），桌面与手机同一套 DOM：实心下载按钮（带「预览版」状态标签）（手机上也只有这一个按钮）、一行卖点（7 天试用、US$9 买断、开源、自己的 API Key 或本地模型）、系统要求。卖点里「开源」一词是文中链接（`inline-link`：沿用段落字色，咖啡色细下划线），指向源码仓库。首页不放购买按钮（购买只在定价页，入口在页眉）；付完款跳回 `?claim=` 时，下载区下面就地显示领取状态（`LicenseLine`），拿到密钥后是等宽密钥 + 复制按钮（`btn-ghost`）+ 一句去设置粘贴。不做弹窗、不加页面。
+首页的下载区（`DownloadPanel`），桌面与手机同一套 DOM：实心下载按钮（手机上也只有这一个按钮）、一行卖点（7 天试用、US$9 买断、开源、自己的 API Key 或本地模型）、系统要求。卖点里「开源」一词是文中链接（`inline-link`：沿用段落字色，咖啡色细下划线），指向源码仓库。首页不放购买按钮（购买只在定价页，入口在页眉）；付完款跳回 `?claim=` 时，下载区下面就地显示领取状态（`LicenseLine`），拿到密钥后是等宽密钥 + 复制按钮（`btn-ghost`）+ 一句去设置粘贴。不做弹窗、不加页面。
 点下载后，卖点在持久挂载的 `aria-live="polite"` 容器中就地换成「接下来」两步（拖进应用程序、选供应商填 Key）与退路链接（GitHub Releases），系统要求行继续保持可见（按钮的 `aria-describedby` 始终有效）。两种状态叠在同一格，另一种以隐形影子占高度（`download-ghost`，`aria-hidden` + `inert`），桌面上点下载时演示不跳；单栏与触屏端隐藏影子。两处文中链接与页眉 GitHub 图标一样只在 `SOURCE_PUBLIC` 时出现，关闭时退成纯文字。
 窄窗口里日文、英文的下载按钮放不下一行时允许折行，不被容器裁掉。
 
 ### Keycap
 像真键盘：白页底、2px 咖啡底边、5px 圆角，32px 见方，用系统字体写 ⌃ ⌥ ⌘。首页只用在演示的中缝上，把原文页和译文页连起来；用 `--accent` 边框、`--accent-strong` 文字和底边，在三种主题下均满足高对比度。
-
-### Tag
-淡咖底、混了咖啡色的细边框、深咖字、4px 方角，11px 字。用来标「预览版」这类状态。不做胶囊，也不放在标题上方当眉题。
 
 ### Demo Panel（招牌组件）
 首屏右栏的对照演示：白页内页、顶部 3px 咖啡书脊条（`::before`，绝对定位）、12px 圆角、纸上卡纸阴影。定价页的 `.price-spread` 用同一个外壳。
