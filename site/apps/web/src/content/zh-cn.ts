@@ -82,7 +82,6 @@ export const zhCn: SiteContent = {
       offer: '7 天免费试用，US$9 买断，[开源]，自带 API Key 或本地模型',
       requirement: 'macOS 14+，Apple Silicon',
       actionLabel: '下载 macOS 版',
-      statusLabel: '预览版',
       afterDownload: {
         title: '接下来：安装并设置 umuo',
         fallback: '下载没开始？[前往 GitHub Releases]',

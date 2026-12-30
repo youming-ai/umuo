@@ -77,9 +77,6 @@
     --button-fill-hover: #8c5d3f;
     --button-edge: #553620;
     --button-text: #ffffff;
-    /* 按钮里「预览版」标签的底与边：浅色主题压深一档（白色半透明叠在深咖上只有 4.4:1），深色与高对比沿用各自语义令牌 */
-    --status-tag-fill: rgb(85 54 32 / 0.5);
-    --status-tag-border: rgb(255 255 255 / 0.28);
     --shadow-panel: 0 1px 0 var(--rule), 0 26px 52px -32px rgb(42 31 26 / 0.28);
     --shadow-popover:
       0 14px 30px -18px rgb(126 82 54 / 0.22), 0 8px 20px -14px rgb(42 31 26 / 0.25);
@@ -121,8 +118,6 @@
     --button-fill-hover: #d39e77;
     --button-edge: #8a5b3d;
     --button-text: #1c140f;
-    --status-tag-fill: rgb(255 255 255 / 0.18);
-    --status-tag-border: rgb(28 20 15 / 0.22);
     --shadow-panel: 0 1px 0 var(--rule), 0 26px 52px -32px rgb(0 0 0 / 0.55);
     --shadow-popover: 0 14px 30px -18px rgb(0 0 0 / 0.45), 0 8px 20px -14px rgb(0 0 0 / 0.5);
   }
@@ -153,8 +148,6 @@
     --button-fill-hover: #ffd2ad;
     --button-edge: #c98a5a;
     --button-text: #000000;
-    --status-tag-fill: rgb(255 255 255 / 0.18);
-    --status-tag-border: var(--button-text);
     --shadow-panel: none;
     --shadow-popover: none;
   }
@@ -281,11 +274,11 @@
       border-bottom-width var(--dur-fast) var(--ease-out);
   }
 
-  .btn-solid:hover:not(:disabled, .is-pending) {
+  .btn-solid:hover:not(:disabled) {
     transform: translateY(var(--press-lift-hover));
   }
 
-  .btn-solid:active:not(:disabled, .is-pending) {
+  .btn-solid:active:not(:disabled) {
     transform: translateY(var(--press-lift-active));
     border-bottom-width: var(--press-depth-active);
   }
@@ -303,7 +296,7 @@
     color: var(--button-text);
   }
 
-  .btn-solid:hover:not(:disabled, .is-pending) {
+  .btn-solid:hover:not(:disabled) {
     background: var(--button-fill-hover);
     border-color: var(--button-fill-hover);
     border-bottom-color: var(--button-edge);
@@ -328,22 +321,6 @@
 
   .btn-ghost:active {
     transform: translateY(1px);
-  }
-
-  /* 安装包未发布：保持原样不变灰，靠里面的状态标签说明「还没发布」 */
-  .btn-solid.is-pending {
-    opacity: 1;
-    cursor: default;
-  }
-
-  .status-tag {
-    margin-inline-start: 0.25rem;
-    padding: 0.0625rem 0.375rem;
-    border-radius: 4px;
-    border: 1px solid var(--status-tag-border);
-    background: var(--status-tag-fill);
-    font-size: 0.6875rem;
-    font-weight: 500;
   }
 
   .keycap {
@@ -474,7 +451,7 @@
     transition: transform var(--dur-base) var(--ease-out);
   }
 
-  .btn-solid:hover:not(:disabled, .is-pending) svg {
+  .btn-solid:hover:not(:disabled) svg {
     transform: translateY(2px);
   }
 

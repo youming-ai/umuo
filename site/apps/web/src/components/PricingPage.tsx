@@ -28,7 +28,7 @@ export function PricingPage({ content, locale }: { content: SiteContent; locale:
         <section>
           <Plan plan={pricing.trial} />
           <div className="price-action">
-            <DownloadButton label={platform.actionLabel} status={platform.statusLabel} />
+            <DownloadButton label={platform.actionLabel} />
           </div>
         </section>
         <section>

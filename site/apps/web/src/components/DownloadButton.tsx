@@ -5,17 +5,14 @@ import { enterIndex } from '../lib/motion'
 import { DownloadIcon } from './icons'
 
 /**
- * 下载按钮，里面带一枚状态标签（如「预览版」）。安装包地址未配置时不放假链接：
- * 按钮保持实心但不可点，读起来是「还没发布」而不是「坏了」。
+ * 下载按钮。安装包地址未配置时不放假链接，按钮停用。
  */
 export function DownloadButton({
   label,
-  status,
   describedBy,
   onDownload,
 }: {
   label: string
-  status: string
   describedBy?: string
   onDownload?: () => void
 }) {
@@ -25,27 +22,18 @@ export function DownloadButton({
       <a
         href={MACOS_DOWNLOAD_URL}
         className="btn-solid"
-        aria-label={`${label} ${status}`}
         aria-describedby={describedBy}
         onClick={onDownload}
       >
         <DownloadIcon className="h-4 w-4" />
         {label}
-        <span className="status-tag">{status}</span>
       </a>
     )
   }
   return (
-    <button
-      type="button"
-      disabled
-      aria-label={`${label} ${status}`}
-      aria-describedby={describedBy}
-      className="btn-solid is-pending"
-    >
+    <button type="button" disabled aria-describedby={describedBy} className="btn-solid">
       <DownloadIcon className="h-4 w-4" />
       {label}
-      <span className="status-tag">{status}</span>
     </button>
   )
 }
@@ -120,7 +108,6 @@ export function DownloadPanel({ platform }: { platform: PlatformCard }) {
       <div className="download-actions">
         <DownloadButton
           label={platform.actionLabel}
-          status={platform.statusLabel}
           describedBy={noteId}
           onDownload={() => setStarted(true)}
         />

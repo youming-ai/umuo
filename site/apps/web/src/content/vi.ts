@@ -85,7 +85,6 @@ export const vi: SiteContent = {
         'Dùng thử miễn phí 7 ngày, US$9 trả một lần. [Mã nguồn mở], dùng khóa API của bạn hoặc mô hình cục bộ',
       requirement: 'macOS 14 trở lên, Apple Silicon',
       actionLabel: 'Tải về cho macOS',
-      statusLabel: 'Bản xem trước',
       afterDownload: {
         title: 'Cài đặt và thiết lập umuo',
         fallback: 'Chưa tải xuống được? [Tải từ GitHub Releases]',

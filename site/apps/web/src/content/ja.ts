@@ -85,7 +85,6 @@ export const ja: SiteContent = {
         '7 日間無料で試せて、US$9 の買い切り。[オープンソース]、自分の API キーかローカルモデルで',
       requirement: 'macOS 14 以降、Apple Silicon',
       actionLabel: 'macOS 版をダウンロード',
-      statusLabel: 'プレビュー版',
       afterDownload: {
         title: 'umuo のインストールと設定',
         fallback: 'ダウンロードできない場合は [GitHub Releases へ]',
